@@ -23,10 +23,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, Bounds, BoxShadow, ClickEvent, Context, EventEmitter, FocusHandle, FontWeight, Hsla, ImageSource, InteractiveElement,
-    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ObjectFit, ParentElement, Pixels, Point, Render,
-    RenderImage, SharedString, StatefulInteractiveElement, Styled, StyledImage as _, Transformation, Window, canvas, div, img, point, prelude::FluentBuilder as _,
-    px, svg,
+    AnyElement, Bounds, BoxShadow, ClickEvent, Context, EventEmitter, FocusHandle, FontWeight,
+    Hsla, ImageSource, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ObjectFit, ParentElement, Pixels, Point, Render, RenderImage,
+    SharedString, StatefulInteractiveElement, Styled, StyledImage as _, Transformation, Window,
+    canvas, div, img, point, prelude::FluentBuilder as _, px, svg,
 };
 use mandara_core::password_symbols::{self as symbols, Fades, Row, Symbol};
 use mandara_core::{FrameClock, SpringConfig, SpringValue, ToGpui, oklab_gradient};
@@ -36,18 +37,19 @@ use mandara_ui::fonts::{Fonts, tabular_nums};
 use crate::auth::{AuthCommand, AuthEvent, AuthWorker};
 use crate::background::{Background, BackgroundOptions};
 use crate::config::{
-    Anchor, AvatarShape, AvatarSource, BackgroundMode, CardStyle, ClockFace, Element, FieldStyle, GreeterConfig, Overlay, PasswordMask, PowerStyle, SessionStyle,
-    SubmitButton, UserList, UserSwitcher, VideoMode, apply_playlist, list_images,
+    Anchor, AvatarShape, AvatarSource, BackgroundMode, CardStyle, ClockFace, Element, FieldStyle,
+    GreeterConfig, Overlay, PasswordMask, PowerStyle, SessionStyle, SubmitButton, UserList,
+    UserSwitcher, VideoMode, apply_playlist, list_images,
 };
-use mandara_core::avatar_shape;
-use mandara_ui::components::motion::Feel;
-use mandara_ui::components::tonal::Tonal;
-use mandara_ui::components::{ButtonDesign, InputDesign, buttons, inputs};
 use crate::greetd::{Notes, Step, wipe};
 use crate::i18n::{tl, tlf};
 use crate::power::PowerAction;
 use crate::sessions::{GreeterState, Session, SessionKind, list_sessions, state_path};
 use crate::users::{User, list_users, load_avatar, user_named};
+use mandara_core::avatar_shape;
+use mandara_ui::components::motion::Feel;
+use mandara_ui::components::tonal::Tonal;
+use mandara_ui::components::{ButtonDesign, InputDesign, buttons, inputs};
 
 /// The caret stays solid this long after a key press, then blinks.
 const CARET_HOLD: Duration = Duration::from_millis(600);
@@ -210,7 +212,11 @@ struct Families(RefCell<HashMap<String, SharedString>>);
 
 impl Families {
     fn get(&self, name: &str) -> SharedString {
-        self.0.borrow_mut().entry(name.to_string()).or_insert_with_key(|name| SharedString::from(name.clone())).clone()
+        self.0
+            .borrow_mut()
+            .entry(name.to_string())
+            .or_insert_with_key(|name| SharedString::from(name.clone()))
+            .clone()
     }
 }
 
@@ -237,7 +243,11 @@ fn exit_fade_at(since: Duration) -> f32 {
 
 /// The friendly wrong-password messages.
 fn playful_lines() -> [String; 3] {
-    [tl("Not quite — try again"), tl("Hmm, that wasn't it"), tl("Close, but not quite")]
+    [
+        tl("Not quite — try again"),
+        tl("Hmm, that wasn't it"),
+        tl("Close, but not quite"),
+    ]
 }
 
 /// Snaps an animated text / icon size (px) to the rasterization grid.
@@ -307,7 +317,10 @@ impl Mode {
 
 /// Edits coming out of the Studio preview.
 #[derive(Clone, Debug)]
-#[expect(clippy::large_enum_variant, reason = "a handful per drag; the edited config is a fresh copy either way")]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "a handful per drag; the edited config is a fresh copy either way"
+)]
 pub enum PreviewEvent {
     /// The layout changed by dragging; the new config.
     Edited(GreeterConfig),
@@ -351,7 +364,12 @@ struct Roll {
 
 impl Roll {
     fn progress(&self, now: Instant) -> f32 {
-        self.at.map(|at| pop_at(ROLL_SPRING, now.saturating_duration_since(at).as_secs_f32()).clamp(0.0, ROLL_OVERSHOOT_CAP)).unwrap_or(1.0)
+        self.at
+            .map(|at| {
+                pop_at(ROLL_SPRING, now.saturating_duration_since(at).as_secs_f32())
+                    .clamp(0.0, ROLL_OVERSHOOT_CAP)
+            })
+            .unwrap_or(1.0)
     }
 
     /// Keep frames scheduled until every rolling digit reaches its destination.
@@ -397,6 +415,10 @@ pub struct GreeterView {
     focus: FocusHandle,
     field: Field,
     auth: Option<AuthWorker>,
+    /// This surface initiated the current in-flight auth attempt.
+    auth_owned: bool,
+    /// Shared across surfaces: prevents concurrent Begin/Respond races.
+    shared_auth_busy: std::sync::Arc<std::sync::atomic::AtomicBool>,
     background: Background,
     widgets: mandara_ui::backdrop::widgets::passive::Canvas,
     /// The configured clips, stills and video switch, restored when the
@@ -522,7 +544,9 @@ impl BackgroundSources {
             shuffle: b.shuffle,
             playlist: b.playlist.clone(),
             blur: b.blur,
-            solid: (b.mode == BackgroundMode::Solid).then(|| Color::from_hex(b.solid.trim()).unwrap_or_else(|_| palette_for(cfg).surface_dim)),
+            solid: (b.mode == BackgroundMode::Solid).then(|| {
+                Color::from_hex(b.solid.trim()).unwrap_or_else(|_| palette_for(cfg).surface_dim)
+            }),
             reduced: cfg.accessibility.reduced_motion,
             seed_colors: cfg.theme.from_wallpaper,
         }
@@ -545,7 +569,12 @@ enum BackgroundChange {
 fn background_change(old: &BackgroundSources, new: &BackgroundSources) -> BackgroundChange {
     if old == new {
         BackgroundChange::Same
-    } else if old.mode != new.mode || old.video != new.video || old.solid != new.solid || old.reduced != new.reduced || old.seed_colors != new.seed_colors {
+    } else if old.mode != new.mode
+        || old.video != new.video
+        || old.solid != new.solid
+        || old.reduced != new.reduced
+        || old.seed_colors != new.seed_colors
+    {
         BackgroundChange::Rebuild
     } else {
         BackgroundChange::RebuildSettled
@@ -560,7 +589,11 @@ fn background_timing(cfg: &GreeterConfig) -> BackgroundOptions {
         video_fade: Duration::from_millis(b.crossfade_ms as u64),
         still_fade: Duration::from_millis(b.still_fade_ms as u64),
         still_life: Duration::from_secs(b.still_seconds as u64),
-        ken_burns: if cfg.accessibility.reduced_motion { 0.0 } else { b.ken_burns },
+        ken_burns: if cfg.accessibility.reduced_motion {
+            0.0
+        } else {
+            b.ken_burns
+        },
         rate: b.playback_rate,
         ..BackgroundOptions::default()
     }
@@ -583,7 +616,14 @@ pub fn palette_for(cfg: &GreeterConfig) -> MandaraPalette {
 /// from it; otherwise (or with no picture) [`palette_for`].
 pub fn palette_for_seed(cfg: &GreeterConfig, seed: Option<Color>) -> MandaraPalette {
     match seed.filter(|_| cfg.theme.from_wallpaper) {
-        Some(seed) => with_accent(cfg, mandara_theme::material::palette_from_seed(seed, mandara_theme::SchemeVariant::TonalSpot, !cfg.draws_light())),
+        Some(seed) => with_accent(
+            cfg,
+            mandara_theme::material::palette_from_seed(
+                seed,
+                mandara_theme::SchemeVariant::TonalSpot,
+                !cfg.draws_light(),
+            ),
+        ),
         None => palette_for(cfg),
     }
 }
@@ -595,7 +635,11 @@ const LIGHT_INK: (f32, f32, f32) = (0.23, 0.015, 255.0);
 /// whose surfaces follow the colours: white, or when the screen draws
 /// light a deep ink.
 pub fn foreground(cfg: &GreeterConfig) -> Color {
-    if cfg.draws_light() { light_ink() } else { white_ink() }
+    if cfg.draws_light() {
+        light_ink()
+    } else {
+        white_ink()
+    }
 }
 
 fn white_ink() -> Color {
@@ -616,11 +660,17 @@ fn ground_ink(cfg: &GreeterConfig, solid: Option<Color>) -> Color {
     if cfg.background.overlay == Overlay::Horizon {
         return foreground(cfg);
     }
-    let Some(floor) = solid.filter(|_| cfg.background.mode == BackgroundMode::Solid) else { return white_ink() };
+    let Some(floor) = solid.filter(|_| cfg.background.mode == BackgroundMode::Solid) else {
+        return white_ink();
+    };
     let ground = Color::oklcha(0.0, 0.0, 0.0, cfg.background.dim.clamp(0.0, 0.95)).over(floor);
     let dark = light_ink();
     let white = white_ink();
-    if dark.contrast_ratio(ground) > white.contrast_ratio(ground) { dark } else { white }
+    if dark.contrast_ratio(ground) > white.contrast_ratio(ground) {
+        dark
+    } else {
+        white
+    }
 }
 
 /// Whether the clock face (or the line it sits on) draws the date itself,
@@ -630,7 +680,11 @@ fn ground_ink(cfg: &GreeterConfig, solid: Option<Color>) -> Color {
 pub(crate) fn face_holds_date(cfg: &GreeterConfig) -> bool {
     match cfg.clock.face {
         ClockFace::Ruler | ClockFace::Halo => cfg.placement(Element::Clock).visible,
-        ClockFace::Vast => cfg.card.enabled && cfg.card.style == CardStyle::Horizon && cfg.placement(Element::User).visible,
+        ClockFace::Vast => {
+            cfg.card.enabled
+                && cfg.card.style == CardStyle::Horizon
+                && cfg.placement(Element::User).visible
+        }
         ClockFace::Digits => false,
     }
 }
@@ -650,11 +704,18 @@ fn with_accent(cfg: &GreeterConfig, mut p: MandaraPalette) -> MandaraPalette {
 /// motion).
 fn feel(f: Feel, reduced: bool) -> SpringConfig {
     let (ratio, stiffness) = f.tokens();
-    spring(crate::config::Spring::new(stiffness, 2.0 * ratio * stiffness.sqrt()), reduced)
+    spring(
+        crate::config::Spring::new(stiffness, 2.0 * ratio * stiffness.sqrt()),
+        reduced,
+    )
 }
 
 fn spring(s: crate::config::Spring, reduced: bool) -> SpringConfig {
-    if reduced { SpringConfig::new(600.0, 49.0, 1.0) } else { s.config() }
+    if reduced {
+        SpringConfig::new(600.0, 49.0, 1.0)
+    } else {
+        s.config()
+    }
 }
 
 fn element_index(e: Element) -> usize {
@@ -672,11 +733,26 @@ fn keyboard_layout(cfg: &GreeterConfig, cx: &gpui::App) -> String {
         return from_gpui.to_uppercase();
     }
     let env = std::env::var("XKB_DEFAULT_LAYOUT").ok();
-    let x11 = std::fs::read_to_string("/etc/X11/xorg.conf.d/00-keyboard.conf").ok().and_then(|t| {
-        t.lines().find(|l| l.contains("XkbLayout")).and_then(|l| l.split('"').nth(3).map(str::to_string))
-    });
-    let vconsole = std::fs::read_to_string("/etc/vconsole.conf").ok().and_then(|t| t.lines().find_map(|l| l.strip_prefix("KEYMAP=").map(|v| v.trim_matches('"').to_string())));
-    env.or(x11).or(vconsole).map(|l| l.split(',').next().unwrap_or("").trim().to_uppercase()).filter(|l| !l.is_empty()).unwrap_or_else(|| "US".into())
+    let x11 = std::fs::read_to_string("/etc/X11/xorg.conf.d/00-keyboard.conf")
+        .ok()
+        .and_then(|t| {
+            t.lines()
+                .find(|l| l.contains("XkbLayout"))
+                .and_then(|l| l.split('"').nth(3).map(str::to_string))
+        });
+    let vconsole = std::fs::read_to_string("/etc/vconsole.conf")
+        .ok()
+        .and_then(|t| {
+            t.lines().find_map(|l| {
+                l.strip_prefix("KEYMAP=")
+                    .map(|v| v.trim_matches('"').to_string())
+            })
+        });
+    env.or(x11)
+        .or(vconsole)
+        .map(|l| l.split(',').next().unwrap_or("").trim().to_uppercase())
+        .filter(|l| !l.is_empty())
+        .unwrap_or_else(|| "US".into())
 }
 
 #[cfg(test)]
@@ -686,7 +762,12 @@ mod preview_clock_tests {
     #[test]
     fn rolling_clock_digits_keep_preview_frames_active() {
         let start = Instant::now();
-        let roll = Roll { text: "12:10".into(), prev: "12:09".into(), at: Some(start), ..Default::default() };
+        let roll = Roll {
+            text: "12:10".into(),
+            prev: "12:09".into(),
+            at: Some(start),
+            ..Default::default()
+        };
         assert!(roll.moving(start));
         assert!(roll.moving(start + Duration::from_millis(16)));
         assert!(!roll.moving(start + Duration::from_secs(10)));
@@ -703,7 +784,14 @@ mod preview_clock_tests {
 
 /// Whether any typed password symbol or deletion fade still needs animation
 /// frames at `now`.
-fn dots_animating(mask: PasswordMask, hold: Duration, animate: bool, dots: &[Instant], fades: &Fades, now: Instant) -> bool {
+fn dots_animating(
+    mask: PasswordMask,
+    hold: Duration,
+    animate: bool,
+    dots: &[Instant],
+    fades: &Fades,
+    now: Instant,
+) -> bool {
     if !animate {
         return false;
     }
@@ -716,27 +804,67 @@ fn dots_animating(mask: PasswordMask, hold: Duration, animate: bool, dots: &[Ins
 
 impl GreeterView {
     /// The real (or demo) login screen.
-    pub fn new_live(demo: bool, autoplay: bool, config: GreeterConfig, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new_live(
+        demo: bool,
+        autoplay: bool,
+        config: GreeterConfig,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self::new_live_shared(demo, autoplay, config, window, cx, None, std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)))
+    }
+
+    /// Like [`Self::new_live`] but reuses a shared auth worker + event
+    /// channel so several surfaces (one per output) share one authentication.
+    pub fn new_live_shared(
+        demo: bool,
+        autoplay: bool,
+        config: GreeterConfig,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        shared: Option<(
+            crate::auth::AuthWorker,
+            async_channel::Receiver<(u64, crate::auth::AuthEvent)>,
+        )>,
+        shared_auth_busy: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) -> Self {
         let scale = window.scale_factor();
         let vp = window.viewport_size();
-        let target = ((f32::from(vp.width) * scale) as u32, (f32::from(vp.height) * scale) as u32);
-        let mut this = Self::build(Mode::Live { demo }, config, target, cx);
-        match AuthWorker::spawn(demo) {
-            Ok((worker, events)) => {
-                cx.spawn(async move |this, cx| {
-                    while let Ok((attempt, ev)) = events.recv().await {
-                        if this.update(cx, |this, cx| this.on_auth(attempt, ev, cx)).is_err() {
-                            break;
-                        }
-                    }
-                })
-                .detach();
-                this.auth = Some(worker);
+        let target = (
+            (f32::from(vp.width) * scale) as u32,
+            (f32::from(vp.height) * scale) as u32,
+        );
+        let mut this = Self::build(Mode::Live { demo }, config, target, shared_auth_busy, cx);
+        let (worker, events) = match shared {
+            Some(s) => s,
+            None => match crate::auth::AuthWorker::spawn(demo) {
+                Ok(s) => s,
+                Err(e) => {
+                    this.status =
+                        Status::Error(tlf("Cannot reach greetd: {error}", &[("error", &e)]));
+                    this.focus.focus(window, cx);
+                    this.autoplay = (demo && autoplay).then_some(0);
+                    return this;
+                }
+            },
+        };
+        let events = events.clone();
+        cx.spawn(async move |this, cx| {
+            while let Ok((attempt, ev)) = events.recv().await {
+                if this
+                    .update(cx, |this, cx| this.on_auth(attempt, ev, cx))
+                    .is_err()
+                {
+                    break;
+                }
             }
-            Err(e) => this.status = Status::Error(tlf("Cannot reach greetd: {error}", &[("error", &e)])),
-        }
+        })
+        .detach();
+        this.auth = Some(worker);
         if !demo {
-            let fill = cx.background_executor().spawn(async { crate::console::system_fill() });
+            let fill = cx
+                .background_executor()
+                .spawn(async { crate::console::system_fill() });
             cx.spawn(async move |this, cx| {
                 let fill = fill.await;
                 let _ = this.update(cx, |this, _| this.console_fill = fill);
@@ -750,21 +878,33 @@ impl GreeterView {
 
     /// An embeddable preview (Studio) of `w × h` logical pixels.
     pub fn new_preview(config: GreeterConfig, size: (f32, f32), cx: &mut Context<Self>) -> Self {
-        let target = ((size.0 * PREVIEW_SCALE_GUESS) as u32, (size.1 * PREVIEW_SCALE_GUESS) as u32);
-        let mut this = Self::build(Mode::Preview, config, target, cx);
+        let target = (
+            (size.0 * PREVIEW_SCALE_GUESS) as u32,
+            (size.1 * PREVIEW_SCALE_GUESS) as u32,
+        );
+        let mut this = Self::build(Mode::Preview, config, target, std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)), cx);
         this.preview_size = size;
         this
     }
 
     /// Initialize one live or preview view with independent session and animation state.
-    fn build(mode: Mode, mut config: GreeterConfig, target: (u32, u32), cx: &mut Context<Self>) -> Self {
+    fn build(
+        mode: Mode,
+        mut config: GreeterConfig,
+        target: (u32, u32),
+        shared_auth_busy: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        cx: &mut Context<Self>,
+    ) -> Self {
         config.normalize();
         let demo = !matches!(mode, Mode::Live { demo: false });
         let lang = mandara_i18n::language();
         let state = GreeterState::load(&state_path(demo));
         // The colour scheme picked with the switcher last time.
         if config.placement(Element::Themes).visible
-            && let Some(theme) = state.theme.clone().filter(|t| theme_choices(&config).contains(t))
+            && let Some(theme) = state
+                .theme
+                .clone()
+                .filter(|t| theme_choices(&config).contains(t))
         {
             config.theme.preset = theme;
         }
@@ -772,14 +912,28 @@ impl GreeterView {
         if !config.session.x11 {
             sessions.retain(|s| s.kind == SessionKind::Wayland);
         }
-        let session_ix = sessions.iter().position(|s| s.id == config.session.default).unwrap_or(0);
+        let session_ix = sessions
+            .iter()
+            .position(|s| s.id == config.session.default)
+            .unwrap_or(0);
         let background = Self::make_background(&config, demo, mode == Mode::Preview, target);
         tracing::info!("greeter: {} sessions", sessions.len());
         let reduced = config.accessibility.reduced_motion;
         let m = &config.motion;
-        let enter: Vec<SpringValue<f32>> = Element::ALL.iter().map(|_| SpringValue::new(if m.entrance { 0.0 } else { 1.0 }, spring(m.entrance_spring, reduced))).collect();
+        let enter: Vec<SpringValue<f32>> = Element::ALL
+            .iter()
+            .map(|_| {
+                SpringValue::new(
+                    if m.entrance { 0.0 } else { 1.0 },
+                    spring(m.entrance_spring, reduced),
+                )
+            })
+            .collect();
         let awake = !(m.start_idle && m.idle_seconds > 0) || mode == Mode::Preview;
-        let mut wake = SpringValue::new(if awake { 1.0 } else { 0.0 }, spring(m.idle_spring, reduced));
+        let mut wake = SpringValue::new(
+            if awake { 1.0 } else { 0.0 },
+            spring(m.idle_spring, reduced),
+        );
         wake.set_target(if awake { 1.0 } else { 0.0 });
         let p = palette_for(&config);
         let fast = SpringConfig::new(170.0, 20.0, 1.0);
@@ -809,6 +963,8 @@ impl GreeterView {
             status: Status::None,
             focus: cx.focus_handle(),
             auth: None,
+            auth_owned: false,
+            shared_auth_busy,
             bg_base: owned_sources(&background),
             background,
             widgets: mandara_ui::backdrop::widgets::passive::Canvas::for_images(),
@@ -832,7 +988,10 @@ impl GreeterView {
             horizon_caret: Rc::new(Cell::new(None)),
             caret_x: None,
             enter,
-            pop: SpringValue::new(if m.entrance { POP_FROM } else { 1.0 }, spring(m.pop_spring, reduced)),
+            pop: SpringValue::new(
+                if m.entrance { POP_FROM } else { 1.0 },
+                spring(m.pop_spring, reduced),
+            ),
             wake,
             awake,
             last_activity: Instant::now(),
@@ -846,7 +1005,10 @@ impl GreeterView {
             press: SpringValue::new(0.0, feel(Feel::FastSpatial, reduced)),
             dots: Vec::new(),
             ripple_at: None,
-            pointer: (SpringValue::new(0.0, SpringConfig::new(40.0, 12.0, 1.0)), SpringValue::new(0.0, SpringConfig::new(40.0, 12.0, 1.0))),
+            pointer: (
+                SpringValue::new(0.0, SpringConfig::new(40.0, 12.0, 1.0)),
+                SpringValue::new(0.0, SpringConfig::new(40.0, 12.0, 1.0)),
+            ),
             last_pointer: None,
             roll: Roll::default(),
             last_key: Instant::now() - LONG_AGO,
@@ -901,7 +1063,10 @@ impl GreeterView {
     /// is already typing a name or logging in. Returns whether it picked one.
     fn set_users(&mut self, all: Vec<User>, cx: &mut Context<Self>) -> bool {
         let list = self.config.user.list;
-        let mut users: Vec<User> = all.into_iter().filter(|u| !self.config.user.hidden.contains(&u.name)).collect();
+        let mut users: Vec<User> = all
+            .into_iter()
+            .filter(|u| !self.config.user.hidden.contains(&u.name))
+            .collect();
         if list == UserList::LastUser
             && let Some(last) = &self.state.last_user
         {
@@ -915,8 +1080,17 @@ impl GreeterView {
         // untrusted input of any size): the monogram shows until a picture
         // arrives.
         if self.config.user.avatar_source == AvatarSource::Auto && !users.is_empty() {
-            let avatars: Vec<(String, gpui::Task<Option<Arc<RenderImage>>>)> =
-                users.iter().cloned().map(|u| (u.name.clone(), cx.background_executor().spawn(async move { load_avatar(&u, AVATAR_PX) }))).collect();
+            let avatars: Vec<(String, gpui::Task<Option<Arc<RenderImage>>>)> = users
+                .iter()
+                .cloned()
+                .map(|u| {
+                    (
+                        u.name.clone(),
+                        cx.background_executor()
+                            .spawn(async move { load_avatar(&u, AVATAR_PX) }),
+                    )
+                })
+                .collect();
             cx.spawn(async move |this, cx| {
                 for (name, decoding) in avatars {
                     let picture = decoding.await;
@@ -933,12 +1107,24 @@ impl GreeterView {
             })
             .detach();
         }
-        self.users = users.into_iter().map(|user| UserEntry { avatar: None, user }).collect();
-        let busy = self.touched || self.manual.as_ref().is_some_and(|name| !name.is_empty()) || !self.password.is_empty() || self.phase != Phase::Idle || self.prompt.is_some();
+        self.users = users
+            .into_iter()
+            .map(|user| UserEntry { avatar: None, user })
+            .collect();
+        let busy = self.touched
+            || self.manual.as_ref().is_some_and(|name| !name.is_empty())
+            || !self.password.is_empty()
+            || self.phase != Phase::Idle
+            || self.prompt.is_some();
         if self.users.is_empty() || busy {
             return false;
         }
-        let ix = self.state.last_user.as_ref().and_then(|n| self.users.iter().position(|u| &u.user.name == n)).unwrap_or(0);
+        let ix = self
+            .state
+            .last_user
+            .as_ref()
+            .and_then(|n| self.users.iter().position(|u| &u.user.name == n))
+            .unwrap_or(0);
         self.user_ix = ix;
         self.manual = None;
         self.field = Field::Password;
@@ -953,15 +1139,31 @@ impl GreeterView {
     /// `preview`: the small Studio preview decodes clips in lite mode (the
     /// skipped in-loop filters are invisible at that size and it costs far
     /// less CPU).
-    fn make_background(config: &GreeterConfig, demo: bool, preview: bool, target: (u32, u32)) -> Background {
+    fn make_background(
+        config: &GreeterConfig,
+        demo: bool,
+        preview: bool,
+        target: (u32, u32),
+    ) -> Background {
         let b = &config.background;
         let mode = b.mode;
-        let mut clips = if b.video == VideoMode::Off || matches!(mode, BackgroundMode::Stills | BackgroundMode::Aurora | BackgroundMode::Solid) {
+        let mut clips = if b.video == VideoMode::Off
+            || matches!(
+                mode,
+                BackgroundMode::Stills | BackgroundMode::Aurora | BackgroundMode::Solid
+            ) {
             Vec::new()
         } else {
             crate::media::list_clips(&config.video_dirs(demo))
         };
-        let mut stills = if matches!(mode, BackgroundMode::Video | BackgroundMode::Aurora | BackgroundMode::Solid) { Vec::new() } else { list_images(&config.image_dirs(demo)) };
+        let mut stills = if matches!(
+            mode,
+            BackgroundMode::Video | BackgroundMode::Aurora | BackgroundMode::Solid
+        ) {
+            Vec::new()
+        } else {
+            list_images(&config.image_dirs(demo))
+        };
         apply_playlist(&mut clips, &b.playlist);
         apply_playlist(&mut stills, &b.playlist);
         // Studio's preview holds still: one picture, no clip, no drift (a
@@ -974,8 +1176,15 @@ impl GreeterView {
             stills.truncate(1);
             clips.clear();
         }
-        tracing::info!("greeter background: {:?}, {} clips, {} stills", mode, clips.len(), stills.len());
-        let solid = (mode == BackgroundMode::Solid).then(|| Color::from_hex(b.solid.trim()).unwrap_or_else(|_| palette_for(config).surface_dim));
+        tracing::info!(
+            "greeter background: {:?}, {} clips, {} stills",
+            mode,
+            clips.len(),
+            stills.len()
+        );
+        let solid = (mode == BackgroundMode::Solid).then(|| {
+            Color::from_hex(b.solid.trim()).unwrap_or_else(|_| palette_for(config).surface_dim)
+        });
         Background::new(
             BackgroundOptions {
                 clips,
@@ -996,7 +1205,12 @@ impl GreeterView {
     /// Rebuilds the backdrop from the current config (preview).
     fn rebuild_background(&mut self) {
         let demo = !matches!(self.mode, Mode::Live { demo: false });
-        self.background = Self::make_background(&self.config, demo, self.is_preview(), self.background.target());
+        self.background = Self::make_background(
+            &self.config,
+            demo,
+            self.is_preview(),
+            self.background.target(),
+        );
         self.bg_base = owned_sources(&self.background);
         self.bg_key = BackgroundSources::of(&self.config);
         self.bg_rebuild_at = None;
@@ -1015,7 +1229,11 @@ impl GreeterView {
             return own_wallpaper();
         }
         let entry = self.users.get(self.user_ix)?;
-        mandara_config::paths::shared_login_wallpaper(std::path::Path::new(mandara_config::paths::LOGIN_WALLPAPER_DIR), &entry.user.name, entry.user.uid)
+        mandara_config::paths::shared_login_wallpaper(
+            std::path::Path::new(mandara_config::paths::LOGIN_WALLPAPER_DIR),
+            &entry.user.name,
+            entry.user.uid,
+        )
     }
 
     /// Shows the picked person's wallpaper, or the configured backdrop when
@@ -1033,7 +1251,8 @@ impl GreeterView {
     /// Moves to palette `p`: at once, or (`fade`) cross-fading from the
     /// one on screen in OKLCH over [`PALETTE_FADE`].
     fn set_palette(&mut self, p: MandaraPalette, fade: bool) {
-        self.palette_from = (fade && p != self.palette_goal).then(|| (self.palette.clone(), Instant::now()));
+        self.palette_from =
+            (fade && p != self.palette_goal).then(|| (self.palette.clone(), Instant::now()));
         if self.palette_from.is_none() {
             self.palette = p.clone();
         }
@@ -1043,7 +1262,11 @@ impl GreeterView {
     /// Dynamic colour: follows the picture behind (its leading colour) and
     /// advances a palette cross-fade.
     fn follow_seed(&mut self, now: Instant) {
-        let seed = if self.config.theme.from_wallpaper { self.background.seed() } else { None };
+        let seed = if self.config.theme.from_wallpaper {
+            self.background.seed()
+        } else {
+            None
+        };
         if seed != self.seed {
             self.seed = seed;
             // The first picture's colours are there from the entrance on;
@@ -1077,7 +1300,11 @@ impl GreeterView {
 
     /// How far `which` is pressed (0 at rest; past 1 while springing).
     fn pressed(&self, which: Press) -> f32 {
-        if self.pressed == Some(which) { self.press.value() } else { 0.0 }
+        if self.pressed == Some(which) {
+            self.press.value()
+        } else {
+            0.0
+        }
     }
 
     // ── Studio API ───────────────────────────────────────────────────────
@@ -1093,7 +1320,8 @@ impl GreeterView {
         // Timings apply in place; only new sources rebuild the backdrop —
         // at once for a switch, after the edits settle for typing / sliders.
         let change = background_change(&self.bg_key, &BackgroundSources::of(&config));
-        self.background.retime(&background_timing(&config), Instant::now());
+        self.background
+            .retime(&background_timing(&config), Instant::now());
         let m = &config.motion;
         for s in &mut self.enter {
             s.set_config(spring(m.entrance_spring, reduced));
@@ -1102,17 +1330,29 @@ impl GreeterView {
         self.shake.set_config(spring(m.shake_spring, reduced));
         self.success.set_config(spring(m.success_spring, reduced));
         self.wake.set_config(spring(m.idle_spring, reduced));
-        for (s, f) in [(&mut self.morph, Feel::DefaultSpatial), (&mut self.spin, Feel::FastSpatial), (&mut self.press, Feel::FastSpatial)] {
+        for (s, f) in [
+            (&mut self.morph, Feel::DefaultSpatial),
+            (&mut self.spin, Feel::FastSpatial),
+            (&mut self.press, Feel::FastSpatial),
+        ] {
             s.set_config(feel(f, reduced));
         }
-        let seed = if config.theme.from_wallpaper { self.seed } else { None };
+        let seed = if config.theme.from_wallpaper {
+            self.seed
+        } else {
+            None
+        };
         self.config = config;
         self.set_palette(palette_for_seed(&self.config, seed), false);
-        if reduced || !self.config.clock.roll_digits { self.roll.at = None; }
+        if reduced || !self.config.clock.roll_digits {
+            self.roll.at = None;
+        }
         match change {
             BackgroundChange::Same => self.bg_rebuild_at = None,
             BackgroundChange::Rebuild => self.rebuild_background(),
-            BackgroundChange::RebuildSettled => self.bg_rebuild_at = Some(Instant::now() + BACKGROUND_REBUILD_DEBOUNCE),
+            BackgroundChange::RebuildSettled => {
+                self.bg_rebuild_at = Some(Instant::now() + BACKGROUND_REBUILD_DEBOUNCE)
+            }
         }
         cx.notify();
     }
@@ -1237,6 +1477,9 @@ impl GreeterView {
             return;
         };
         if self.prompt.is_some() {
+            if !self.auth_owned {
+                return;
+            }
             let answer = std::mem::take(&mut self.password);
             auth.send(AuthCommand::Respond(Some(answer)));
         } else {
@@ -1244,6 +1487,10 @@ impl GreeterView {
                 self.fail(tl("Enter your password"), cx);
                 return;
             }
+            if self.shared_auth_busy.compare_exchange(false, true, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst).is_err() {
+                return;
+            }
+            self.auth_owned = true;
             // A typed name gets its remembered session too (the list may
             // not have picked it), unless one was chosen by hand.
             if self.manual.is_some()
@@ -1263,7 +1510,8 @@ impl GreeterView {
 
     fn playful_error(&self) -> String {
         let lines = playful_lines();
-        let i = (Instant::now().duration_since(self.started).as_millis() / 7) as usize % lines.len();
+        let i =
+            (Instant::now().duration_since(self.started).as_millis() / 7) as usize % lines.len();
         lines[i].clone()
     }
 
@@ -1275,7 +1523,8 @@ impl GreeterView {
         self.status = Status::Error(message);
         self.flash_at = Some(Instant::now());
         if self.config.motion.shake && !self.config.accessibility.reduced_motion {
-            self.shake.add_velocity([-2400.0 * self.config.motion.shake_strength, 0.0, 0.0, 0.0]);
+            self.shake
+                .add_velocity([-2400.0 * self.config.motion.shake_strength, 0.0, 0.0, 0.0]);
         }
         cx.notify();
     }
@@ -1289,31 +1538,51 @@ impl GreeterView {
             return;
         }
         let notes_status = |notes: &Notes| -> Option<Status> {
-            notes.errors.last().map(|e| Status::Error(e.clone())).or_else(|| notes.info.last().map(|i| Status::Info(i.clone())))
+            notes
+                .errors
+                .last()
+                .map(|e| Status::Error(e.clone()))
+                .or_else(|| notes.info.last().map(|i| Status::Info(i.clone())))
         };
         match ev {
             AuthEvent::Step(Step::Authenticated, notes) => {
                 if let Some(s) = notes_status(&notes) {
                     self.status = s;
                 }
-                if let Some(s) = self.sessions.get(self.session_ix) {
+                if !self.auth_owned {
+                    // Another surface owns this attempt; wait for Started/Denied.
+                    self.phase = Phase::Busy;
+                } else if let Some(s) = self.sessions.get(self.session_ix) {
                     if let Some(auth) = &self.auth {
                         self.text_session = false;
-                        auth.send(AuthCommand::Start { cmd: s.command(), env: s.env() });
+                        auth.send(AuthCommand::Start {
+                            cmd: s.command(),
+                            env: s.env(),
+                        });
                     }
                 } else {
                     // No session installed: the user's own login shell, looked
                     // up through NSS when the list doesn't have them (still
                     // loading, or a typed name).
                     let name = self.username();
-                    let listed = name.as_deref().and_then(|n| self.users.iter().find(|u| u.user.name == n)).map(|u| u.user.clone());
-                    let lookup = cx.background_executor().spawn(async move { listed.or_else(|| name.as_deref().and_then(user_named)) });
+                    let listed = name
+                        .as_deref()
+                        .and_then(|n| self.users.iter().find(|u| u.user.name == n))
+                        .map(|u| u.user.clone());
+                    let lookup = cx.background_executor().spawn(async move {
+                        listed.or_else(|| name.as_deref().and_then(user_named))
+                    });
                     cx.spawn(async move |this, cx| {
                         let user = lookup.await;
                         this.update(cx, |this, _| {
-                            if let Some(auth) = this.auth.as_ref().filter(|a| a.is_current(attempt)) {
+                            if this.auth_owned
+                                && let Some(auth) = this.auth.as_ref().filter(|a| a.is_current(attempt))
+                            {
                                 this.text_session = true;
-                                auth.send(AuthCommand::Start { cmd: fallback_session_command(user.as_ref()), env: Vec::new() });
+                                auth.send(AuthCommand::Start {
+                                    cmd: fallback_session_command(user.as_ref()),
+                                    env: Vec::new(),
+                                });
                             }
                         })
                     })
@@ -1321,33 +1590,76 @@ impl GreeterView {
                 }
             }
             AuthEvent::Step(Step::Prompt { secret, message }, notes) => {
-                self.phase = Phase::Idle;
-                self.status = notes_status(&notes).unwrap_or(Status::None);
-                wipe(&mut self.password);
-                self.clear_dots();
-                self.prompt = Some((secret, message));
-                self.field = Field::Password;
+                if !self.auth_owned {
+                    self.phase = Phase::Busy;
+                    self.status = notes_status(&notes).unwrap_or(Status::None);
+                } else {
+                    self.phase = Phase::Idle;
+                    self.status = notes_status(&notes).unwrap_or(Status::None);
+                    wipe(&mut self.password);
+                    self.clear_dots();
+                    self.prompt = Some((secret, message));
+                    self.field = Field::Password;
+                }
             }
             AuthEvent::Step(Step::Denied(_), notes) => {
-                let msg = notes.errors.last().cloned().unwrap_or_else(|| self.playful_error());
+                if self.auth_owned {
+                    self.auth_owned = false;
+                    self.shared_auth_busy.store(false, std::sync::atomic::Ordering::SeqCst);
+                }
+                let msg = notes
+                    .errors
+                    .last()
+                    .cloned()
+                    .unwrap_or_else(|| self.playful_error());
                 self.fail(msg, cx);
             }
-            AuthEvent::Step(Step::Failed(desc), _) => self.fail(desc, cx),
+            AuthEvent::Step(Step::Failed(desc), _) => {
+                if self.auth_owned {
+                    self.auth_owned = false;
+                    self.shared_auth_busy.store(false, std::sync::atomic::Ordering::SeqCst);
+                }
+                self.fail(desc, cx);
+            }
             AuthEvent::Started(Ok(())) => {
-                if let Some(user) = self.username() {
-                    self.state.last_user = Some(user.clone());
-                    if let Some(s) = self.sessions.get(self.session_ix) {
-                        self.state.sessions.insert(user, s.id.clone());
-                    }
-                    if let Err(e) = self.state.save(&state_path(self.demo())) {
-                        tracing::warn!("greeter state: {e}");
+                if self.auth_owned {
+                    self.auth_owned = false;
+                    self.shared_auth_busy.store(false, std::sync::atomic::Ordering::SeqCst);
+                    if let Some(user) = self.username() {
+                        self.state.last_user = Some(user.clone());
+                        if let Some(s) = self.sessions.get(self.session_ix) {
+                            self.state.sessions.insert(user, s.id.clone());
+                        }
+                        if let Err(e) = self.state.save(&state_path(self.demo())) {
+                            tracing::warn!("greeter state: {e}");
+                        }
                     }
                 }
                 self.phase = Phase::Success(Instant::now());
                 self.success.set_target(1.0);
                 self.status = Status::None;
             }
-            AuthEvent::Started(Err(e)) => self.fail(tlf("Could not start the session: {error}", &[("error", &e)]), cx),
+            AuthEvent::Started(Err(e)) => {
+                if self.auth_owned {
+                    self.auth_owned = false;
+                    self.shared_auth_busy.store(false, std::sync::atomic::Ordering::SeqCst);
+                }
+                self.fail(
+                    tlf("Could not start the session: {error}", &[("error", &e)]),
+                    cx,
+                );
+            }
+            AuthEvent::Cancelled => {
+                if self.auth_owned {
+                    self.auth_owned = false;
+                    self.shared_auth_busy.store(false, std::sync::atomic::Ordering::SeqCst);
+                }
+                wipe(&mut self.password);
+                self.clear_dots();
+                self.prompt = None;
+                self.phase = Phase::Idle;
+                self.status = Status::None;
+            }
         }
         cx.notify();
     }
@@ -1356,8 +1668,12 @@ impl GreeterView {
         if self.phase != Phase::Idle || self.is_preview() {
             return;
         }
-        if let Some(auth) = &self.auth {
-            auth.send(AuthCommand::Cancel);
+        if self.auth_owned {
+            if let Some(auth) = &self.auth {
+                auth.send(AuthCommand::Cancel);
+            }
+            self.auth_owned = false;
+            self.shared_auth_busy.store(false, std::sync::atomic::Ordering::SeqCst);
         }
         wipe(&mut self.password);
         self.clear_dots();
@@ -1370,8 +1686,14 @@ impl GreeterView {
         } else {
             self.manual = None;
             self.user_ix = ix;
-            let def = self.sessions.iter().position(|s| s.id == self.config.session.default).unwrap_or(0);
-            self.session_ix = self.remembered_session(&self.users[ix].user.name).unwrap_or(def);
+            let def = self
+                .sessions
+                .iter()
+                .position(|s| s.id == self.config.session.default)
+                .unwrap_or(0);
+            self.session_ix = self
+                .remembered_session(&self.users[ix].user.name)
+                .unwrap_or(def);
             self.field = Field::Password;
         }
         self.follow_user_wallpaper();
@@ -1408,7 +1730,9 @@ impl GreeterView {
             f.push(Field::Session);
         }
         let on_the_line = self.config.card.enabled && self.config.card.style == CardStyle::Horizon;
-        if (self.visible(Element::Users) || on_the_line) && (self.users.len() > 1 || (!self.demo() && self.config.user.list != UserList::Manual)) {
+        if (self.visible(Element::Users) || on_the_line)
+            && (self.users.len() > 1 || (!self.demo() && self.config.user.list != UserList::Manual))
+        {
             f.push(Field::User);
         }
         f
@@ -1424,7 +1748,10 @@ impl GreeterView {
                 // keeps running, and a refusal shows up as a toast.
                 self.power_pending = true;
                 cx.spawn(async move |this, cx| {
-                    let result = done.recv().await.unwrap_or_else(|_| Err("power thread crashed".to_string()));
+                    let result = done
+                        .recv()
+                        .await
+                        .unwrap_or_else(|_| Err("power thread crashed".to_string()));
                     let _ = this.update(cx, |this, cx| {
                         this.power_pending = false;
                         if let Err(e) = result {
@@ -1448,7 +1775,11 @@ impl GreeterView {
 
     fn type_char(&mut self, ch: &str) {
         let pw = self.field != Field::Username;
-        let text = if pw { &mut self.password } else { self.manual.get_or_insert_with(String::new) };
+        let text = if pw {
+            &mut self.password
+        } else {
+            self.manual.get_or_insert_with(String::new)
+        };
         if text.len() < 512 {
             text.push_str(ch);
             if pw {
@@ -1459,7 +1790,9 @@ impl GreeterView {
                 self.fades.typed(self.dots.len());
                 self.dots.push(Instant::now());
                 self.ripple_at = Some(Instant::now());
-                if self.config.user.avatar_shape == AvatarShape::Cookie || self.config.clock.face == ClockFace::Halo {
+                if self.config.user.avatar_shape == AvatarShape::Cookie
+                    || self.config.clock.face == ClockFace::Halo
+                {
                     let turn = self.spin.target() + SPIN_PER_KEY;
                     self.spin.set_target(turn);
                 }
@@ -1481,28 +1814,38 @@ impl GreeterView {
         let key = k.key.as_str();
         if key == "escape" {
             let now = Instant::now();
-            let double = self.last_escape.is_some_and(|t| now.duration_since(t) < DOUBLE_ESCAPE);
+            let double = self
+                .last_escape
+                .is_some_and(|t| now.duration_since(t) < DOUBLE_ESCAPE);
             self.last_escape = Some(now);
             if self.demo() && double {
                 self.exit = true;
             } else if self.session_menu {
                 self.session_menu = false;
             } else {
-                if self.phase == Phase::Busy
-                    && let Some(auth) = &self.auth
-                {
-                    auth.send(AuthCommand::Cancel);
+                let owns = self.auth_owned;
+                if owns {
+                    if let Some(auth) = &self.auth {
+                        auth.send(AuthCommand::Cancel);
+                    }
+                    self.auth_owned = false;
+                    self.shared_auth_busy.store(false, std::sync::atomic::Ordering::SeqCst);
                     self.phase = Phase::Idle;
+                    wipe(&mut self.password);
+                    self.clear_dots();
+                    self.prompt = None;
+                    self.status = Status::None;
+                } else if self.phase != Phase::Busy {
+                    // Local-only reset on a non-owning idle surface.
+                    wipe(&mut self.password);
+                    self.clear_dots();
+                    self.status = Status::None;
                 }
-                wipe(&mut self.password);
-                self.clear_dots();
-                if self.prompt.take().is_some()
-                    && let Some(auth) = &self.auth
-                {
-                    auth.send(AuthCommand::Cancel);
+                if self.manual.is_some() && self.username().is_none() {
+                    self.field = Field::Username;
+                } else {
+                    self.field = Field::Password;
                 }
-                self.status = Status::None;
-                self.field = if self.manual.is_some() && self.username().is_none() { Field::Username } else { Field::Password };
             }
             cx.notify();
             return;
@@ -1552,7 +1895,11 @@ impl GreeterView {
                     "enter" => self.submit(cx),
                     "backspace" => {
                         let pw = self.field == Field::Password;
-                        let text = if pw { &mut self.password } else { self.manual.get_or_insert_with(String::new) };
+                        let text = if pw {
+                            &mut self.password
+                        } else {
+                            self.manual.get_or_insert_with(String::new)
+                        };
                         if k.modifiers.control {
                             wipe(text);
                             if pw {
@@ -1570,7 +1917,9 @@ impl GreeterView {
                         self.clear_dots();
                     }
                     _ => {
-                        if let Some(ch) = k.key_char.clone().filter(|_| !k.modifiers.control && !k.modifiers.alt && !k.modifiers.platform) {
+                        if let Some(ch) = k.key_char.clone().filter(|_| {
+                            !k.modifiers.control && !k.modifiers.alt && !k.modifiers.platform
+                        }) {
                             self.type_char(&ch);
                         }
                     }
@@ -1585,8 +1934,13 @@ impl GreeterView {
     fn run_autoplay(&mut self, cx: &mut Context<Self>) {
         let Some(step) = self.autoplay else { return };
         let t = self.started.elapsed().as_secs_f32();
-        let schedule = [2.2, 2.6, 2.75, 2.9, 3.05, 3.2, 3.6, 5.6, 5.75, 5.9, 6.05, 6.2, 6.35, 6.5, 6.65, 7.4];
-        if step as usize >= schedule.len() || t < schedule[step as usize] || self.phase == Phase::Busy {
+        let schedule = [
+            2.2, 2.6, 2.75, 2.9, 3.05, 3.2, 3.6, 5.6, 5.75, 5.9, 6.05, 6.2, 6.35, 6.5, 6.65, 7.4,
+        ];
+        if step as usize >= schedule.len()
+            || t < schedule[step as usize]
+            || self.phase == Phase::Busy
+        {
             return;
         }
         match step {
@@ -1606,23 +1960,41 @@ impl GreeterView {
         self.selected = Some(element);
         cx.emit(PreviewEvent::Selected(Some(element)));
         if let Some(b) = self.bounds.borrow().get(&element).copied() {
-            self.drag = Some(Drag { element, start: at, bounds: b, moved: false });
+            self.drag = Some(Drag {
+                element,
+                start: at,
+                bounds: b,
+                moved: false,
+            });
         }
         cx.notify();
     }
 
     fn drag_to(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
-        let Some(drag) = self.drag.as_mut() else { return };
-        let (dx, dy) = (f32::from(at.x - drag.start.x), f32::from(at.y - drag.start.y));
+        let Some(drag) = self.drag.as_mut() else {
+            return;
+        };
+        let (dx, dy) = (
+            f32::from(at.x - drag.start.x),
+            f32::from(at.y - drag.start.y),
+        );
         if dx.abs() + dy.abs() < 2.0 && !drag.moved {
             return;
         }
         drag.moved = true;
         let (vw, vh) = self.preview_size;
-        let u = vh / 1080.0 * if self.config.accessibility.large_text { 1.2 } else { 1.0 };
+        let u = vh / 1080.0
+            * if self.config.accessibility.large_text {
+                1.2
+            } else {
+                1.0
+            };
         let o = self.origin.get();
         let b = drag.bounds;
-        let (x, y) = (f32::from(b.origin.x - o.x) + dx, f32::from(b.origin.y - o.y) + dy);
+        let (x, y) = (
+            f32::from(b.origin.x - o.x) + dx,
+            f32::from(b.origin.y - o.y) + dy,
+        );
         let (w, h) = (f32::from(b.size.width), f32::from(b.size.height));
         let (anchor, ox, oy, snap_x, snap_y) = snap_placement((x, y, w, h), (vw, vh), u);
         let element = drag.element;
@@ -1652,7 +2024,9 @@ impl GreeterView {
 /// anchors, and a real login screen, keep it as it is.
 fn clear_demo_chrome(anchor: Anchor, y: f32) -> f32 {
     match anchor {
-        Anchor::TopLeft | Anchor::TopRight => y.max(DEMO_CHROME_INSET + DEMO_CHROME_HEIGHT + DEMO_CHROME_GAP),
+        Anchor::TopLeft | Anchor::TopRight => {
+            y.max(DEMO_CHROME_INSET + DEMO_CHROME_HEIGHT + DEMO_CHROME_GAP)
+        }
         _ => y,
     }
 }
@@ -1661,7 +2035,11 @@ fn clear_demo_chrome(anchor: Anchor, y: f32) -> f32 {
 /// the element's matching point, and the offset from it in reference
 /// pixels (`u` = output pixels per reference pixel). Offsets within 7 px
 /// of the anchor snap to 0 (reported so guides can show).
-pub fn snap_placement(rect: (f32, f32, f32, f32), view: (f32, f32), u: f32) -> (Anchor, f32, f32, bool, bool) {
+pub fn snap_placement(
+    rect: (f32, f32, f32, f32),
+    view: (f32, f32),
+    u: f32,
+) -> (Anchor, f32, f32, bool, bool) {
     let (x, y, w, h) = rect;
     let (vw, vh) = view;
     let dist = |a: &Anchor| {
@@ -1669,25 +2047,51 @@ pub fn snap_placement(rect: (f32, f32, f32, f32), view: (f32, f32), u: f32) -> (
         let (sx, sy) = a.point(0.0, 0.0, vw, vh);
         (ex - sx).powi(2) + (ey - sy).powi(2)
     };
-    let anchor = Anchor::ALL.iter().copied().min_by(|a, b| dist(a).total_cmp(&dist(b))).unwrap_or(Anchor::Center);
+    let anchor = Anchor::ALL
+        .iter()
+        .copied()
+        .min_by(|a, b| dist(a).total_cmp(&dist(b)))
+        .unwrap_or(Anchor::Center);
     let (ex, ey) = anchor.point(x, y, w, h);
     let (sx, sy) = anchor.point(0.0, 0.0, vw, vh);
     let snap = 7.0;
     let (ox, oy) = (ex - sx, ey - sy);
     let (snap_x, snap_y) = (ox.abs() < snap, oy.abs() < snap);
     let u = u.max(1e-3);
-    (anchor, if snap_x { 0.0 } else { (ox / u).round() }, if snap_y { 0.0 } else { (oy / u).round() }, snap_x, snap_y)
+    (
+        anchor,
+        if snap_x { 0.0 } else { (ox / u).round() },
+        if snap_y { 0.0 } else { (oy / u).round() },
+        snap_x,
+        snap_y,
+    )
 }
 
 /// Schemes the switcher offers: the configured ones that exist, else a
 /// handful of Mandara's own.
 fn theme_choices(cfg: &GreeterConfig) -> Vec<String> {
-    const DEFAULTS: [&str; 5] = ["night-citrine", "montaza-twilight", "mandara-corniche", "mandara-obsidian", "catppuccin"];
-    let listed: Vec<String> = cfg.theme.switcher.iter().filter(|t| mandara_theme::catalog::find(t).is_some()).cloned().collect();
+    const DEFAULTS: [&str; 5] = [
+        "night-citrine",
+        "montaza-twilight",
+        "mandara-corniche",
+        "mandara-obsidian",
+        "catppuccin",
+    ];
+    let listed: Vec<String> = cfg
+        .theme
+        .switcher
+        .iter()
+        .filter(|t| mandara_theme::catalog::find(t).is_some())
+        .cloned()
+        .collect();
     if !listed.is_empty() {
         return listed;
     }
-    DEFAULTS.iter().filter(|t| mandara_theme::catalog::find(t).is_some()).map(|t| t.to_string()).collect()
+    DEFAULTS
+        .iter()
+        .filter(|t| mandara_theme::catalog::find(t).is_some())
+        .map(|t| t.to_string())
+        .collect()
 }
 
 /// A backdrop's sources, owned.
@@ -1704,7 +2108,13 @@ fn own_wallpaper() -> Option<std::path::PathBuf> {
     let cfg = mandara_config::salvage::salvage(&text, None).ok()?.config;
     // The one the shell shows (and shares with the login screen): the
     // light / dark variant when there is one.
-    let path = mandara_config::desktop::effective_wallpaper(cfg.wallpaper.path.as_ref(), &cfg.wallpaper.variants, None, cfg.theme.mode.is_dark()).filter(|p| p.is_file())?;
+    let path = mandara_config::desktop::effective_wallpaper(
+        cfg.wallpaper.path.as_ref(),
+        &cfg.wallpaper.variants,
+        None,
+        cfg.theme.mode.is_dark(),
+    )
+    .filter(|p| p.is_file())?;
     (!mandara_media::is_video(&path)).then_some(path)
 }
 
@@ -1721,11 +2131,23 @@ fn icon(name: &str, size: f32, color: Hsla) -> impl IntoElement {
 }
 
 fn soft_shadow(blur: f32, alpha: f32, y: f32) -> BoxShadow {
-    BoxShadow { color: gpui::black().opacity(alpha), offset: point(px(0.0), px(y)), blur_radius: px(blur), spread_radius: px(0.0), inset: false }
+    BoxShadow {
+        color: gpui::black().opacity(alpha),
+        offset: point(px(0.0), px(y)),
+        blur_radius: px(blur),
+        spread_radius: px(0.0),
+        inset: false,
+    }
 }
 
 fn glow(color: Hsla, blur: f32, spread: f32) -> BoxShadow {
-    BoxShadow { color, offset: point(px(0.0), px(0.0)), blur_radius: px(blur), spread_radius: px(spread), inset: false }
+    BoxShadow {
+        color,
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: px(blur),
+        spread_radius: px(spread),
+        inset: false,
+    }
 }
 
 /// Specular rim of glass controls, scaled by `rim` (0–1).
@@ -1733,7 +2155,10 @@ fn rim(rim: f32) -> Vec<BoxShadow> {
     if rim <= 0.01 {
         return Vec::new();
     }
-    mandara_core::glass_rim(Color::oklcha(1.0, 0.0, 0.0, 0.42 * rim), Color::oklcha(0.0, 0.0, 0.0, 0.18 * rim))
+    mandara_core::glass_rim(
+        Color::oklcha(1.0, 0.0, 0.0, 0.42 * rim),
+        Color::oklcha(0.0, 0.0, 0.0, 0.18 * rim),
+    )
 }
 
 /// Text with a soft offset copy behind it (GPUI has no text-shadow).
@@ -1741,7 +2166,14 @@ fn shadowed(text: impl Into<SharedString>, dy: f32, alpha: f32) -> AnyElement {
     let text: SharedString = text.into();
     div()
         .relative()
-        .child(div().absolute().top(px(dy)).left_0().text_color(gpui::black().opacity(alpha)).child(text.clone()))
+        .child(
+            div()
+                .absolute()
+                .top(px(dy))
+                .left_0()
+                .text_color(gpui::black().opacity(alpha))
+                .child(text.clone()),
+        )
         .child(div().relative().child(text))
         .into_any_element()
 }
@@ -1803,14 +2235,32 @@ impl Frame {
             return gpui::black().opacity(if focused { 0.72 } else { 0.6 });
         }
         match cfg.password.style {
-            FieldStyle::Solid => p.surface_container.with_alpha(if focused { 0.96 } else { 0.9 }).hsla(),
-            FieldStyle::Inset => p.surface_dim.with_alpha(if focused { 0.98 } else { 0.92 }).hsla(),
-            FieldStyle::Filled => self.tonal.surface_highest.with_alpha(if focused { M3_FIELD_ALPHA } else { M3_TONAL_ALPHA }).hsla(),
+            FieldStyle::Solid => p
+                .surface_container
+                .with_alpha(if focused { 0.96 } else { 0.9 })
+                .hsla(),
+            FieldStyle::Inset => p
+                .surface_dim
+                .with_alpha(if focused { 0.98 } else { 0.92 })
+                .hsla(),
+            FieldStyle::Filled => self
+                .tonal
+                .surface_highest
+                .with_alpha(if focused {
+                    M3_FIELD_ALPHA
+                } else {
+                    M3_TONAL_ALPHA
+                })
+                .hsla(),
             FieldStyle::Terminal => ghostline::field_fill(focused),
             FieldStyle::Recessed => chrome_halo::field_fill(p, focused),
             // Frosted white over light colours.
-            _ if cfg.draws_light() => gpui::white().opacity((0.5 + cfg.theme.glass + if focused { 0.12 } else { 0.0 }).clamp(0.0, 1.0)),
-            _ => self.white.opacity((cfg.theme.glass + if focused { 0.08 } else { 0.0 }).clamp(0.0, 1.0)),
+            _ if cfg.draws_light() => gpui::white().opacity(
+                (0.5 + cfg.theme.glass + if focused { 0.12 } else { 0.0 }).clamp(0.0, 1.0),
+            ),
+            _ => self
+                .white
+                .opacity((cfg.theme.glass + if focused { 0.08 } else { 0.0 }).clamp(0.0, 1.0)),
         }
     }
 }
@@ -1825,7 +2275,8 @@ impl GreeterView {
         }
         let first = *self.first_frame_at.get_or_insert(now);
         self.warm_frames = self.warm_frames.saturating_add(1);
-        let backdrop = self.background.ready() || now.saturating_duration_since(first) >= BACKDROP_WAIT;
+        let backdrop =
+            self.background.ready() || now.saturating_duration_since(first) >= BACKDROP_WAIT;
         if self.warm_frames > WARMUP_FRAMES && backdrop {
             self.entrance_at = Some(now);
             // Breathing, caret blink and the autoplay script count from here.
@@ -1837,7 +2288,10 @@ impl GreeterView {
     /// The keyboard layout label, recomputed only when the configured or
     /// the compositor's layout changes (the fallback reads files).
     fn keyboard_label(&mut self, cx: &gpui::App) -> SharedString {
-        let key = (self.config.keyboard.layout.clone(), cx.keyboard_layout().id().to_string());
+        let key = (
+            self.config.keyboard.layout.clone(),
+            cx.keyboard_layout().id().to_string(),
+        );
         match &self.kb_layout {
             Some((k, label)) if *k == key => label.clone(),
             _ => {
@@ -1863,15 +2317,31 @@ impl GreeterView {
         // Status lines appear mid-animation (shake + flash on a wrong
         // password), so their glyphs are rasterized up front too.
         let status_k = f.u * self.config.placement(Element::Password).scale;
-        let lines = self.warm_lines.get_or_init(|| playful_lines().into_iter().chain([tl("Caps Lock is on")]).map(SharedString::from).collect());
-        let status = div().font_family(f.ui_font.clone()).text_size(px(STATUS_TEXT_PX * status_k)).children(lines.iter().cloned());
+        let lines = self.warm_lines.get_or_init(|| {
+            playful_lines()
+                .into_iter()
+                .chain([tl("Caps Lock is on")])
+                .map(SharedString::from)
+                .collect()
+        });
+        let status = div()
+            .font_family(f.ui_font.clone())
+            .text_size(px(STATUS_TEXT_PX * status_k))
+            .children(lines.iter().cloned());
         Some(
             div()
                 .absolute()
                 .top_0()
                 .left_0()
                 .opacity(0.0)
-                .child(div().font_family(font).font_features(tabular_nums()).text_size(px(size)).font_weight(weight(c.weight)).child(SharedString::new_static(CLOCK_GLYPHS)))
+                .child(
+                    div()
+                        .font_family(font)
+                        .font_features(tabular_nums())
+                        .text_size(px(size))
+                        .font_weight(weight(c.weight))
+                        .child(SharedString::new_static(CLOCK_GLYPHS)),
+                )
                 .child(status)
                 .into_any_element(),
         )
@@ -1902,15 +2372,25 @@ impl GreeterView {
             return;
         }
         if self.is_preview() && !self.preview_moving(Instant::now()) {
-            let seconds = self.config.clock.seconds || mandara_ui::backdrop::widgets::passive::ticks_seconds(&self.config.widgets);
-            if let Some(wait) = preview_clock::plan(chrono::Local::now().timestamp_millis(), seconds, self.preview_wake.as_ref().map(|(seconds, _)| *seconds)) {
-                self.preview_wake = Some((seconds, cx.spawn_in(window, async move |this, cx| {
-                    cx.background_executor().timer(wait).await;
-                    let _ = this.update_in(cx, |this, window, cx| {
-                        this.preview_wake = None;
-                        if !this.offscreen(window) { cx.notify(); }
-                    });
-                })));
+            let seconds = self.config.clock.seconds
+                || mandara_ui::backdrop::widgets::passive::ticks_seconds(&self.config.widgets);
+            if let Some(wait) = preview_clock::plan(
+                chrono::Local::now().timestamp_millis(),
+                seconds,
+                self.preview_wake.as_ref().map(|(seconds, _)| *seconds),
+            ) {
+                self.preview_wake = Some((
+                    seconds,
+                    cx.spawn_in(window, async move |this, cx| {
+                        cx.background_executor().timer(wait).await;
+                        let _ = this.update_in(cx, |this, window, cx| {
+                            this.preview_wake = None;
+                            if !this.offscreen(window) {
+                                cx.notify();
+                            }
+                        });
+                    }),
+                ));
             }
             // Restart the clock cleanly after the pause (no catch-up jump).
             self.clock.idle();
@@ -1942,14 +2422,20 @@ impl GreeterView {
     fn idle_calm(&self, now: Instant) -> bool {
         // The success hold runs at full frame rate: its fade and the exit
         // are timed.
-        matches!(self.mode, Mode::Live { demo: false }) && !self.awake && !matches!(self.phase, Phase::Success(_)) && !self.preview_moving(now) && !self.background.has_video()
+        matches!(self.mode, Mode::Live { demo: false })
+            && !self.awake
+            && !matches!(self.phase, Phase::Success(_))
+            && !self.preview_moving(now)
+            && !self.background.has_video()
     }
 
     /// How far the screen has faded to the console's colour (0–1): the last
     /// [`EXIT_FADE`] of the success hold before a real session starts.
     fn exit_fade(&self, now: Instant) -> f32 {
         match self.phase {
-            Phase::Success(at) if matches!(self.mode, Mode::Live { demo: false }) => exit_fade_at(now.saturating_duration_since(at)),
+            Phase::Success(at) if matches!(self.mode, Mode::Live { demo: false }) => {
+                exit_fade_at(now.saturating_duration_since(at))
+            }
             _ => 0.0,
         }
     }
@@ -1959,7 +2445,9 @@ impl GreeterView {
     /// cursor for a desktop (its handoff keeps it), the console's own
     /// palette and cursor for a text login. Never in the demo.
     fn hand_console_over(&self) {
-        if !matches!(self.mode, Mode::Live { demo: false }) || !matches!(self.phase, Phase::Success(_)) {
+        if !matches!(self.mode, Mode::Live { demo: false })
+            || !matches!(self.phase, Phase::Success(_))
+        {
             return;
         }
         if self.text_session {
@@ -1971,16 +2459,42 @@ impl GreeterView {
 
     /// Preview only: whether anything on it is still moving.
     fn preview_moving(&self, now: Instant) -> bool {
-        let springs = self.enter.iter().chain([&self.pop, &self.wake, &self.shake, &self.success, &self.glow, &self.morph, &self.spin, &self.press, &self.pointer.0, &self.pointer.1]).any(|s| s.is_animating());
+        let springs = self
+            .enter
+            .iter()
+            .chain([
+                &self.pop,
+                &self.wake,
+                &self.shake,
+                &self.success,
+                &self.glow,
+                &self.morph,
+                &self.spin,
+                &self.press,
+                &self.pointer.0,
+                &self.pointer.1,
+            ])
+            .any(|s| s.is_animating());
         let m = &self.config.motion;
-        let entrance_s = ENTRANCE_LEAD_S + Element::ALL.len() as f32 * m.stagger_ms as f32 / MS_PER_S;
-        let entering = self.entrance_at.is_some_and(|at| now.saturating_duration_since(at).as_secs_f32() < entrance_s);
-        let animate_dots = self.config.password.keystroke_ripple && !self.config.accessibility.reduced_motion;
+        let entrance_s =
+            ENTRANCE_LEAD_S + Element::ALL.len() as f32 * m.stagger_ms as f32 / MS_PER_S;
+        let entering = self
+            .entrance_at
+            .is_some_and(|at| now.saturating_duration_since(at).as_secs_f32() < entrance_s);
+        let animate_dots =
+            self.config.password.keystroke_ripple && !self.config.accessibility.reduced_motion;
         springs
             || self.palette_from.is_some()
             || self.roll.moving(now)
             || entering
-            || dots_animating(self.config.password.mask, self.config.password.shape_hold(), animate_dots, &self.dots, &self.fades, now)
+            || dots_animating(
+                self.config.password.mask,
+                self.config.password.shape_hold(),
+                animate_dots,
+                &self.dots,
+                &self.fades,
+                now,
+            )
             || self.sim_reset.is_some()
             || self.phase != Phase::Idle
             || self.toast.is_some()
@@ -1998,7 +2512,19 @@ impl GreeterView {
         if let Some(entrance_at) = self.entrance_at {
             let since = now.saturating_duration_since(entrance_at).as_secs_f32();
             let stagger = m.stagger_ms as f32 / MS_PER_S;
-            let order = [Element::Date, Element::Clock, Element::User, Element::Password, Element::Users, Element::Session, Element::Power, Element::Keyboard, Element::Banner, Element::Logo, Element::Themes];
+            let order = [
+                Element::Date,
+                Element::Clock,
+                Element::User,
+                Element::Password,
+                Element::Users,
+                Element::Session,
+                Element::Power,
+                Element::Keyboard,
+                Element::Banner,
+                Element::Logo,
+                Element::Themes,
+            ];
             // The avatar pops with the third element (the user card).
             let pop_slot = order.iter().position(|e| *e == Element::User).unwrap_or(0) as f32;
             for (i, e) in order.iter().enumerate() {
@@ -2026,13 +2552,22 @@ impl GreeterView {
         {
             self.awake = false;
         }
-        let awake = if self.is_preview() { !self.preview_idle } else { self.awake };
+        let awake = if self.is_preview() {
+            !self.preview_idle
+        } else {
+            self.awake
+        };
         self.wake.set_target(if awake { 1.0 } else { 0.0 });
         self.wake.step(dt);
         self.shake.step(dt);
         self.success.step(dt);
         let typing = !self.password.is_empty() && self.config.password.glow;
-        self.glow.set_target(if typing || self.phase == Phase::Busy { 1.0 } else { 0.0 });
+        self.glow
+            .set_target(if typing || self.phase == Phase::Busy {
+                1.0
+            } else {
+                0.0
+            });
         self.glow.step(dt);
         self.morph.set_target(match self.phase {
             Phase::Idle => 0.0,
@@ -2056,11 +2591,20 @@ impl GreeterView {
             } else {
                 self.telemetry = None;
             }
-            let date_key = (local.date_naive(), self.config.date.format.clone(), mandara_i18n::language().posix());
+            let date_key = (
+                local.date_naive(),
+                self.config.date.format.clone(),
+                mandara_i18n::language().posix(),
+            );
             if self.date_text.as_ref().is_none_or(|(k, _)| *k != date_key) {
                 let locale = chrono::Locale::try_from(date_key.2).unwrap_or(chrono::Locale::en_US);
-                let pattern = if date_key.1.trim().is_empty() { tl("%A, %-d %B") } else { date_key.1.clone() };
-                let text = SharedString::from(date_key.0.format_localized(&pattern, locale).to_string());
+                let pattern = if date_key.1.trim().is_empty() {
+                    tl("%A, %-d %B")
+                } else {
+                    date_key.1.clone()
+                };
+                let text =
+                    SharedString::from(date_key.0.format_localized(&pattern, locale).to_string());
                 self.date_text = Some((date_key, text));
             }
         }
@@ -2071,11 +2615,18 @@ impl GreeterView {
             (false, true) => "%-I:%M:%S",
         };
         let changed = self.roll.second != second || self.roll.format != fmt;
-        let text = if changed { local.format(fmt).to_string() } else { String::new() };
+        let text = if changed {
+            local.format(fmt).to_string()
+        } else {
+            String::new()
+        };
         self.roll.second = second;
         self.roll.format = fmt;
         if changed && text != self.roll.text {
-            if !self.roll.text.is_empty() && self.config.clock.roll_digits && !self.config.accessibility.reduced_motion {
+            if !self.roll.text.is_empty()
+                && self.config.clock.roll_digits
+                && !self.config.accessibility.reduced_motion
+            {
                 self.roll.prev = std::mem::take(&mut self.roll.text);
                 self.roll.at = Some(now);
             }
@@ -2097,7 +2648,13 @@ impl GreeterView {
     }
 
     /// The anchored, animated container for one element.
-    fn place(&self, f: &Frame, e: Element, content: AnyElement, cx: &mut Context<Self>) -> AnyElement {
+    fn place(
+        &self,
+        f: &Frame,
+        e: Element,
+        content: AnyElement,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let pl = self.config.placement(e);
         let editing = self.is_preview();
         if !pl.visible && !editing {
@@ -2106,11 +2663,18 @@ impl GreeterView {
         let enter = self.enter[element_index(e)].value();
         let wake = self.wake.value().clamp(0.0, 1.0);
         let (fx, fy) = pl.anchor.fraction();
-        let y = if self.demo() { clear_demo_chrome(pl.anchor, pl.y) } else { pl.y };
+        let y = if self.demo() {
+            clear_demo_chrome(pl.anchor, pl.y)
+        } else {
+            pl.y
+        };
         let mut dx = pl.x * f.u;
         let mut dy = y * f.u + 18.0 * f.u * (1.0 - enter.clamp(0.0, 1.2));
         // Meridian's line sits at the golden height, whatever the screen.
-        if e == Element::User && self.config.card.enabled && self.config.card.style == CardStyle::Horizon {
+        if e == Element::User
+            && self.config.card.enabled
+            && self.config.card.style == CardStyle::Horizon
+        {
             dy += (meridian::GOLDEN - fy) * f.vh;
         }
         let mut alpha = enter.clamp(0.0, 1.0);
@@ -2134,25 +2698,33 @@ impl GreeterView {
         }
         let selected = editing && self.selected == Some(e);
         let bounds = self.bounds.clone();
-        let mut wrapper = div().id(("element", element_index(e))).relative().child(content).child(
-            canvas(
-                move |b, _, _| {
-                    bounds.borrow_mut().insert(e, b);
-                },
-                |_, _, _, _| {},
-            )
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full(),
-        );
+        let mut wrapper = div()
+            .id(("element", element_index(e)))
+            .relative()
+            .child(content)
+            .child(
+                canvas(
+                    move |b, _, _| {
+                        bounds.borrow_mut().insert(e, b);
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
+            );
         if editing {
             let accent = self.palette.primary.with_lightness(0.8).hsla();
             wrapper = wrapper
                 .cursor_grab()
                 .rounded(px(8.0))
                 .border_1()
-                .border_color(if selected { accent } else { gpui::transparent_black() })
+                .border_color(if selected {
+                    accent
+                } else {
+                    gpui::transparent_black()
+                })
                 .hover(|s| s.border_color(gpui::white().opacity(0.45)))
                 .on_mouse_down(
                     MouseButton::Left,
@@ -2162,7 +2734,14 @@ impl GreeterView {
                     }),
                 );
         }
-        let mut container = div().absolute().left(px(dx)).top(px(dy)).w(px(f.vw)).h(px(f.vh)).flex().opacity(alpha);
+        let mut container = div()
+            .absolute()
+            .left(px(dx))
+            .top(px(dy))
+            .w(px(f.vw))
+            .h(px(f.vh))
+            .flex()
+            .opacity(alpha);
         container = if fx < 0.25 {
             container.justify_start()
         } else if fx > 0.75 {
@@ -2184,20 +2763,39 @@ impl GreeterView {
     fn clock_el(&self, f: &Frame, k: f32) -> AnyElement {
         let c = &self.config.clock;
         let idle = 1.0 - self.wake.value().clamp(0.0, 1.0);
-        let size = snap_size(c.size * k * (1.0 + CLOCK_IDLE_GROWTH * idle) * (1.0 + CLOCK_SUCCESS_GROWTH * f.success));
+        let size = snap_size(
+            c.size
+                * k
+                * (1.0 + CLOCK_IDLE_GROWTH * idle)
+                * (1.0 + CLOCK_SUCCESS_GROWTH * f.success),
+        );
         let line = size * if c.stacked { STACKED_LINE } else { 1.08 };
         let font = self.clock_font(f);
         let progress = self.roll.progress(f.now);
         let rolling = self.roll.moving(f.now);
         // The variable weight follows the idle state in steps (each weight
         // is rasterized once).
-        let w = if c.idle_weight >= 100 { (clock_weight(c.weight, c.idle_weight, idle) / WEIGHT_STEP).round() * WEIGHT_STEP } else { c.weight as f32 };
+        let w = if c.idle_weight >= 100 {
+            (clock_weight(c.weight, c.idle_weight, idle) / WEIGHT_STEP).round() * WEIGHT_STEP
+        } else {
+            c.weight as f32
+        };
         let tint = c.tint.then(|| {
             let accent = self.palette.primary;
-            accent.with_lightness(accent.lightness().max(TINT_LIGHTNESS)).with_alpha(c.opacity).hsla()
+            accent
+                .with_lightness(accent.lightness().max(TINT_LIGHTNESS))
+                .with_alpha(c.opacity)
+                .hsla()
         });
         let new_row = || {
-            div().flex().font_family(font.clone()).font_features(tabular_nums()).text_size(px(size)).line_height(px(line)).font_weight(FontWeight(w)).text_color(f.ground.opacity(c.opacity))
+            div()
+                .flex()
+                .font_family(font.clone())
+                .font_features(tabular_nums())
+                .text_size(px(size))
+                .line_height(px(line))
+                .font_weight(FontWeight(w))
+                .text_color(f.ground.opacity(c.opacity))
         };
         let mut lines: smallvec::SmallVec<[gpui::Div; 3]> = smallvec::SmallVec::new();
         let mut row = new_row();
@@ -2216,9 +2814,34 @@ impl GreeterView {
             let cell = div().relative().h(px(line)).overflow_hidden();
             let cell = match old {
                 Some(o) => cell
-                    .child(div().relative().top(px(line * (1.0 - progress))).opacity(progress.clamp(0.0, 1.0)).child(shadowed(glyph_str(ch), CLOCK_SHADOW_DY * k, CLOCK_SHADOW_ALPHA)))
-                    .child(div().absolute().left_0().top(px(-line * progress)).opacity((1.0 - progress).clamp(0.0, 1.0)).child(shadowed(glyph_str(o), CLOCK_SHADOW_DY * k, CLOCK_SHADOW_ALPHA))),
-                None => cell.child(shadowed(glyph_str(ch), CLOCK_SHADOW_DY * k, CLOCK_SHADOW_ALPHA)),
+                    .child(
+                        div()
+                            .relative()
+                            .top(px(line * (1.0 - progress)))
+                            .opacity(progress.clamp(0.0, 1.0))
+                            .child(shadowed(
+                                glyph_str(ch),
+                                CLOCK_SHADOW_DY * k,
+                                CLOCK_SHADOW_ALPHA,
+                            )),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .top(px(-line * progress))
+                            .opacity((1.0 - progress).clamp(0.0, 1.0))
+                            .child(shadowed(
+                                glyph_str(o),
+                                CLOCK_SHADOW_DY * k,
+                                CLOCK_SHADOW_ALPHA,
+                            )),
+                    ),
+                None => cell.child(shadowed(
+                    glyph_str(ch),
+                    CLOCK_SHADOW_DY * k,
+                    CLOCK_SHADOW_ALPHA,
+                )),
             };
             row = row.child(match tint {
                 Some(t) if segment == 0 => cell.text_color(t),
@@ -2229,7 +2852,12 @@ impl GreeterView {
             return row.into_any_element();
         }
         lines.push(row);
-        div().flex().flex_col().items_center().children(lines).into_any_element()
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .children(lines)
+            .into_any_element()
     }
 
     /// The clock's family: the configured one, else monospace for the
@@ -2245,16 +2873,34 @@ impl GreeterView {
 
     fn date_el(&self, f: &Frame, k: f32) -> AnyElement {
         let d = &self.config.date;
-        let text = self.date_text.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
-        let font = if d.font.trim().is_empty() { f.ui_font.clone() } else { self.families.get(&d.font) };
-        div().font_family(font).text_size(px(d.size * k)).font_weight(weight(d.weight)).text_color(f.ground.opacity(d.opacity)).child(shadowed(text, 1.5 * k, 0.3)).into_any_element()
+        let text = self
+            .date_text
+            .as_ref()
+            .map(|(_, t)| t.clone())
+            .unwrap_or_default();
+        let font = if d.font.trim().is_empty() {
+            f.ui_font.clone()
+        } else {
+            self.families.get(&d.font)
+        };
+        div()
+            .font_family(font)
+            .text_size(px(d.size * k))
+            .font_weight(weight(d.weight))
+            .text_color(f.ground.opacity(d.opacity))
+            .child(shadowed(text, 1.5 * k, 0.3))
+            .into_any_element()
     }
 
     /// Width of the password field (and a full-width session picker): the
     /// card's inner width when it holds them, else the configured width.
     fn field_width(&self, k: f32) -> f32 {
         let c = &self.config.card;
-        if c.enabled { (c.width - c.padding * 2.0).max(120.0) * k } else { self.config.password.width * k }
+        if c.enabled {
+            (c.width - c.padding * 2.0).max(120.0) * k
+        } else {
+            self.config.password.width * k
+        }
     }
 
     fn avatar_radius(&self, d: f32) -> f32 {
@@ -2274,23 +2920,52 @@ impl GreeterView {
     /// the person icon straight on it.
     fn cookie_avatar(&self, entry: Option<&UserEntry>, d: f32, f: &Frame) -> AnyElement {
         let (lower, upper, blend) = avatar_shape::between(self.morph.value());
-        let drift = if f.still { 0.0 } else { (f.t * SPIN_DEG_PER_S).to_radians() };
+        let drift = if f.still {
+            0.0
+        } else {
+            (f.t * SPIN_DEG_PER_S).to_radians()
+        };
         let turn = Transformation::rotate(gpui::radians(drift + self.spin.value()));
         let ink = f.tonal.primary_container.hsla();
-        let shape = |step: avatar_shape::Step, opacity: f32| svg().path(step.asset_path()).absolute().top_0().left_0().size(px(d)).text_color(ink.opacity(opacity)).with_transformation(turn);
+        let shape = |step: avatar_shape::Step, opacity: f32| {
+            svg()
+                .path(step.asset_path())
+                .absolute()
+                .top_0()
+                .left_0()
+                .size(px(d))
+                .text_color(ink.opacity(opacity))
+                .with_transformation(turn)
+        };
         let inner = d * COOKIE_INNER;
         let content: AnyElement = match entry {
-            Some(UserEntry { avatar: Some(image), .. }) if self.config.user.avatar_source == AvatarSource::Auto => {
-                img(ImageSource::Render(image.clone())).size(px(inner)).rounded_full().object_fit(ObjectFit::Cover).into_any_element()
+            Some(UserEntry {
+                avatar: Some(image),
+                ..
+            }) if self.config.user.avatar_source == AvatarSource::Auto => {
+                img(ImageSource::Render(image.clone()))
+                    .size(px(inner))
+                    .rounded_full()
+                    .object_fit(ObjectFit::Cover)
+                    .into_any_element()
             }
-            Some(UserEntry { user, .. }) if self.config.user.avatar_source != AvatarSource::Icon => div()
-                .font_family(f.display_font.clone())
-                .text_size(px(snap_size(d * INITIALS_SCALE)))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(f.tonal.on_primary_container.hsla())
-                .child(user.initials())
-                .into_any_element(),
-            _ => icon("user", snap_size(d * USER_ICON_SCALE), f.tonal.on_primary_container.hsla()).into_any_element(),
+            Some(UserEntry { user, .. })
+                if self.config.user.avatar_source != AvatarSource::Icon =>
+            {
+                div()
+                    .font_family(f.display_font.clone())
+                    .text_size(px(snap_size(d * INITIALS_SCALE)))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(f.tonal.on_primary_container.hsla())
+                    .child(user.initials())
+                    .into_any_element()
+            }
+            _ => icon(
+                "user",
+                snap_size(d * USER_ICON_SCALE),
+                f.tonal.on_primary_container.hsla(),
+            )
+            .into_any_element(),
         };
         div()
             .relative()
@@ -2300,7 +2975,14 @@ impl GreeterView {
             .justify_center()
             .child(shape(lower, 1.0))
             .when(blend > 0.0, |el| el.child(shape(upper, blend)))
-            .child(div().relative().flex().items_center().justify_center().child(content))
+            .child(
+                div()
+                    .relative()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(content),
+            )
             .into_any_element()
     }
 
@@ -2313,52 +2995,101 @@ impl GreeterView {
         let rimmed = rim(self.config.theme.rim.max(0.5));
         let bare = self.config.user.avatar_shape == AvatarShape::Bare;
         match entry {
-            Some(UserEntry { avatar: Some(image), .. }) if self.config.user.avatar_source == AvatarSource::Auto => {
-                img(ImageSource::Render(image.clone())).size(px(d)).rounded(px(r)).object_fit(ObjectFit::Cover).into_any_element()
+            Some(UserEntry {
+                avatar: Some(image),
+                ..
+            }) if self.config.user.avatar_source == AvatarSource::Auto => {
+                img(ImageSource::Render(image.clone()))
+                    .size(px(d))
+                    .rounded(px(r))
+                    .object_fit(ObjectFit::Cover)
+                    .into_any_element()
             }
-            Some(UserEntry { user, .. }) if self.config.user.avatar_source != AvatarSource::Icon => div()
-                .size(px(d))
-                .rounded(px(r))
-                .when(!bare, |el| el.bg(oklab_gradient(145.0, p.accent_gradient_start.with_lightness(0.66), p.accent_gradient_end.with_lightness(0.42))).shadow(rimmed.clone()))
-                .flex()
-                .items_center()
-                .justify_center()
-                .font_family(f.display_font.clone())
-                .text_size(px(snap_size(d * INITIALS_SCALE)))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(gpui::white())
-                .child(user.initials())
-                .into_any_element(),
+            Some(UserEntry { user, .. })
+                if self.config.user.avatar_source != AvatarSource::Icon =>
+            {
+                div()
+                    .size(px(d))
+                    .rounded(px(r))
+                    .when(!bare, |el| {
+                        el.bg(oklab_gradient(
+                            145.0,
+                            p.accent_gradient_start.with_lightness(0.66),
+                            p.accent_gradient_end.with_lightness(0.42),
+                        ))
+                        .shadow(rimmed.clone())
+                    })
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .font_family(f.display_font.clone())
+                    .text_size(px(snap_size(d * INITIALS_SCALE)))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(gpui::white())
+                    .child(user.initials())
+                    .into_any_element()
+            }
             _ => div()
                 .size(px(d))
                 .rounded(px(r))
-                .when(!bare, |el| el.bg(gpui::white().opacity(0.18)).shadow(rimmed))
+                .when(!bare, |el| {
+                    el.bg(gpui::white().opacity(0.18)).shadow(rimmed)
+                })
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(icon("user", snap_size(d * if bare { BARE_ICON_SCALE } else { USER_ICON_SCALE }), gpui::white().opacity(0.92)))
+                .child(icon(
+                    "user",
+                    snap_size(
+                        d * if bare {
+                            BARE_ICON_SCALE
+                        } else {
+                            USER_ICON_SCALE
+                        },
+                    ),
+                    gpui::white().opacity(0.92),
+                ))
                 .into_any_element(),
         }
     }
 
     fn user_el(&self, f: &Frame, k: f32, cx: &mut Context<Self>) -> AnyElement {
         let u = &self.config.user;
-        let entry = if self.manual.is_none() { self.users.get(self.user_ix) } else { None };
+        let entry = if self.manual.is_none() {
+            self.users.get(self.user_ix)
+        } else {
+            None
+        };
         let grow = 1.0 + 0.5 * f.success;
         let d = u.avatar_size * k * self.pop.value().max(0.0) * grow;
         let ring_w = 2.5 * k;
         let breathing = u.glow_ring && self.password.is_empty() && !f.still;
-        let b = if breathing { (f.t * 1.25).sin() * 0.5 + 0.5 } else { 0.4 };
+        let b = if breathing {
+            (f.t * 1.25).sin() * 0.5 + 0.5
+        } else {
+            0.4
+        };
         let accent = self.palette.primary;
         let ring_r = self.avatar_radius(d) + ring_w * 2.0;
         let mut ring = div().p(px(ring_w * 1.6)).rounded(px(ring_r));
         // The scalloped shape is its own frame: no ring or plate shadow.
         let framed = !matches!(u.avatar_shape, AvatarShape::Bare | AvatarShape::Cookie);
         if u.glow_ring && framed {
-            ring = ring.border_color(accent.with_lightness(0.8).with_alpha(0.35 + 0.35 * b).hsla()).shadow(vec![
-                glow(accent.with_alpha(0.22 + 0.25 * b).hsla(), 26.0 * k, (2.0 + 5.0 * b) * k),
-                soft_shadow(30.0 * k, 0.3, 10.0 * k),
-            ]);
+            ring = ring
+                .border_color(
+                    accent
+                        .with_lightness(0.8)
+                        .with_alpha(0.35 + 0.35 * b)
+                        .hsla(),
+                )
+                .shadow(vec![
+                    glow(
+                        accent.with_alpha(0.22 + 0.25 * b).hsla(),
+                        26.0 * k,
+                        (2.0 + 5.0 * b) * k,
+                    ),
+                    soft_shadow(30.0 * k, 0.3, 10.0 * k),
+                ]);
             let w: gpui::AbsoluteLength = px(ring_w).into();
             let widths = &mut ring.style().border_widths;
             widths.top = Some(w);
@@ -2383,11 +3114,12 @@ impl GreeterView {
                 div()
                     .id("avatar")
                     .when(clickable, |el| {
-                        el.cursor_pointer().on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.field = Field::User;
-                            this.activity();
-                            cx.notify();
-                        }))
+                        el.cursor_pointer()
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.field = Field::User;
+                                this.activity();
+                                cx.notify();
+                            }))
                     })
                     .child(ring.child(avatar)),
             )
@@ -2398,7 +3130,14 @@ impl GreeterView {
                         .font_family(f.ui_font.clone())
                         .text_size(px(u.name_size * k))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(if self.config.card.enabled { f.white } else { f.ground }.opacity(0.96))
+                        .text_color(
+                            if self.config.card.enabled {
+                                f.white
+                            } else {
+                                f.ground
+                            }
+                            .opacity(0.96),
+                        )
                         .child(shadowed(name, 1.5 * k, 0.35)),
                 )
             })
@@ -2406,7 +3145,18 @@ impl GreeterView {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn pill(&self, f: &Frame, k: f32, id: &'static str, text: String, secret: bool, placeholder: String, focused: bool, unfold: f32, cx: &mut Context<Self>) -> AnyElement {
+    fn pill(
+        &self,
+        f: &Frame,
+        k: f32,
+        id: &'static str,
+        text: String,
+        secret: bool,
+        placeholder: String,
+        focused: bool,
+        unfold: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         if self.config.password.style == FieldStyle::Terminal {
             return self.terminal_field(f, k, id, text, secret, placeholder, focused, unfold, cx);
         }
@@ -2422,21 +3172,59 @@ impl GreeterView {
         let radius = (h / 2.0) * cfg.theme.roundness;
         let busy = self.phase == Phase::Busy && is_pw;
         let empty = text.is_empty();
-        let caret_on = focused && !busy && !self.is_preview() && ((self.started.elapsed().as_millis() / 530).is_multiple_of(2) || self.last_key.elapsed() < CARET_HOLD);
-        let field = if is_pw { Field::Password } else { Field::Username };
+        let caret_on = focused
+            && !busy
+            && !self.is_preview()
+            && ((self.started.elapsed().as_millis() / 530).is_multiple_of(2)
+                || self.last_key.elapsed() < CARET_HOLD);
+        let field = if is_pw {
+            Field::Password
+        } else {
+            Field::Username
+        };
         // Room for the text, left of the trailing buttons. Their box keeps
         // one width whether it holds the buttons or the spinner, so the room
         // (and every symbol's slot) holds still while typing and checking.
-        let reveal_w = if pc.reveal_toggle { h * REVEAL_SHARE } else { 0.0 };
-        let submit_w = if pc.submit == SubmitButton::Inside { h * SUBMIT_SHARE } else { 0.0 };
-        let buttons_w = reveal_w + submit_w + if reveal_w > 0.0 && submit_w > 0.0 { TRAIL_GAP * k } else { 0.0 };
+        let reveal_w = if pc.reveal_toggle {
+            h * REVEAL_SHARE
+        } else {
+            0.0
+        };
+        let submit_w = if pc.submit == SubmitButton::Inside {
+            h * SUBMIT_SHARE
+        } else {
+            0.0
+        };
+        let buttons_w = reveal_w
+            + submit_w
+            + if reveal_w > 0.0 && submit_w > 0.0 {
+                TRAIL_GAP * k
+            } else {
+                0.0
+            };
         let trail_w = buttons_w.max(h * SPINNER_SHARE);
         let has_trailing = busy || (is_pw && !empty);
-        let room = (w - (PILL_PAD_START + PILL_PAD_END) * k - FIELD_BORDERS - if has_trailing { PILL_GAP * k + trail_w } else { 0.0 }).max(0.0);
+        let room = (w
+            - (PILL_PAD_START + PILL_PAD_END) * k
+            - FIELD_BORDERS
+            - if has_trailing {
+                PILL_GAP * k + trail_w
+            } else {
+                0.0
+            })
+        .max(0.0);
         let caret = |el: gpui::Div, before: bool| {
             el.when(caret_on, |el| {
-                let c = div().w(px(CARET_W)).h(px(h * CARET_SHARE)).rounded_full().bg(white.opacity(0.95));
-                el.child(if before { c.mr(px(4.0 * k)) } else { c.ml(px(4.0 * k)) })
+                let c = div()
+                    .w(px(CARET_W))
+                    .h(px(h * CARET_SHARE))
+                    .rounded_full()
+                    .bg(white.opacity(0.95));
+                el.child(if before {
+                    c.mr(px(4.0 * k))
+                } else {
+                    c.ml(px(4.0 * k))
+                })
             })
         };
         let filled = pc.style == FieldStyle::Filled;
@@ -2446,9 +3234,25 @@ impl GreeterView {
         let inner = if secret && !empty && !(self.reveal && is_pw) {
             self.symbol_row(f, k, h, room, &text, is_pw, caret_on)
         } else {
-            let content = if empty { div().text_color(white.opacity(0.72)).child(placeholder) } else { div().text_color(white.opacity(0.96)).child(text) };
-            let inner = div().flex_1().flex().items_center().overflow_hidden().font_family(f.ui_font.clone()).text_size(px(pc.text_size * k)).when(f.rtl, |el| el.flex_row_reverse());
-            if empty { caret(inner, true).child(content) } else { caret(inner.child(content), false) }.into_any_element()
+            let content = if empty {
+                div().text_color(white.opacity(0.72)).child(placeholder)
+            } else {
+                div().text_color(white.opacity(0.96)).child(text)
+            };
+            let inner = div()
+                .flex_1()
+                .flex()
+                .items_center()
+                .overflow_hidden()
+                .font_family(f.ui_font.clone())
+                .text_size(px(pc.text_size * k))
+                .when(f.rtl, |el| el.flex_row_reverse());
+            if empty {
+                caret(inner, true).child(content)
+            } else {
+                caret(inner.child(content), false)
+            }
+            .into_any_element()
         };
         let inner = match label {
             Some(label) => div()
@@ -2457,15 +3261,35 @@ impl GreeterView {
                 .flex_col()
                 .justify_center()
                 .when(f.rtl, |el| el.items_end())
-                .child(div().font_family(f.ui_font.clone()).text_size(px(M3_LABEL_PX * k)).line_height(px(M3_LABEL_PX * k * 1.3)).text_color(if focused { p.primary.hsla() } else { p.on_surface_variant.hsla() }).child(label))
+                .child(
+                    div()
+                        .font_family(f.ui_font.clone())
+                        .text_size(px(M3_LABEL_PX * k))
+                        .line_height(px(M3_LABEL_PX * k * 1.3))
+                        .text_color(if focused {
+                            p.primary.hsla()
+                        } else {
+                            p.on_surface_variant.hsla()
+                        })
+                        .child(label),
+                )
                 .child(inner)
                 .into_any_element(),
             None => inner,
         };
         let trailing: Option<AnyElement> = if busy && filled {
-            Some(loading_indicator(h * SPINNER_SHARE, self.started.elapsed().as_secs_f32(), p.primary.hsla(), f.still))
+            Some(loading_indicator(
+                h * SPINNER_SHARE,
+                self.started.elapsed().as_secs_f32(),
+                p.primary.hsla(),
+                f.still,
+            ))
         } else if busy {
-            Some(spinner(h * SPINNER_SHARE, k, self.started.elapsed().as_secs_f32()))
+            Some(spinner(
+                h * SPINNER_SHARE,
+                k,
+                self.started.elapsed().as_secs_f32(),
+            ))
         } else if is_pw && !empty {
             let inside = pc.submit == SubmitButton::Inside;
             let reveal = pc.reveal_toggle.then(|| {
@@ -2482,7 +3306,11 @@ impl GreeterView {
                         this.reveal = !this.reveal;
                         cx.notify();
                     }))
-                    .child(icon(if self.reveal { "eye-off" } else { "eye" }, h * 0.36, white.opacity(0.85)))
+                    .child(icon(
+                        if self.reveal { "eye-off" } else { "eye" },
+                        h * 0.36,
+                        white.opacity(0.85),
+                    ))
             });
             Some(
                 div()
@@ -2490,20 +3318,28 @@ impl GreeterView {
                     .items_center()
                     .gap(px(TRAIL_GAP * k))
                     .children(reveal)
-                    .when(inside, |el| el.child(
-                        div()
-                            .id("submit")
-                            .size(px(h * SUBMIT_SHARE))
-                            .rounded_full()
-                            .bg(p.primary.with_alpha(0.9).hsla())
-                            .hover(|s| s.bg(p.primary.hsla()))
-                            .cursor_pointer()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.submit(cx)))
-                            .child(icon(if f.rtl { "arrow-left" } else { "arrow-right" }, h * 0.4, p.on_primary.hsla())),
-                    ))
+                    .when(inside, |el| {
+                        el.child(
+                            div()
+                                .id("submit")
+                                .size(px(h * SUBMIT_SHARE))
+                                .rounded_full()
+                                .bg(p.primary.with_alpha(0.9).hsla())
+                                .hover(|s| s.bg(p.primary.hsla()))
+                                .cursor_pointer()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .on_click(
+                                    cx.listener(|this, _: &ClickEvent, _, cx| this.submit(cx)),
+                                )
+                                .child(icon(
+                                    if f.rtl { "arrow-left" } else { "arrow-right" },
+                                    h * 0.4,
+                                    p.on_primary.hsla(),
+                                )),
+                        )
+                    })
                     .into_any_element(),
             )
         } else {
@@ -2524,19 +3360,37 @@ impl GreeterView {
             }
             let g = self.glow.value().clamp(0.0, 1.0);
             if g > 0.01 && is_pw {
-                shadows.push(glow(p.primary.with_alpha(0.5 * g).hsla(), 28.0 * k, 1.0 * k));
+                shadows.push(glow(
+                    p.primary.with_alpha(0.5 * g).hsla(),
+                    28.0 * k,
+                    1.0 * k,
+                ));
             }
-            if let Some(at) = self.ripple_at.filter(|_| pc.keystroke_ripple && !f.reduced && is_pw) {
+            if let Some(at) = self
+                .ripple_at
+                .filter(|_| pc.keystroke_ripple && !f.reduced && is_pw)
+            {
                 let t = f.now.saturating_duration_since(at).as_secs_f32() / 0.45;
                 if (0.0..1.0).contains(&t) {
-                    shadows.push(glow(p.primary.with_lightness(0.82).with_alpha(0.55 * (1.0 - t)).hsla(), 4.0 * k, 12.0 * k * t));
+                    shadows.push(glow(
+                        p.primary
+                            .with_lightness(0.82)
+                            .with_alpha(0.55 * (1.0 - t))
+                            .hsla(),
+                        4.0 * k,
+                        12.0 * k * t,
+                    ));
                 }
             }
         }
         // The component designs' filled field: its container and indicator.
         let m3 = inputs::look(InputDesign::Filled, focused, p);
         // Over the card's tonal surface, Material's highest container.
-        let mut fill = if filled && !f.high_contrast { f.tonal.surface_highest.with_alpha(M3_FIELD_ALPHA).hsla() } else { f.fill(cfg, p, focused) };
+        let mut fill = if filled && !f.high_contrast {
+            f.tonal.surface_highest.with_alpha(M3_FIELD_ALPHA).hsla()
+        } else {
+            f.fill(cfg, p, focused)
+        };
         let mut flash = 0.0;
         if let Some(at) = self.flash_at.filter(|_| is_pw) {
             let t = f.now.saturating_duration_since(at).as_secs_f32() / 0.9;
@@ -2571,20 +3425,64 @@ impl GreeterView {
                 pill.style().border_widths.bottom = Some(px(1.5).into());
                 pill.border_color(edge(white.opacity(if focused { 0.9 } else { 0.55 })))
             }
-            FieldStyle::Outline => pill.rounded(px(radius)).border_1().border_color(edge(white.opacity(if focused { 0.85 } else { 0.5 }))),
-            FieldStyle::Inset => pill.rounded(px(radius)).bg(fill).border_1().border_color(edge(p.outline.with_alpha(0.9).hsla())),
-            FieldStyle::Recessed => pill.rounded(px(radius)).bg(fill).border_1().border_color(chrome_halo::field_edge(p, focused, flash)),
+            FieldStyle::Outline => pill
+                .rounded(px(radius))
+                .border_1()
+                .border_color(edge(white.opacity(if focused { 0.85 } else { 0.5 }))),
+            FieldStyle::Inset => pill
+                .rounded(px(radius))
+                .bg(fill)
+                .border_1()
+                .border_color(edge(p.outline.with_alpha(0.9).hsla())),
+            FieldStyle::Recessed => pill
+                .rounded(px(radius))
+                .bg(fill)
+                .border_1()
+                .border_color(chrome_halo::field_edge(p, focused, flash)),
             FieldStyle::Filled => {
                 let r = M3_FIELD_RADIUS * k * cfg.theme.roundness;
                 let (ink, t) = m3.edge.unwrap_or((p.on_surface_variant, inputs::EDGE_PX.0));
-                let ink = if flash > 0.0 { blend(ink.hsla(), p.urgent_coral.with_alpha(flash).hsla()) } else { ink.hsla() };
+                let ink = if flash > 0.0 {
+                    blend(ink.hsla(), p.urgent_coral.with_alpha(flash).hsla())
+                } else {
+                    ink.hsla()
+                };
                 let t = if flash > 0.0 { inputs::EDGE_PX.1 } else { t };
-                pill.relative().rounded_tl(px(r)).rounded_tr(px(r)).bg(fill).child(div().absolute().left_0().right_0().bottom_0().h(px(t)).bg(ink))
+                pill.relative()
+                    .rounded_tl(px(r))
+                    .rounded_tr(px(r))
+                    .bg(fill)
+                    .child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .right_0()
+                            .bottom_0()
+                            .h(px(t))
+                            .bg(ink),
+                    )
             }
-            _ => pill.rounded(px(radius)).bg(fill).border_1().border_color(edge(if focused { white.opacity(0.3) } else { gpui::transparent_black() })),
+            _ => pill
+                .rounded(px(radius))
+                .bg(fill)
+                .border_1()
+                .border_color(edge(if focused {
+                    white.opacity(0.3)
+                } else {
+                    gpui::transparent_black()
+                })),
         };
-        let trailing = trailing.map(|t| div().flex_none().w(px(trail_w)).flex().items_center().justify_end().child(t));
-        pill.when(unfold > 0.6, |el| el.child(inner).children(trailing)).into_any_element()
+        let trailing = trailing.map(|t| {
+            div()
+                .flex_none()
+                .w(px(trail_w))
+                .flex()
+                .items_center()
+                .justify_end()
+                .child(t)
+        });
+        pill.when(unfold > 0.6, |el| el.child(inner).children(trailing))
+            .into_any_element()
     }
 
     /// One masked password character (dot, random shape, or shape morphing
@@ -2623,12 +3521,19 @@ impl GreeterView {
                 let (scale, opacity) = symbols::appear(now.saturating_duration_since(at), animate);
                 sprite(symbols::symbol_at(seed, ix), box_size, scale, opacity)
             }
-            (PasswordMask::Shapes, None) => sprite(symbols::symbol_at(seed, ix), box_size, 1.0, 1.0),
+            (PasswordMask::Shapes, None) => {
+                sprite(symbols::symbol_at(seed, ix), box_size, 1.0, 1.0)
+            }
             (PasswordMask::ShapesToDots, Some(at)) => {
                 let age = now.saturating_duration_since(at);
                 let (morph_t, scale, opacity) = symbols::morph_state(age, hold, animate);
                 if morph_t <= 0.0 {
-                    sprite(symbols::distinct_symbol_at(seed, ix), box_size, scale, opacity)
+                    sprite(
+                        symbols::distinct_symbol_at(seed, ix),
+                        box_size,
+                        scale,
+                        opacity,
+                    )
                 } else if morph_t >= 1.0 - f32::EPSILON {
                     sprite(Symbol::Circle, dot_size, scale, opacity)
                 } else {
@@ -2638,8 +3543,10 @@ impl GreeterView {
                     canvas(
                         |_, _, _| {},
                         move |bounds, _, window, _| {
-                            let ox = f32::from(bounds.origin.x) + (f32::from(bounds.size.width) - d) * 0.5;
-                            let oy = f32::from(bounds.origin.y) + (f32::from(bounds.size.height) - d) * 0.5;
+                            let ox = f32::from(bounds.origin.x)
+                                + (f32::from(bounds.size.width) - d) * 0.5;
+                            let oy = f32::from(bounds.origin.y)
+                                + (f32::from(bounds.size.height) - d) * 0.5;
                             let mut builder = gpui::PathBuilder::fill();
                             let mut pts = symbols::morph_points(shape, Symbol::Circle, morph_t);
                             if let Some((x0, y0)) = pts.next() {
@@ -2666,7 +3573,16 @@ impl GreeterView {
     /// the field's start edge (mirrored right-to-left), so earlier symbols
     /// never move; a full row scrolls one slot per character.
     #[allow(clippy::too_many_arguments)]
-    fn symbol_row(&self, f: &Frame, k: f32, h: f32, room: f32, text: &str, is_pw: bool, caret_on: bool) -> AnyElement {
+    fn symbol_row(
+        &self,
+        f: &Frame,
+        k: f32,
+        h: f32,
+        room: f32,
+        text: &str,
+        is_pw: bool,
+        caret_on: bool,
+    ) -> AnyElement {
         let pc = &self.config.password;
         let text_size = pc.text_size * k;
         let row = Row::new(room, text_size, f.scale);
@@ -2680,16 +3596,40 @@ impl GreeterView {
         let animate = pc.keystroke_ripple && !f.reduced;
         let mirrored = f.rtl;
         let slot = |o: f32| {
-            let el = div().absolute().top(px(top)).size(px(row.size)).flex().items_center().justify_center();
-            if mirrored { el.right(px(o)) } else { el.left(px(o)) }
+            let el = div()
+                .absolute()
+                .top(px(top))
+                .size(px(row.size))
+                .flex()
+                .items_center()
+                .justify_center();
+            if mirrored {
+                el.right(px(o))
+            } else {
+                el.left(px(o))
+            }
         };
-        let mut el = div().relative().flex_none().w(px(room)).h(px(box_h)).overflow_hidden();
+        let mut el = div()
+            .relative()
+            .flex_none()
+            .w(px(room))
+            .h(px(box_h))
+            .overflow_hidden();
         // The newest `n` arrival times belong to these characters.
         let born = self.dots.len().saturating_sub(n);
         for ix in row.first_shown(n)..n {
             let Some(o) = row.offset(ix, n) else { continue };
             let born_at = self.dots.get(born + ix).copied();
-            el = el.child(slot(o).child(self.masked_symbol_el(ix, born_at, row.size, dot, Symbol::Circle, ink, animate, f.now)));
+            el = el.child(slot(o).child(self.masked_symbol_el(
+                ix,
+                born_at,
+                row.size,
+                dot,
+                Symbol::Circle,
+                ink,
+                animate,
+                f.now,
+            )));
         }
         if is_pw {
             for (ix, scale, opacity) in self.fades.live(f.now, animate) {
@@ -2698,15 +3638,30 @@ impl GreeterView {
                         PasswordMask::Shapes => (symbols::symbol_at(self.mask_seed, ix), row.size),
                         PasswordMask::Dots | PasswordMask::ShapesToDots => (Symbol::Circle, dot),
                     };
-                    let glyph = svg().path(shape.asset_path()).size(px(d)).flex_none().text_color(ink.opacity(opacity)).with_transformation(Transformation::scale(gpui::size(scale, scale)));
+                    let glyph = svg()
+                        .path(shape.asset_path())
+                        .size(px(d))
+                        .flex_none()
+                        .text_color(ink.opacity(opacity))
+                        .with_transformation(Transformation::scale(gpui::size(scale, scale)));
                     el = el.child(slot(o).child(glyph));
                 }
             }
         }
         if caret_on {
             let o = (row.caret_offset(n) - CARET_W / 2.0).clamp(0.0, (room - CARET_W).max(0.0));
-            let c = div().absolute().top(px(snap((box_h - caret_h) / 2.0))).w(px(CARET_W)).h(px(caret_h)).rounded_full().bg(ink);
-            el = el.child(if mirrored { c.right(px(o)) } else { c.left(px(o)) });
+            let c = div()
+                .absolute()
+                .top(px(snap((box_h - caret_h) / 2.0)))
+                .w(px(CARET_W))
+                .h(px(caret_h))
+                .rounded_full()
+                .bg(ink);
+            el = el.child(if mirrored {
+                c.right(px(o))
+            } else {
+                c.left(px(o))
+            });
         }
         el.into_any_element()
     }
@@ -2717,7 +3672,19 @@ impl GreeterView {
         let mut col = div().flex().flex_col().items_center();
         if self.manual.is_some() {
             let name = self.manual.clone().unwrap_or_default();
-            col = col.child(self.pill(f, k, "username", name, false, tl("Username"), self.field == Field::Username, unfold, cx)).child(div().h(px(12.0 * k)));
+            col = col
+                .child(self.pill(
+                    f,
+                    k,
+                    "username",
+                    name,
+                    false,
+                    tl("Username"),
+                    self.field == Field::Username,
+                    unfold,
+                    cx,
+                ))
+                .child(div().h(px(12.0 * k)));
         }
         let placeholder = match &self.prompt {
             Some((_, msg)) if !msg.is_empty() => msg.trim_end_matches(':').to_string(),
@@ -2725,7 +3692,17 @@ impl GreeterView {
             _ => tl("Enter password"),
         };
         let secret = self.prompt.as_ref().is_none_or(|(s, _)| *s);
-        let field = self.pill(f, k, "password", self.password.clone(), secret, placeholder, self.field == Field::Password, unfold, cx);
+        let field = self.pill(
+            f,
+            k,
+            "password",
+            self.password.clone(),
+            secret,
+            placeholder,
+            self.field == Field::Password,
+            unfold,
+            cx,
+        );
         col = if cfg.password.submit == SubmitButton::Beside && unfold > 0.6 {
             let h = cfg.password.height * k;
             let p = &self.palette;
@@ -2734,11 +3711,22 @@ impl GreeterView {
                 // Material 3 Expressive's filled icon button: round at
                 // rest, squaring off while held (the component designs'
                 // expressive shape morph).
-                let r = buttons::icon_radius(ButtonDesign::Expressive, h, self.pressed(Press::Submit));
+                let r =
+                    buttons::icon_radius(ButtonDesign::Expressive, h, self.pressed(Press::Submit));
                 let hover = p.primary.mix(p.on_primary, M3_HOVER_LAYER).hsla();
-                button.rounded(px(r)).bg(p.primary.hsla()).hover(move |s| s.bg(hover)).on_mouse_down(MouseButton::Left, cx.listener(|this, _: &MouseDownEvent, _, _| this.hold(Press::Submit)))
+                button
+                    .rounded(px(r))
+                    .bg(p.primary.hsla())
+                    .hover(move |s| s.bg(hover))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _: &MouseDownEvent, _, _| this.hold(Press::Submit)),
+                    )
             } else {
-                button.rounded(px(h * BESIDE_RADIUS * cfg.theme.roundness.max(0.4) * 2.0)).bg(p.primary.hsla()).hover(|s| s.opacity(0.9))
+                button
+                    .rounded(px(h * BESIDE_RADIUS * cfg.theme.roundness.max(0.4) * 2.0))
+                    .bg(p.primary.hsla())
+                    .hover(|s| s.opacity(0.9))
             };
             let button = button
                 .cursor_pointer()
@@ -2746,31 +3734,73 @@ impl GreeterView {
                 .items_center()
                 .justify_center()
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.submit(cx)))
-                .child(icon(if f.rtl { "arrow-left" } else { "arrow-right" }, h * 0.42, p.on_primary.hsla()));
-            col.child(div().flex().items_center().gap(px(BESIDE_GAP * k)).when(f.rtl, |el| el.flex_row_reverse()).child(field).child(button))
+                .child(icon(
+                    if f.rtl { "arrow-left" } else { "arrow-right" },
+                    h * 0.42,
+                    p.on_primary.hsla(),
+                ));
+            col.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(BESIDE_GAP * k))
+                    .when(f.rtl, |el| el.flex_row_reverse())
+                    .child(field)
+                    .child(button),
+            )
         } else if cfg.password.submit == SubmitButton::Pill && unfold > 0.6 {
-            col.child(field).child(div().h(px(chrome_halo::PILL_GAP * k))).child(self.pill_submit(f, k, cx))
+            col.child(field)
+                .child(div().h(px(chrome_halo::PILL_GAP * k)))
+                .child(self.pill_submit(f, k, cx))
         } else {
             col.child(field)
         };
         let white = f.white;
         let status: Option<(Option<&'static str>, String, Hsla)> = match &self.status {
-            Status::Error(e) => Some((None, e.clone(), self.palette.urgent_coral.with_lightness(0.85).hsla())),
+            Status::Error(e) => Some((
+                None,
+                e.clone(),
+                self.palette.urgent_coral.with_lightness(0.85).hsla(),
+            )),
             Status::Info(i) => Some((None, i.clone(), white.opacity(0.88))),
-            Status::None if caps && cfg.password.caps_hint => Some((Some("caps"), tl("Caps Lock is on"), white.opacity(0.88))),
-            Status::None if self.demo() => Some((None, tl("Demo: any password works — try “wrong” to see a failure"), white.opacity(0.78))),
+            Status::None if caps && cfg.password.caps_hint => {
+                Some((Some("caps"), tl("Caps Lock is on"), white.opacity(0.88)))
+            }
+            Status::None if self.demo() => Some((
+                None,
+                tl("Demo: any password works — try “wrong” to see a failure"),
+                white.opacity(0.78),
+            )),
             Status::None => None,
         };
-        if matches!(cfg.password.style, FieldStyle::Terminal | FieldStyle::Recessed) {
+        if matches!(
+            cfg.password.style,
+            FieldStyle::Terminal | FieldStyle::Recessed
+        ) {
             let error = matches!(self.status, Status::Error(_));
-            return col.child(ghostline::led_status(f, k, self.field_width(k), status, error, &self.palette)).into_any_element();
+            return col
+                .child(ghostline::led_status(
+                    f,
+                    k,
+                    self.field_width(k),
+                    status,
+                    error,
+                    &self.palette,
+                ))
+                .into_any_element();
         }
         if cfg.password.style == FieldStyle::Filled {
             // Material's supporting text: under the field, from its start
             // edge, in the error colour or the variant text colour.
             let p = &self.palette;
             let status = status.map(|(ic, text, _)| {
-                let ink = if matches!(self.status, Status::Error(_)) { p.urgent_coral.with_lightness(p.urgent_coral.lightness().max(TINT_LIGHTNESS)).hsla() } else { p.on_surface_variant.hsla() };
+                let ink = if matches!(self.status, Status::Error(_)) {
+                    p.urgent_coral
+                        .with_lightness(p.urgent_coral.lightness().max(TINT_LIGHTNESS))
+                        .hsla()
+                } else {
+                    p.on_surface_variant.hsla()
+                };
                 (ic, text, ink)
             });
             return col
@@ -2786,7 +3816,10 @@ impl GreeterView {
                         .when(f.rtl, |el| el.flex_row_reverse())
                         .font_family(f.ui_font.clone())
                         .text_size(px(12.5 * k))
-                        .when_some(status, |el, (ic, text, color)| el.when_some(ic, |el, ic| el.child(icon(ic, 14.0 * k, color))).child(div().text_color(color).child(text))),
+                        .when_some(status, |el, (ic, text, color)| {
+                            el.when_some(ic, |el, ic| el.child(icon(ic, 14.0 * k, color)))
+                                .child(div().text_color(color).child(text))
+                        }),
                 )
                 .into_any_element();
         }
@@ -2800,14 +3833,19 @@ impl GreeterView {
                 .font_family(f.ui_font.clone())
                 .text_size(px(STATUS_TEXT_PX * k))
                 .when_some(status, |el, (ic, text, color)| {
-                    el.px(px(12.0 * k)).rounded_full().bg(gpui::black().opacity(0.26)).when_some(ic, |el, ic| el.child(icon(ic, 14.0 * k, color))).child(div().text_color(color).child(text))
+                    el.px(px(12.0 * k))
+                        .rounded_full()
+                        .bg(gpui::black().opacity(0.26))
+                        .when_some(ic, |el, ic| el.child(icon(ic, 14.0 * k, color)))
+                        .child(div().text_color(color).child(text))
                 }),
         )
         .into_any_element()
     }
 
     fn users_el(&self, f: &Frame, k: f32, cx: &mut Context<Self>) -> AnyElement {
-        let show_other = !self.demo() && !self.is_preview() && self.config.user.list != UserList::Manual;
+        let show_other =
+            !self.demo() && !self.is_preview() && self.config.user.list != UserList::Manual;
         let count = self.users.len() + usize::from(show_other) + usize::from(self.is_preview());
         if count <= 1 && !self.is_preview() {
             return div().into_any_element();
@@ -2818,9 +3856,18 @@ impl GreeterView {
         }
         let mut row = div().flex().gap(px(14.0 * k)).items_start();
         for i in 0..count {
-            let selected = (self.manual.is_none() && i == self.user_ix) || (self.manual.is_some() && i == self.users.len());
+            let selected = (self.manual.is_none() && i == self.user_ix)
+                || (self.manual.is_some() && i == self.users.len());
             let (face, label) = match self.users.get(i) {
-                Some(e) => (self.avatar_el(Some(e), 40.0 * k, f), e.user.display.split_whitespace().next().unwrap_or(&e.user.name).to_string()),
+                Some(e) => (
+                    self.avatar_el(Some(e), 40.0 * k, f),
+                    e.user
+                        .display
+                        .split_whitespace()
+                        .next()
+                        .unwrap_or(&e.user.name)
+                        .to_string(),
+                ),
                 None => (
                     div()
                         .size(px(40.0 * k))
@@ -2844,16 +3891,30 @@ impl GreeterView {
                     .cursor_pointer()
                     .opacity(if selected { 1.0 } else { 0.62 })
                     .hover(|s| s.opacity(1.0))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.select_user(i, cx)))
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.select_user(i, cx)),
+                    )
                     .child(
                         div()
                             .rounded(px(self.avatar_radius(48.0 * k)))
                             .p(px(2.0 * k))
                             .border_1()
-                            .border_color(if selected && focus_users { f.ground.opacity(0.85) } else if selected { f.ground.opacity(0.35) } else { gpui::transparent_black() })
+                            .border_color(if selected && focus_users {
+                                f.ground.opacity(0.85)
+                            } else if selected {
+                                f.ground.opacity(0.35)
+                            } else {
+                                gpui::transparent_black()
+                            })
                             .child(face),
                     )
-                    .child(div().font_family(f.ui_font.clone()).text_size(px(11.5 * k)).text_color(f.ground.opacity(0.88)).child(label)),
+                    .child(
+                        div()
+                            .font_family(f.ui_font.clone())
+                            .text_size(px(11.5 * k))
+                            .text_color(f.ground.opacity(0.88))
+                            .child(label),
+                    ),
             );
         }
         row.into_any_element()
@@ -2861,17 +3922,36 @@ impl GreeterView {
 
     /// Material input chips for the people on this computer: a small face
     /// and the first name; the chosen one tonal with a check.
-    fn user_chips(&self, f: &Frame, k: f32, count: usize, focus_users: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn user_chips(
+        &self,
+        f: &Frame,
+        k: f32,
+        count: usize,
+        focus_users: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let p = &self.palette;
         let h = M3_USER_CHIP_H * k;
         let face = h - 8.0 * k;
-        let mut row = div().flex().flex_wrap().justify_center().gap(px(8.0 * k)).when(f.rtl, |el| el.flex_row_reverse());
+        let mut row = div()
+            .flex()
+            .flex_wrap()
+            .justify_center()
+            .gap(px(8.0 * k))
+            .when(f.rtl, |el| el.flex_row_reverse());
         for i in 0..count {
-            let selected = (self.manual.is_none() && i == self.user_ix) || (self.manual.is_some() && i == self.users.len());
+            let selected = (self.manual.is_none() && i == self.user_ix)
+                || (self.manual.is_some() && i == self.users.len());
             let (avatar, label) = match self.users.get(i) {
                 Some(e) => (
                     match &e.avatar {
-                        Some(image) if self.config.user.avatar_source == AvatarSource::Auto => img(ImageSource::Render(image.clone())).size(px(face)).rounded_full().object_fit(ObjectFit::Cover).into_any_element(),
+                        Some(image) if self.config.user.avatar_source == AvatarSource::Auto => {
+                            img(ImageSource::Render(image.clone()))
+                                .size(px(face))
+                                .rounded_full()
+                                .object_fit(ObjectFit::Cover)
+                                .into_any_element()
+                        }
                         _ => div()
                             .size(px(face))
                             .rounded_full()
@@ -2885,12 +3965,37 @@ impl GreeterView {
                             .child(e.user.initials())
                             .into_any_element(),
                     },
-                    e.user.display.split_whitespace().next().unwrap_or(&e.user.name).to_string(),
+                    e.user
+                        .display
+                        .split_whitespace()
+                        .next()
+                        .unwrap_or(&e.user.name)
+                        .to_string(),
                 ),
-                None => (icon("user", snap_size(face * 0.7), if selected { f.tonal.on_secondary_container.hsla() } else { f.ground }.opacity(0.9)).into_any_element(), tl("Other")),
+                None => (
+                    icon(
+                        "user",
+                        snap_size(face * 0.7),
+                        if selected {
+                            f.tonal.on_secondary_container.hsla()
+                        } else {
+                            f.ground
+                        }
+                        .opacity(0.9),
+                    )
+                    .into_any_element(),
+                    tl("Other"),
+                ),
             };
             // An unchosen chip is clear, on the backdrop.
-            let (bg, ink) = if selected { (f.tonal.secondary_container.hsla(), f.tonal.on_secondary_container.hsla()) } else { (gpui::transparent_black(), f.ground.opacity(0.92)) };
+            let (bg, ink) = if selected {
+                (
+                    f.tonal.secondary_container.hsla(),
+                    f.tonal.on_secondary_container.hsla(),
+                )
+            } else {
+                (gpui::transparent_black(), f.ground.opacity(0.92))
+            };
             row = row.child(
                 div()
                     .id(("user", i))
@@ -2900,15 +4005,32 @@ impl GreeterView {
                     .flex()
                     .items_center()
                     .gap(px(8.0 * k))
-                    .when(f.rtl, |el| el.flex_row_reverse().pl(px(12.0 * k)).pr(px(4.0 * k)))
+                    .when(f.rtl, |el| {
+                        el.flex_row_reverse().pl(px(12.0 * k)).pr(px(4.0 * k))
+                    })
                     .rounded(px(M3_CHIP_RADIUS * k))
                     .bg(bg)
-                    .when(!selected, |el| el.border_1().border_color(p.outline.with_alpha(0.9).hsla()).hover(|s| s.bg(gpui::white().opacity(M3_HOVER_LAYER))))
-                    .when(selected && focus_users, |el| el.border_1().border_color(p.primary.hsla()))
+                    .when(!selected, |el| {
+                        el.border_1()
+                            .border_color(p.outline.with_alpha(0.9).hsla())
+                            .hover(|s| s.bg(gpui::white().opacity(M3_HOVER_LAYER)))
+                    })
+                    .when(selected && focus_users, |el| {
+                        el.border_1().border_color(p.primary.hsla())
+                    })
                     .cursor_pointer()
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.select_user(i, cx)))
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.select_user(i, cx)),
+                    )
                     .child(avatar)
-                    .child(div().font_family(f.ui_font.clone()).text_size(px(13.0 * k)).font_weight(FontWeight::MEDIUM).text_color(ink).child(label))
+                    .child(
+                        div()
+                            .font_family(f.ui_font.clone())
+                            .text_size(px(13.0 * k))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(ink)
+                            .child(label),
+                    )
                     .when(selected, |el| el.child(icon("check", 14.0 * k, ink))),
             );
         }
@@ -2916,15 +4038,33 @@ impl GreeterView {
     }
 
     /// The session as a Material chip that opens a menu.
-    fn session_chip(&self, f: &Frame, k: f32, name: String, focused: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn session_chip(
+        &self,
+        f: &Frame,
+        k: f32,
+        name: String,
+        focused: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let p = &self.palette;
         let cfg = &self.config;
         let h = M3_CHIP_H * k;
         let open = self.session_menu;
         // A resting chip is clear: on the card when it holds the session,
         // else on the backdrop.
-        let resting = if cfg.card.enabled && cfg.card.session_inside { f.white } else { f.ground };
-        let (bg, ink) = if focused || open { (f.tonal.secondary_container.hsla(), f.tonal.on_secondary_container.hsla()) } else { (gpui::transparent_black(), resting.opacity(0.92)) };
+        let resting = if cfg.card.enabled && cfg.card.session_inside {
+            f.white
+        } else {
+            f.ground
+        };
+        let (bg, ink) = if focused || open {
+            (
+                f.tonal.secondary_container.hsla(),
+                f.tonal.on_secondary_container.hsla(),
+            )
+        } else {
+            (gpui::transparent_black(), resting.opacity(0.92))
+        };
         let chip = div()
             .id("session")
             .h(px(h))
@@ -2935,7 +4075,9 @@ impl GreeterView {
             .when(f.rtl, |el| el.flex_row_reverse())
             .rounded(px(M3_CHIP_RADIUS * k))
             .bg(bg)
-            .when(!(focused || open), |el| el.border_1().border_color(p.outline.with_alpha(0.9).hsla()))
+            .when(!(focused || open), |el| {
+                el.border_1().border_color(p.outline.with_alpha(0.9).hsla())
+            })
             .hover(|s| s.bg(gpui::white().opacity(M3_HOVER_LAYER)))
             .cursor_pointer()
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -2948,11 +4090,25 @@ impl GreeterView {
                 cx.notify();
             }))
             .child(icon("monitor", 16.0 * k, ink))
-            .child(div().font_family(f.ui_font.clone()).text_size(px(13.0 * k)).font_weight(FontWeight::MEDIUM).text_color(ink).child(name))
-            .when(self.sessions.len() > 1, |el| el.child(icon(if open { "chevron-up" } else { "chevron-down" }, 14.0 * k, ink)));
+            .child(
+                div()
+                    .font_family(f.ui_font.clone())
+                    .text_size(px(13.0 * k))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(ink)
+                    .child(name),
+            )
+            .when(self.sessions.len() > 1, |el| {
+                el.child(icon(
+                    if open { "chevron-up" } else { "chevron-down" },
+                    14.0 * k,
+                    ink,
+                ))
+            });
         let mut root = div().relative().child(chip);
         if open && !self.sessions.is_empty() {
-            let below = (cfg.card.enabled && cfg.card.session_inside) || cfg.placement(Element::Session).anchor.fraction().1 < 0.5;
+            let below = (cfg.card.enabled && cfg.card.session_inside)
+                || cfg.placement(Element::Session).anchor.fraction().1 < 0.5;
             let mut menu = div()
                 .block_mouse_except_scroll()
                 .absolute()
@@ -2970,8 +4126,19 @@ impl GreeterView {
                 .gap(px(2.0 * k));
             for (i, s) in self.sessions.iter().enumerate() {
                 let selected = i == self.session_ix;
-                let label = if s.kind == SessionKind::X11 { format!("{} (X11)", s.name) } else { s.name.clone() };
-                let (bg, ink) = if selected { (f.tonal.secondary_container.hsla(), f.tonal.on_secondary_container.hsla()) } else { (gpui::transparent_black(), p.on_surface.hsla()) };
+                let label = if s.kind == SessionKind::X11 {
+                    format!("{} (X11)", s.name)
+                } else {
+                    s.name.clone()
+                };
+                let (bg, ink) = if selected {
+                    (
+                        f.tonal.secondary_container.hsla(),
+                        f.tonal.on_secondary_container.hsla(),
+                    )
+                } else {
+                    (gpui::transparent_black(), p.on_surface.hsla())
+                };
                 menu = menu.child(
                     div()
                         .id(("session-item", i))
@@ -2993,8 +4160,18 @@ impl GreeterView {
                             this.activity();
                             cx.notify();
                         }))
-                        .child(div().w(px(18.0 * k)).when(selected, |el| el.child(icon("check", 16.0 * k, ink))))
-                        .child(div().font_family(f.ui_font.clone()).text_size(px(14.0 * k)).text_color(ink).child(label)),
+                        .child(
+                            div()
+                                .w(px(18.0 * k))
+                                .when(selected, |el| el.child(icon("check", 16.0 * k, ink))),
+                        )
+                        .child(
+                            div()
+                                .font_family(f.ui_font.clone())
+                                .text_size(px(14.0 * k))
+                                .text_color(ink)
+                                .child(label),
+                        ),
                 );
             }
             root = root.child(menu);
@@ -3005,13 +4182,27 @@ impl GreeterView {
     fn session_el(&self, f: &Frame, k: f32, cx: &mut Context<Self>) -> AnyElement {
         let p = &self.palette;
         let cfg = &self.config;
-        let name = self.sessions.get(self.session_ix).map(|s| if s.kind == SessionKind::X11 { format!("{} (X11)", s.name) } else { s.name.clone() }).unwrap_or_else(|| tl("Login shell"));
+        let name = self
+            .sessions
+            .get(self.session_ix)
+            .map(|s| {
+                if s.kind == SessionKind::X11 {
+                    format!("{} (X11)", s.name)
+                } else {
+                    s.name.clone()
+                }
+            })
+            .unwrap_or_else(|| tl("Login shell"));
         let focused = self.field == Field::Session;
         if cfg.session.style == SessionStyle::Chip {
             return self.session_chip(f, k, name, focused, cx);
         }
         let wide = cfg.session.style == SessionStyle::Field;
-        let h = if wide { cfg.password.height * k * 0.9 } else { 36.0 * k };
+        let h = if wide {
+            cfg.password.height * k * 0.9
+        } else {
+            36.0 * k
+        };
         let pill = div()
             .id("session")
             .h(px(h))
@@ -3020,8 +4211,24 @@ impl GreeterView {
             .items_center()
             .gap(px(8.0 * k))
             .rounded(px(h / 2.0 * cfg.theme.roundness))
-            .when(wide, |el| el.w(px(self.field_width(k))).bg(p.surface_dim.with_alpha(0.92).hsla()).border_color(if focused { p.primary.hsla() } else { p.outline.with_alpha(0.9).hsla() }))
-            .when(!wide, |el| el.bg(f.fill(cfg, p, focused)).shadow(rim(cfg.theme.rim)).border_color(if focused { f.white.opacity(0.6) } else { gpui::transparent_black() }))
+            .when(wide, |el| {
+                el.w(px(self.field_width(k)))
+                    .bg(p.surface_dim.with_alpha(0.92).hsla())
+                    .border_color(if focused {
+                        p.primary.hsla()
+                    } else {
+                        p.outline.with_alpha(0.9).hsla()
+                    })
+            })
+            .when(!wide, |el| {
+                el.bg(f.fill(cfg, p, focused))
+                    .shadow(rim(cfg.theme.rim))
+                    .border_color(if focused {
+                        f.white.opacity(0.6)
+                    } else {
+                        gpui::transparent_black()
+                    })
+            })
             .border_1()
             .cursor_pointer()
             .hover(|s| s.bg(gpui::white().opacity(0.24)))
@@ -3034,13 +4241,35 @@ impl GreeterView {
                 this.activity();
                 cx.notify();
             }))
-            .child(icon("monitor", 16.0 * k, f.white.opacity(if wide { 0.7 } else { 0.92 })))
-            .child(div().font_family(f.ui_font.clone()).text_size(px(13.5 * k)).font_weight(FontWeight::MEDIUM).text_color(f.white.opacity(0.95)).child(name))
+            .child(icon(
+                "monitor",
+                16.0 * k,
+                f.white.opacity(if wide { 0.7 } else { 0.92 }),
+            ))
+            .child(
+                div()
+                    .font_family(f.ui_font.clone())
+                    .text_size(px(13.5 * k))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(f.white.opacity(0.95))
+                    .child(name),
+            )
             .when(wide, |el| el.child(div().flex_1()))
-            .when(self.sessions.len() > 1, |el| el.child(icon(if self.session_menu { "chevron-up" } else { "chevron-down" }, 14.0 * k, f.white.opacity(0.8))));
+            .when(self.sessions.len() > 1, |el| {
+                el.child(icon(
+                    if self.session_menu {
+                        "chevron-up"
+                    } else {
+                        "chevron-down"
+                    },
+                    14.0 * k,
+                    f.white.opacity(0.8),
+                ))
+            });
         let mut root = div().relative().child(pill);
         if self.session_menu && !self.sessions.is_empty() {
-            let below = (cfg.card.enabled && cfg.card.session_inside) || cfg.placement(Element::Session).anchor.fraction().1 < 0.5;
+            let below = (cfg.card.enabled && cfg.card.session_inside)
+                || cfg.placement(Element::Session).anchor.fraction().1 < 0.5;
             let mut list = div()
                 .block_mouse_except_scroll()
                 .absolute()
@@ -3057,7 +4286,11 @@ impl GreeterView {
                 .gap(px(2.0 * k));
             for (i, s) in self.sessions.iter().enumerate() {
                 let selected = i == self.session_ix;
-                let label = if s.kind == SessionKind::X11 { format!("{} (X11)", s.name) } else { s.name.clone() };
+                let label = if s.kind == SessionKind::X11 {
+                    format!("{} (X11)", s.name)
+                } else {
+                    s.name.clone()
+                };
                 list = list.child(
                     div()
                         .id(("session-item", i))
@@ -3078,8 +4311,16 @@ impl GreeterView {
                             this.activity();
                             cx.notify();
                         }))
-                        .child(div().w(px(16.0 * k)).when(selected, |el| el.child(icon("check", 15.0 * k, p.primary.hsla()))))
-                        .child(div().font_family(f.ui_font.clone()).text_size(px(13.5 * k)).text_color(p.on_surface.hsla()).child(label)),
+                        .child(div().w(px(16.0 * k)).when(selected, |el| {
+                            el.child(icon("check", 15.0 * k, p.primary.hsla()))
+                        }))
+                        .child(
+                            div()
+                                .font_family(f.ui_font.clone())
+                                .text_size(px(13.5 * k))
+                                .text_color(p.on_surface.hsla())
+                                .child(label),
+                        ),
                 );
             }
             root = root.child(list);
@@ -3098,7 +4339,10 @@ impl GreeterView {
             })
             .collect();
         let tonal = pc.style == PowerStyle::Tonal;
-        let mut row = div().flex().gap(px(if tonal { 8.0 } else { 18.0 } * k)).opacity(if self.demo() { 0.55 } else { 1.0 });
+        let mut row = div()
+            .flex()
+            .gap(px(if tonal { 8.0 } else { 18.0 } * k))
+            .opacity(if self.demo() { 0.55 } else { 1.0 });
         for action in actions {
             row = row.child(
                 div()
@@ -3108,18 +4352,47 @@ impl GreeterView {
                     .items_center()
                     .gap(px(6.0 * k))
                     .cursor_pointer()
-                    .when(tonal, |el| el.on_mouse_down(MouseButton::Left, cx.listener(move |this, _: &MouseDownEvent, _, _| this.hold(Press::Power(action)))))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.power(action, cx)))
+                    .when(tonal, |el| {
+                        el.on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(move |this, _: &MouseDownEvent, _, _| {
+                                this.hold(Press::Power(action))
+                            }),
+                        )
+                    })
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.power(action, cx)),
+                    )
                     .child({
                         let d = pc.size * k;
-                        let ink = if tonal { f.tonal.on_secondary_container.hsla() } else { f.white.opacity(0.95) };
-                        let button = div().size(px(d)).flex().items_center().justify_center().child(icon(action.icon(), d * 0.43, ink));
+                        let ink = if tonal {
+                            f.tonal.on_secondary_container.hsla()
+                        } else {
+                            f.white.opacity(0.95)
+                        };
+                        let button = div()
+                            .size(px(d))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(icon(action.icon(), d * 0.43, ink));
                         match pc.style {
                             // Material 3 Expressive: tonal, round at rest,
                             // squaring off while held.
                             PowerStyle::Tonal => {
-                                let hover = f.tonal.secondary_container.mix(f.tonal.on_secondary_container, M3_HOVER_LAYER).hsla();
-                                button.rounded(px(buttons::icon_radius(ButtonDesign::Expressive, d, self.pressed(Press::Power(action))))).bg(f.tonal.secondary_container.hsla()).hover(move |s| s.bg(hover))
+                                let hover = f
+                                    .tonal
+                                    .secondary_container
+                                    .mix(f.tonal.on_secondary_container, M3_HOVER_LAYER)
+                                    .hsla();
+                                button
+                                    .rounded(px(buttons::icon_radius(
+                                        ButtonDesign::Expressive,
+                                        d,
+                                        self.pressed(Press::Power(action)),
+                                    )))
+                                    .bg(f.tonal.secondary_container.hsla())
+                                    .hover(move |s| s.bg(hover))
                             }
                             PowerStyle::Soft => button
                                 .rounded(px(d / 2.0 * self.config.theme.roundness.max(0.3)))
@@ -3134,7 +4407,15 @@ impl GreeterView {
                                 .hover(|s| s.bg(gpui::white().opacity(0.14))),
                         }
                     })
-                    .when(pc.labels, |el| el.child(div().font_family(f.ui_font.clone()).text_size(px(11.5 * k)).text_color(f.ground.opacity(0.85)).child(action.label()))),
+                    .when(pc.labels, |el| {
+                        el.child(
+                            div()
+                                .font_family(f.ui_font.clone())
+                                .text_size(px(11.5 * k))
+                                .text_color(f.ground.opacity(0.85))
+                                .child(action.label()),
+                        )
+                    }),
             );
         }
         row.into_any_element()
@@ -3151,7 +4432,14 @@ impl GreeterView {
             .items_center()
             .gap(px(6.0 * k))
             .child(icon("keyboard", 15.0 * k, f.white.opacity(0.9)))
-            .child(div().font_family(f.ui_font.clone()).text_size(px(12.0 * k)).font_weight(FontWeight::SEMIBOLD).text_color(f.white.opacity(0.95)).child(layout))
+            .child(
+                div()
+                    .font_family(f.ui_font.clone())
+                    .text_size(px(12.0 * k))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(f.white.opacity(0.95))
+                    .child(layout),
+            )
             .into_any_element()
     }
 
@@ -3165,7 +4453,9 @@ impl GreeterView {
         }
         let c = &self.config.card;
         let p = &self.palette;
-        let fill = Color::from_hex(c.fill.trim()).unwrap_or(p.surface_container).with_alpha(c.opacity.clamp(0.0, 1.0));
+        let fill = Color::from_hex(c.fill.trim())
+            .unwrap_or(p.surface_container)
+            .with_alpha(c.opacity.clamp(0.0, 1.0));
         let edge = Color::from_hex(c.border_color.trim()).unwrap_or(p.outline);
         let mut card = div()
             .relative()
@@ -3181,7 +4471,8 @@ impl GreeterView {
         if c.border > 0.0 {
             let w: gpui::AbsoluteLength = px(c.border).into();
             let widths = &mut card.style().border_widths;
-            (widths.top, widths.right, widths.bottom, widths.left) = (Some(w), Some(w), Some(w), Some(w));
+            (widths.top, widths.right, widths.bottom, widths.left) =
+                (Some(w), Some(w), Some(w), Some(w));
             card = card.border_color(edge.hsla());
         }
         let switcher = self.users.len() > 1 || self.manual.is_some();
@@ -3208,11 +4499,20 @@ impl GreeterView {
                         this.activity();
                         cx.notify();
                     }))
-                    .child(icon(if f.rtl { "arrow-right" } else { "arrow-left" }, d * 0.5, f.white.opacity(0.9))),
+                    .child(icon(
+                        if f.rtl { "arrow-right" } else { "arrow-left" },
+                        d * 0.5,
+                        f.white.opacity(0.9),
+                    )),
             );
         }
-        card = card.child(self.user_el(f, k, cx)).child(self.password_el(f, k, caps, cx));
-        if c.session_inside && !self.sessions.is_empty() && self.config.placement(Element::Session).visible {
+        card = card
+            .child(self.user_el(f, k, cx))
+            .child(self.password_el(f, k, caps, cx));
+        if c.session_inside
+            && !self.sessions.is_empty()
+            && self.config.placement(Element::Session).visible
+        {
             card = card.child(self.session_el(f, k, cx));
         }
         card.into_any_element()
@@ -3226,13 +4526,19 @@ impl GreeterView {
         if path.is_empty() {
             let ink = if l.accent {
                 let a = self.palette.primary;
-                a.with_lightness(a.lightness().max(TINT_LIGHTNESS)).with_alpha(l.opacity).hsla()
+                a.with_lightness(a.lightness().max(TINT_LIGHTNESS))
+                    .with_alpha(l.opacity)
+                    .hsla()
             } else {
                 f.ground.opacity(l.opacity)
             };
             return div().child(icon("emblem", d, ink)).into_any_element();
         }
-        img(std::path::PathBuf::from(path)).size(px(d)).object_fit(ObjectFit::Contain).opacity(l.opacity).into_any_element()
+        img(std::path::PathBuf::from(path))
+            .size(px(d))
+            .object_fit(ObjectFit::Contain)
+            .opacity(l.opacity)
+            .into_any_element()
     }
 
     /// The colour scheme switcher: each press moves to the next scheme.
@@ -3263,8 +4569,13 @@ impl GreeterView {
             return;
         }
         let list = theme_choices(&self.config);
-        let next = list.iter().position(|t| *t == self.config.theme.preset).map_or(0, |i| (i + 1) % list.len().max(1));
-        let Some(theme) = list.get(next).cloned() else { return };
+        let next = list
+            .iter()
+            .position(|t| *t == self.config.theme.preset)
+            .map_or(0, |i| (i + 1) % list.len().max(1));
+        let Some(theme) = list.get(next).cloned() else {
+            return;
+        };
         self.config.theme.preset = theme.clone();
         self.set_palette(palette_for_seed(&self.config, self.seed), false);
         self.state.theme = Some(theme);
@@ -3276,7 +4587,11 @@ impl GreeterView {
     }
 
     fn banner_el(&self, f: &Frame, k: f32) -> AnyElement {
-        let text = if self.config.banner.text.trim().is_empty() && self.is_preview() { tl("Your message here") } else { self.config.banner.text.clone() };
+        let text = if self.config.banner.text.trim().is_empty() && self.is_preview() {
+            tl("Your message here")
+        } else {
+            self.config.banner.text.clone()
+        };
         if text.trim().is_empty() {
             return div().into_any_element();
         }
@@ -3301,7 +4616,13 @@ fn blend(base: Hsla, top: Hsla) -> Hsla {
         return base;
     }
     let mix = |x: f32, y: f32| (y * t.a + x * b.a * (1.0 - t.a)) / a;
-    gpui::Rgba { r: mix(b.r, t.r), g: mix(b.g, t.g), b: mix(b.b, t.b), a }.into()
+    gpui::Rgba {
+        r: mix(b.r, t.r),
+        g: mix(b.g, t.g),
+        b: mix(b.b, t.b),
+        a,
+    }
+    .into()
 }
 
 /// Material's loading indicator: a soft cookie turning as it breathes
@@ -3309,35 +4630,80 @@ fn blend(base: Hsla, top: Hsla) -> Hsla {
 fn loading_indicator(size: f32, t: f32, color: Hsla, still: bool) -> AnyElement {
     let t = if still { 0.0 } else { t };
     let breath = LOADER_REST + (1.0 - LOADER_REST) * ((t * LOADER_BREATH).sin() * 0.5 + 0.5);
-    let turn = Transformation::rotate(gpui::radians(t * LOADER_TURN)).with_scaling(gpui::size(breath, breath));
+    let turn = Transformation::rotate(gpui::radians(t * LOADER_TURN))
+        .with_scaling(gpui::size(breath, breath));
     div()
         .size(px(size))
         .flex()
         .items_center()
         .justify_center()
-        .child(svg().path(Symbol::Cookie6.asset_path()).size(px(size * 0.8)).text_color(color).with_transformation(turn))
+        .child(
+            svg()
+                .path(Symbol::Cookie6.asset_path())
+                .size(px(size * 0.8))
+                .text_color(color)
+                .with_transformation(turn),
+        )
         .into_any_element()
 }
 
 /// Three dots pulsing in sequence.
 fn spinner(size: f32, k: f32, t: f32) -> AnyElement {
-    let mut row = div().w(px(size * 1.4)).h(px(size)).flex().items_center().justify_center().gap(px(3.5 * k));
+    let mut row = div()
+        .w(px(size * 1.4))
+        .h(px(size))
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(px(3.5 * k));
     for i in 0..3 {
         let phase = (t * 5.0 - i as f32 * 0.7).sin() * 0.5 + 0.5;
-        row = row.child(div().size(px(5.5 * k)).rounded_full().bg(gpui::white().opacity(0.35 + 0.6 * phase)));
+        row = row.child(
+            div()
+                .size(px(5.5 * k))
+                .rounded_full()
+                .bg(gpui::white().opacity(0.35 + 0.6 * phase)),
+        );
     }
     row.into_any_element()
 }
 
 /// Drifting light orbs (closer than the backdrop: stronger parallax).
-fn orbs(vw: f32, vh: f32, p: &MandaraPalette, t: f32, intensity: f32, shift: (f32, f32)) -> AnyElement {
+fn orbs(
+    vw: f32,
+    vh: f32,
+    p: &MandaraPalette,
+    t: f32,
+    intensity: f32,
+    shift: (f32, f32),
+) -> AnyElement {
     let m = vw.max(vh);
     let w = |period: f32, phase: f32| (t / period * std::f32::consts::TAU + phase).sin();
     let specs = [
-        (0.18 + 0.06 * w(37.0, 0.3), 0.72 + 0.05 * w(29.0, 1.1), 0.16, p.primary),
-        (0.83 + 0.05 * w(41.0, 2.2), 0.62 + 0.07 * w(33.0, 0.4), 0.12, p.tertiary),
-        (0.62 + 0.09 * w(53.0, 4.1), 0.18 + 0.05 * w(47.0, 2.9), 0.10, p.secondary),
-        (0.36 + 0.10 * w(61.0, 1.7), 0.40 + 0.08 * w(43.0, 3.3), 0.07, p.accent_gradient_end),
+        (
+            0.18 + 0.06 * w(37.0, 0.3),
+            0.72 + 0.05 * w(29.0, 1.1),
+            0.16,
+            p.primary,
+        ),
+        (
+            0.83 + 0.05 * w(41.0, 2.2),
+            0.62 + 0.07 * w(33.0, 0.4),
+            0.12,
+            p.tertiary,
+        ),
+        (
+            0.62 + 0.09 * w(53.0, 4.1),
+            0.18 + 0.05 * w(47.0, 2.9),
+            0.10,
+            p.secondary,
+        ),
+        (
+            0.36 + 0.10 * w(61.0, 1.7),
+            0.40 + 0.08 * w(43.0, 3.3),
+            0.07,
+            p.accent_gradient_end,
+        ),
     ];
     let mut root = div().absolute().top_0().left_0().w(px(vw)).h(px(vh));
     for (x, y, r, c) in specs {
@@ -3350,7 +4716,11 @@ fn orbs(vw: f32, vh: f32, p: &MandaraPalette, t: f32, intensity: f32, shift: (f3
                 .top(px(y * vh - d / 2.0 - shift.1 * depth))
                 .size(px(d))
                 .rounded_full()
-                .shadow(vec![glow(c.with_lightness(0.75).with_alpha(0.32 * intensity).hsla(), d * 0.8, d * 0.1)]),
+                .shadow(vec![glow(
+                    c.with_lightness(0.75).with_alpha(0.32 * intensity).hsla(),
+                    d * 0.8,
+                    d * 0.1,
+                )]),
         );
     }
     root.into_any_element()
@@ -3371,7 +4741,8 @@ impl Render for GreeterView {
             (f32::from(vp.width), f32::from(vp.height))
         };
         let sf = window.scale_factor();
-        self.background.set_target(((vw * sf) as u32, (vh * sf) as u32));
+        self.background
+            .set_target(((vw * sf) as u32, (vh * sf) as u32));
         if self.bg_rebuild_at.is_some_and(|at| now >= at) {
             self.rebuild_background();
         }
@@ -3402,7 +4773,10 @@ impl Render for GreeterView {
             self.stats_at = now;
             if logging {
                 tracing::info!("greeter frames: {}", self.pacing.summary());
-                tracing::info!("greeter frames since the entrance: {}", self.pacing_visible.summary());
+                tracing::info!(
+                    "greeter frames since the entrance: {}",
+                    self.pacing_visible.summary()
+                );
             }
             if let Some((shown, dropped, cost, secs, lite)) = self.background.video_stats(now) {
                 tracing::info!(
@@ -3418,21 +4792,35 @@ impl Render for GreeterView {
             window.remove_window();
             cx.quit();
         }
-        if self.toast.as_ref().is_some_and(|(_, t)| now.duration_since(*t) > TOAST_FOR) {
+        if self
+            .toast
+            .as_ref()
+            .is_some_and(|(_, t)| now.duration_since(*t) > TOAST_FOR)
+        {
             self.toast = None;
         }
 
         let layout = self.keyboard_label(cx);
         let widget_size = ((vw * sf).round() as u32, (vh * sf).round() as u32);
-        let widgets = if !self.config.widgets.items.is_empty() && (!preview || !self.offscreen(window)) {
-            let fonts = mandara_ui::backdrop::paint::FontNames::from(cx.global::<Fonts>());
-            self.widgets.update(&self.config.widgets, widget_size, &fonts, &self.palette, self.config.clock.format_24h, self.mode.permits_weather_requests());
-            if self.widgets.pending() { window.request_animation_frame(); }
-            self.widgets.image(widget_size)
-        } else {
-            self.widgets.clear();
-            None
-        };
+        let widgets =
+            if !self.config.widgets.items.is_empty() && (!preview || !self.offscreen(window)) {
+                let fonts = mandara_ui::backdrop::paint::FontNames::from(cx.global::<Fonts>());
+                self.widgets.update(
+                    &self.config.widgets,
+                    widget_size,
+                    &fonts,
+                    &self.palette,
+                    self.config.clock.format_24h,
+                    self.mode.permits_weather_requests(),
+                );
+                if self.widgets.pending() {
+                    window.request_animation_frame();
+                }
+                self.widgets.image(widget_size)
+            } else {
+                self.widgets.clear();
+                None
+            };
         for image in self.widgets.take_trash() {
             let _ = window.drop_image(image);
         }
@@ -3442,7 +4830,11 @@ impl Render for GreeterView {
         let rtl = mandara_i18n::language().is_rtl();
         let a11y = &cfg.accessibility;
         let large = if a11y.large_text { 1.2 } else { 1.0 };
-        let u = if preview { vh / 1080.0 } else { mandara_config::login_layout::screen_scale(vw, vh) } * large;
+        let u = if preview {
+            vh / 1080.0
+        } else {
+            mandara_config::login_layout::screen_scale(vw, vh)
+        } * large;
         let success = self.success.value().clamp(0.0, 1.0);
         let f = Frame {
             u,
@@ -3484,7 +4876,11 @@ impl Render for GreeterView {
             .text_color(f.white)
             .bg(p.surface_dim.hsla())
             .when(preview, |el| el.w(px(vw)).h(px(vh)))
-            .when(!preview, |el| el.size_full().track_focus(&self.focus).on_key_down(cx.listener(|this, e: &KeyDownEvent, _, cx| this.on_key(e, cx))))
+            .when(!preview, |el| {
+                el.size_full()
+                    .track_focus(&self.focus)
+                    .on_key_down(cx.listener(|this, e: &KeyDownEvent, _, cx| this.on_key(e, cx)))
+            })
             .on_mouse_move(cx.listener(move |this, e: &MouseMoveEvent, _, cx| {
                 if this.drag.is_some() {
                     this.drag_to(e.position, cx);
@@ -3493,7 +4889,10 @@ impl Render for GreeterView {
                 if this.is_preview() {
                     return;
                 }
-                let moved = this.last_pointer.is_some_and(|lp| (f32::from(lp.x - e.position.x)).abs() + (f32::from(lp.y - e.position.y)).abs() > 3.0);
+                let moved = this.last_pointer.is_some_and(|lp| {
+                    (f32::from(lp.x - e.position.x)).abs() + (f32::from(lp.y - e.position.y)).abs()
+                        > 3.0
+                });
                 this.last_pointer = Some(e.position);
                 if moved {
                     let was_awake = this.awake;
@@ -3505,17 +4904,27 @@ impl Render for GreeterView {
                     }
                 }
                 let (w, h) = (vw.max(1.0), vh.max(1.0));
-                this.pointer.0.set_target((f32::from(e.position.x) / w * 2.0 - 1.0).clamp(-1.0, 1.0));
-                this.pointer.1.set_target((f32::from(e.position.y) / h * 2.0 - 1.0).clamp(-1.0, 1.0));
+                this.pointer
+                    .0
+                    .set_target((f32::from(e.position.x) / w * 2.0 - 1.0).clamp(-1.0, 1.0));
+                this.pointer
+                    .1
+                    .set_target((f32::from(e.position.y) / h * 2.0 - 1.0).clamp(-1.0, 1.0));
             }))
-            .on_mouse_up(MouseButton::Left, cx.listener(|this, _: &MouseUpEvent, _, cx| {
-                this.release();
-                this.end_drag(cx)
-            }))
-            .on_mouse_up_out(MouseButton::Left, cx.listener(|this, _: &MouseUpEvent, _, cx| {
-                this.release();
-                this.end_drag(cx)
-            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _, cx| {
+                    this.release();
+                    this.end_drag(cx)
+                }),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _, cx| {
+                    this.release();
+                    this.end_drag(cx)
+                }),
+            )
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, _: &MouseDownEvent, window, cx| {
@@ -3535,7 +4944,13 @@ impl Render for GreeterView {
             )
             .child(self.background.element(vw, vh, zoom, shift, p, now));
         let origin = self.origin.clone();
-        root = root.child(canvas(move |b, _, _| origin.set(b.origin), |_, _, _, _| {}).absolute().top_0().left_0().size_full());
+        root = root.child(
+            canvas(move |b, _, _| origin.set(b.origin), |_, _, _, _| {})
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
+        );
         if bgc.orbs && bgc.orb_intensity > 0.0 {
             let t = if f.still { 0.0 } else { f.t };
             root = root.child(orbs(vw, vh, p, t, bgc.orb_intensity, shift));
@@ -3544,19 +4959,63 @@ impl Render for GreeterView {
         if let Ok(tint) = Color::from_hex(bgc.tint.trim())
             && bgc.tint_strength > 0.0
         {
-            root = root.child(div().absolute().top_0().left_0().size_full().bg(tint.with_alpha(bgc.tint_strength * 0.8).hsla()));
+            root = root.child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full()
+                    .bg(tint.with_alpha(bgc.tint_strength * 0.8).hsla()),
+            );
         }
         let typing_dim = 0.12 * self.glow.value().clamp(0.0, 1.0);
         let hc = if f.high_contrast { 0.25 } else { 0.0 };
         // Dynamic colour: a light wallpaper gets a deeper scrim, so the
         // clock and the controls over it stay readable.
-        let light = if cfg.theme.from_wallpaper { self.background.luma().map_or(0.0, mandara_ui::components::tonal::scrim_for_luma) } else { 0.0 };
-        root = root.child(div().absolute().top_0().left_0().size_full().bg(gpui::black().opacity((bgc.dim + typing_dim + hc + light).clamp(0.0, 0.95))));
+        let light = if cfg.theme.from_wallpaper {
+            self.background
+                .luma()
+                .map_or(0.0, mandara_ui::components::tonal::scrim_for_luma)
+        } else {
+            0.0
+        };
+        root = root.child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .bg(gpui::black().opacity((bgc.dim + typing_dim + hc + light).clamp(0.0, 0.95))),
+        );
         let v = bgc.vignette;
         if v > 0.0 {
             root = root
-                .child(div().absolute().top_0().left_0().w(px(vw)).h(px(vh * 0.42)).bg(oklab_gradient(180.0, Color::oklcha(0.0, 0.0, 0.0, 0.7 * v), Color::oklcha(0.0, 0.0, 0.0, 0.0))))
-                .child(div().absolute().bottom_0().left_0().w(px(vw)).h(px(vh * 0.45)).bg(oklab_gradient(180.0, Color::oklcha(0.0, 0.0, 0.0, 0.0), Color::oklcha(0.0, 0.0, 0.0, 0.95 * v))));
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .w(px(vw))
+                        .h(px(vh * 0.42))
+                        .bg(oklab_gradient(
+                            180.0,
+                            Color::oklcha(0.0, 0.0, 0.0, 0.7 * v),
+                            Color::oklcha(0.0, 0.0, 0.0, 0.0),
+                        )),
+                )
+                .child(
+                    div()
+                        .absolute()
+                        .bottom_0()
+                        .left_0()
+                        .w(px(vw))
+                        .h(px(vh * 0.45))
+                        .bg(oklab_gradient(
+                            180.0,
+                            Color::oklcha(0.0, 0.0, 0.0, 0.0),
+                            Color::oklcha(0.0, 0.0, 0.0, 0.95 * v),
+                        )),
+                );
         }
         // A soft shade behind the user card keeps text legible on footage.
         let card = cfg.placement(Element::User);
@@ -3565,7 +5024,15 @@ impl Render for GreeterView {
             let (cxp, cyp) = (fx * vw + card.x * u, fy * vh + card.y * u + 60.0 * u);
             let r = 480.0 * u;
             let a = 0.28 * self.wake.value().clamp(0.0, 1.0) * (1.0 - success);
-            root = root.child(div().absolute().left(px(cxp - r / 2.0)).top(px(cyp - r / 2.0)).size(px(r)).rounded_full().shadow(vec![glow(gpui::black().opacity(a), r * 0.8, 0.0)]));
+            root = root.child(
+                div()
+                    .absolute()
+                    .left(px(cxp - r / 2.0))
+                    .top(px(cyp - r / 2.0))
+                    .size(px(r))
+                    .rounded_full()
+                    .shadow(vec![glow(gpui::black().opacity(a), r * 0.8, 0.0)]),
+            );
         }
         match bgc.overlay {
             Overlay::None => {}
@@ -3574,15 +5041,32 @@ impl Render for GreeterView {
             Overlay::Horizon => root = root.child(self.horizon_overlay(&f)),
         }
         if bgc.grain > 0.0 {
-            root = root.child(div().absolute().top_0().left_0().size_full().opacity(bgc.grain).child(crate::background::grain(vw, vh)));
+            root = root.child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full()
+                    .opacity(bgc.grain)
+                    .child(crate::background::grain(vw, vh)),
+            );
         }
 
         if let Some(widgets) = widgets {
-            root = root.child(img(widgets).absolute().top_0().left_0().w(px(vw)).h(px(vh)).object_fit(ObjectFit::Fill));
+            root = root.child(
+                img(widgets)
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .w(px(vw))
+                    .h(px(vh))
+                    .object_fit(ObjectFit::Fill),
+            );
         }
 
         // Elements in z order.
-        let mut placements: smallvec::SmallVec<[&crate::config::Placement; 12]> = cfg.layout.iter().collect();
+        let mut placements: smallvec::SmallVec<[&crate::config::Placement; 12]> =
+            cfg.layout.iter().collect();
         placements.sort_by_key(|p| p.z);
         root = root.children(self.glyph_warmer(&f));
         for pl in placements {
@@ -3602,7 +5086,9 @@ impl Render for GreeterView {
                 Element::User => self.user_el(&f, k, cx),
                 // Inside the card when there is one.
                 Element::Password if cfg.card.enabled => div().into_any_element(),
-                Element::Session if cfg.card.enabled && cfg.card.session_inside => div().into_any_element(),
+                Element::Session if cfg.card.enabled && cfg.card.session_inside => {
+                    div().into_any_element()
+                }
                 Element::Password => self.password_el(&f, k, caps, cx),
                 Element::Users => self.users_el(&f, k, cx),
                 Element::Session => self.session_el(&f, k, cx),
@@ -3621,13 +5107,45 @@ impl Render for GreeterView {
             let (fx, fy) = anchor.fraction();
             let (ax, ay) = (fx * vw, fy * vh);
             root = root
-                .when(sx, |el| el.child(div().absolute().left(px(ax - 0.5)).top_0().w(px(1.0)).h(px(vh)).bg(accent.opacity(0.8))))
-                .when(sy, |el| el.child(div().absolute().top(px(ay - 0.5)).left_0().h(px(1.0)).w(px(vw)).bg(accent.opacity(0.8))));
+                .when(sx, |el| {
+                    el.child(
+                        div()
+                            .absolute()
+                            .left(px(ax - 0.5))
+                            .top_0()
+                            .w(px(1.0))
+                            .h(px(vh))
+                            .bg(accent.opacity(0.8)),
+                    )
+                })
+                .when(sy, |el| {
+                    el.child(
+                        div()
+                            .absolute()
+                            .top(px(ay - 0.5))
+                            .left_0()
+                            .h(px(1.0))
+                            .w(px(vw))
+                            .bg(accent.opacity(0.8)),
+                    )
+                });
             for a in Anchor::ALL {
                 let (gx, gy) = a.fraction();
                 let on = a == anchor;
                 let d = if on { 10.0 } else { 6.0 };
-                root = root.child(div().absolute().left(px(gx * vw - d / 2.0)).top(px(gy * vh - d / 2.0)).size(px(d)).rounded_full().bg(if on { accent } else { gpui::white().opacity(0.4) }));
+                root = root.child(
+                    div()
+                        .absolute()
+                        .left(px(gx * vw - d / 2.0))
+                        .top(px(gy * vh - d / 2.0))
+                        .size(px(d))
+                        .rounded_full()
+                        .bg(if on {
+                            accent
+                        } else {
+                            gpui::white().opacity(0.4)
+                        }),
+                );
             }
         }
 
@@ -3655,8 +5173,19 @@ impl Render for GreeterView {
                             .flex()
                             .items_center()
                             .gap(px(7.0 * k))
-                            .child(div().size(px(7.0 * k)).rounded_full().bg(p.primary.with_lightness(0.85).hsla()))
-                            .child(div().text_size(px(12.0 * k)).font_weight(FontWeight::SEMIBOLD).text_color(f.ground.opacity(0.95)).child(tl("Login screen preview"))),
+                            .child(
+                                div()
+                                    .size(px(7.0 * k))
+                                    .rounded_full()
+                                    .bg(p.primary.with_lightness(0.85).hsla()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(12.0 * k))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(f.ground.opacity(0.95))
+                                    .child(tl("Login screen preview")),
+                            ),
                     )
                     .child(
                         div()
@@ -3676,31 +5205,58 @@ impl Render for GreeterView {
                                 cx.notify();
                             }))
                             .child(icon("close", 14.0 * k, f.ground.opacity(0.95)))
-                            .child(div().text_size(px(12.5 * k)).font_weight(FontWeight::MEDIUM).text_color(f.ground.opacity(0.95)).child(tl("Exit demo"))),
+                            .child(
+                                div()
+                                    .text_size(px(12.5 * k))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(f.ground.opacity(0.95))
+                                    .child(tl("Exit demo")),
+                            ),
                     ),
             );
         }
         if let Some((text, _)) = &self.toast {
             root = root.child(
-                div().absolute().bottom(px(120.0 * u)).left_0().w(px(vw)).flex().justify_center().child(
-                    div()
-                        .px(px(16.0 * u))
-                        .py(px(9.0 * u))
-                        .rounded_full()
-                        .bg(p.surface_container.with_alpha(0.92).hsla())
-                        .shadow(vec![soft_shadow(24.0 * u, 0.35, 8.0 * u)])
-                        .text_size(px(13.0 * u))
-                        .text_color(p.on_surface.hsla())
-                        .child(text.clone()),
-                ),
+                div()
+                    .absolute()
+                    .bottom(px(120.0 * u))
+                    .left_0()
+                    .w(px(vw))
+                    .flex()
+                    .justify_center()
+                    .child(
+                        div()
+                            .px(px(16.0 * u))
+                            .py(px(9.0 * u))
+                            .rounded_full()
+                            .bg(p.surface_container.with_alpha(0.92).hsla())
+                            .shadow(vec![soft_shadow(24.0 * u, 0.35, 8.0 * u)])
+                            .text_size(px(13.0 * u))
+                            .text_color(p.on_surface.hsla())
+                            .child(text.clone()),
+                    ),
             );
         }
         // Dissolve into the session, ending on the console's colour.
-        let root = root.child(div().absolute().top_0().left_0().size_full().bg(gpui::black().opacity((success * success * 0.9).clamp(0.0, 1.0))));
+        let root = root.child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .bg(gpui::black().opacity((success * success * 0.9).clamp(0.0, 1.0))),
+        );
         let fade = self.exit_fade(now);
         let root = root.when(fade > 0.0, |root| {
             let mandara_services::vt::Rgb { r, g, b } = self.console_fill;
-            root.child(div().absolute().top_0().left_0().size_full().bg(Color::from_rgba8(r, g, b, 255).with_alpha(fade).hsla()))
+            root.child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full()
+                    .bg(Color::from_rgba8(r, g, b, 255).with_alpha(fade).hsla()),
+            )
         });
         let build = now.elapsed();
         self.pacing.record(now, build);
@@ -3723,12 +5279,23 @@ mod tests {
         let mut cfg = GreeterConfig::default();
         assert!(cfg.apply_look("midnight-card"));
         let switcher = cfg.placement(Element::Themes);
-        assert!(switcher.visible && switcher.anchor == Anchor::TopRight && switcher.y < below, "{switcher:?}");
+        assert!(
+            switcher.visible && switcher.anchor == Anchor::TopRight && switcher.y < below,
+            "{switcher:?}"
+        );
         assert_eq!(clear_demo_chrome(switcher.anchor, switcher.y), below);
         // Above the edge too; one already lower, and every other anchor, stays put.
         assert_eq!(clear_demo_chrome(Anchor::TopLeft, -10.0), below);
         assert_eq!(clear_demo_chrome(Anchor::TopRight, 120.0), 120.0);
-        for anchor in [Anchor::Top, Anchor::Left, Anchor::Center, Anchor::Right, Anchor::BottomLeft, Anchor::Bottom, Anchor::BottomRight] {
+        for anchor in [
+            Anchor::Top,
+            Anchor::Left,
+            Anchor::Center,
+            Anchor::Right,
+            Anchor::BottomLeft,
+            Anchor::Bottom,
+            Anchor::BottomRight,
+        ] {
             assert_eq!(clear_demo_chrome(anchor, 28.0), 28.0, "{anchor:?}");
         }
     }
@@ -3742,18 +5309,45 @@ mod tests {
             background_change(&BackgroundSources::of(&base), &BackgroundSources::of(&c))
         };
         // Timings and per-frame looks keep the backdrop.
-        assert_eq!(key(&|c| c.background.crossfade_ms += 100), BackgroundChange::Same);
-        assert_eq!(key(&|c| c.background.ken_burns += 0.05), BackgroundChange::Same);
-        assert_eq!(key(&|c| c.background.playback_rate = 0.5), BackgroundChange::Same);
+        assert_eq!(
+            key(&|c| c.background.crossfade_ms += 100),
+            BackgroundChange::Same
+        );
+        assert_eq!(
+            key(&|c| c.background.ken_burns += 0.05),
+            BackgroundChange::Same
+        );
+        assert_eq!(
+            key(&|c| c.background.playback_rate = 0.5),
+            BackgroundChange::Same
+        );
         assert_eq!(key(&|c| c.background.dim += 0.1), BackgroundChange::Same);
-        assert_eq!(key(&|c| c.background.parallax += 1.0), BackgroundChange::Same);
+        assert_eq!(
+            key(&|c| c.background.parallax += 1.0),
+            BackgroundChange::Same
+        );
         // Switches rebuild at once.
-        assert_eq!(key(&|c| c.background.mode = BackgroundMode::Solid), BackgroundChange::Rebuild);
-        assert_eq!(key(&|c| c.background.video = VideoMode::Off), BackgroundChange::Rebuild);
-        assert_eq!(key(&|c| c.accessibility.reduced_motion = !c.accessibility.reduced_motion), BackgroundChange::Rebuild);
+        assert_eq!(
+            key(&|c| c.background.mode = BackgroundMode::Solid),
+            BackgroundChange::Rebuild
+        );
+        assert_eq!(
+            key(&|c| c.background.video = VideoMode::Off),
+            BackgroundChange::Rebuild
+        );
+        assert_eq!(
+            key(&|c| c.accessibility.reduced_motion = !c.accessibility.reduced_motion),
+            BackgroundChange::Rebuild
+        );
         // Typing folders / dragging the softening waits for the edits to settle.
-        assert_eq!(key(&|c| c.background.blur += 0.1), BackgroundChange::RebuildSettled);
-        assert_eq!(key(&|c| c.background.video_dirs.push("/tmp/x".into())), BackgroundChange::RebuildSettled);
+        assert_eq!(
+            key(&|c| c.background.blur += 0.1),
+            BackgroundChange::RebuildSettled
+        );
+        assert_eq!(
+            key(&|c| c.background.video_dirs.push("/tmp/x".into())),
+            BackgroundChange::RebuildSettled
+        );
     }
 
     /// With the light colours on, text straight on the default backdrop
@@ -3770,14 +5364,25 @@ mod tests {
         for hue in (0..360).step_by(30).map(|h| h as f32) {
             for sky in [Color::oklch(0.25, 0.09, hue), Color::oklch(0.11, 0.07, hue)] {
                 let ground = scrim.over(sky);
-                for (what, alpha) in [("the clock", cfg.clock.opacity), ("the date", cfg.date.opacity), ("the name", 0.96), ("the logo", cfg.logo.opacity)] {
+                for (what, alpha) in [
+                    ("the clock", cfg.clock.opacity),
+                    ("the date", cfg.date.opacity),
+                    ("the name", 0.96),
+                    ("the logo", cfg.logo.opacity),
+                ] {
                     let ratio = ink.with_alpha(alpha).over(ground).contrast_ratio(ground);
                     assert!(ratio >= 4.5, "{what} over the sky at {hue}°: {ratio:.2}");
                 }
                 // The frosted field keeps the light colours' deep ink.
                 let field = Color::oklcha(1.0, 0.0, 0.0, 0.5 + cfg.theme.glass).over(ground);
-                let typed = foreground(&cfg).with_alpha(0.95).over(field).contrast_ratio(field);
-                assert!(typed >= 4.5, "typing in the frosted field at {hue}°: {typed:.2}");
+                let typed = foreground(&cfg)
+                    .with_alpha(0.95)
+                    .over(field)
+                    .contrast_ratio(field);
+                assert!(
+                    typed >= 4.5,
+                    "typing in the frosted field at {hue}°: {typed:.2}"
+                );
             }
         }
     }
@@ -3796,17 +5401,34 @@ mod tests {
         let night = Color::from_hex("#0b0d10").unwrap();
         for light in [false, true] {
             cfg.theme.light = light;
-            assert_eq!(ground_ink(&cfg, Some(paper)), light_ink(), "a light floor (light colours {light})");
-            assert_eq!(ground_ink(&cfg, Some(night)), white, "a dark floor (light colours {light})");
+            assert_eq!(
+                ground_ink(&cfg, Some(paper)),
+                light_ink(),
+                "a light floor (light colours {light})"
+            );
+            assert_eq!(
+                ground_ink(&cfg, Some(night)),
+                white,
+                "a dark floor (light colours {light})"
+            );
             let floor = palette_for(&cfg).surface_dim;
-            assert_eq!(ground_ink(&cfg, Some(floor)), foreground(&cfg), "the theme's floor (light colours {light})");
+            assert_eq!(
+                ground_ink(&cfg, Some(floor)),
+                foreground(&cfg),
+                "the theme's floor (light colours {light})"
+            );
         }
         // A deep dim turns a light floor dark.
         cfg.background.dim = 0.9;
         assert_eq!(ground_ink(&cfg, Some(paper)), white);
         // Pictures, footage and the aurora are dark under their scrims.
         cfg.theme.light = true;
-        for mode in [BackgroundMode::Auto, BackgroundMode::Video, BackgroundMode::Stills, BackgroundMode::Aurora] {
+        for mode in [
+            BackgroundMode::Auto,
+            BackgroundMode::Video,
+            BackgroundMode::Stills,
+            BackgroundMode::Aurora,
+        ] {
             cfg.background.mode = mode;
             assert_eq!(ground_ink(&cfg, Some(paper)), white, "{mode:?}");
         }
@@ -3831,7 +5453,11 @@ mod tests {
             assert_eq!(cfg.draws_light(), !dark, "{id}");
             let mut night = cfg.clone();
             night.theme.light = false;
-            assert_eq!(palette_for(&cfg) == palette_for(&night), dark, "{id}: the dark palette");
+            assert_eq!(
+                palette_for(&cfg) == palette_for(&night),
+                dark,
+                "{id}: the dark palette"
+            );
             if dark {
                 assert_eq!(foreground(&cfg), white_ink(), "{id}: light text");
             }
@@ -3845,7 +5471,10 @@ mod tests {
         a.background.solid.clear();
         let mut b = a.clone();
         b.background.solid = "#123456".into();
-        assert_eq!(background_change(&BackgroundSources::of(&a), &BackgroundSources::of(&b)), BackgroundChange::Rebuild);
+        assert_eq!(
+            background_change(&BackgroundSources::of(&a), &BackgroundSources::of(&b)),
+            BackgroundChange::Rebuild
+        );
     }
 
     #[test]
@@ -3856,7 +5485,8 @@ mod tests {
         assert_eq!((x, y), (40.0, -40.0));
         assert!(!sx && !sy);
         // Centered horizontally within the snap distance → offset 0.
-        let (a, x, _, sx, _) = snap_placement((430.0 + 3.0, 10.0, 100.0, 30.0), (960.0, 540.0), 0.5);
+        let (a, x, _, sx, _) =
+            snap_placement((430.0 + 3.0, 10.0, 100.0, 30.0), (960.0, 540.0), 0.5);
         assert_eq!(a, Anchor::Top);
         assert_eq!(x, 0.0);
         assert!(sx);
@@ -3867,10 +5497,23 @@ mod tests {
 
     #[test]
     fn the_fallback_session_is_the_users_own_shell() {
-        let user = |shell: &str| crate::users::User { name: "alice".into(), display: "Alice".into(), uid: 1000, home: "/home/alice".into(), shell: shell.into() };
-        assert_eq!(fallback_session_command(Some(&user("/usr/bin/fish"))), ["/usr/bin/fish", "-l"]);
+        let user = |shell: &str| crate::users::User {
+            name: "alice".into(),
+            display: "Alice".into(),
+            uid: 1000,
+            home: "/home/alice".into(),
+            shell: shell.into(),
+        };
+        assert_eq!(
+            fallback_session_command(Some(&user("/usr/bin/fish"))),
+            ["/usr/bin/fish", "-l"]
+        );
         for unusable in ["", "fish", "/usr/sbin/nologin", "/bin/false"] {
-            assert_eq!(fallback_session_command(Some(&user(unusable))), ["/bin/sh", "-l"], "{unusable:?}");
+            assert_eq!(
+                fallback_session_command(Some(&user(unusable))),
+                ["/bin/sh", "-l"],
+                "{unusable:?}"
+            );
         }
         assert_eq!(fallback_session_command(None), ["/bin/sh", "-l"]);
     }
@@ -3898,7 +5541,10 @@ mod tests {
 
     #[test]
     fn blend_composites_over() {
-        let out = gpui::Rgba::from(blend(gpui::black().opacity(1.0), gpui::white().opacity(0.5)));
+        let out = gpui::Rgba::from(blend(
+            gpui::black().opacity(1.0),
+            gpui::white().opacity(0.5),
+        ));
         assert!((out.r - 0.5).abs() < 0.01 && (out.a - 1.0).abs() < 1e-4);
     }
 
@@ -3908,10 +5554,45 @@ mod tests {
         let hold = Duration::from_millis(420);
         let dots = [t0];
         let fades = Fades::default();
-        assert!(dots_animating(PasswordMask::ShapesToDots, hold, true, &dots, &fades, t0 + hold));
-        assert!(dots_animating(PasswordMask::ShapesToDots, hold, true, &dots, &fades, t0 + hold + symbols::MORPH / 2));
-        assert!(!dots_animating(PasswordMask::ShapesToDots, hold, true, &dots, &fades, t0 + hold + symbols::MORPH));
-        assert!(!dots_animating(PasswordMask::ShapesToDots, hold, false, &dots, &fades, t0 + hold));
-        assert!(!dots_animating(PasswordMask::Shapes, hold, true, &dots, &fades, t0 + symbols::POP));
+        assert!(dots_animating(
+            PasswordMask::ShapesToDots,
+            hold,
+            true,
+            &dots,
+            &fades,
+            t0 + hold
+        ));
+        assert!(dots_animating(
+            PasswordMask::ShapesToDots,
+            hold,
+            true,
+            &dots,
+            &fades,
+            t0 + hold + symbols::MORPH / 2
+        ));
+        assert!(!dots_animating(
+            PasswordMask::ShapesToDots,
+            hold,
+            true,
+            &dots,
+            &fades,
+            t0 + hold + symbols::MORPH
+        ));
+        assert!(!dots_animating(
+            PasswordMask::ShapesToDots,
+            hold,
+            false,
+            &dots,
+            &fades,
+            t0 + hold
+        ));
+        assert!(!dots_animating(
+            PasswordMask::Shapes,
+            hold,
+            true,
+            &dots,
+            &fades,
+            t0 + symbols::POP
+        ));
     }
 }

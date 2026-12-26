@@ -188,6 +188,9 @@ pub struct GreeterPage {
     manager: manager::ManagerState,
     /// Whether the login screen runs an older copy of Mandara.
     login_copy: login_copy::LoginCopy,
+    /// Connected outputs (for display selection), loaded on demand.
+    display_outputs: Option<Vec<String>>,
+    display_outputs_loading: bool,
 }
 
 /// The page's tabs and controls, cached: preview frames re-render the page
@@ -347,6 +350,8 @@ impl GreeterPage {
             themes: None,
             manager: manager::ManagerState::detecting(),
             login_copy: login_copy::LoginCopy::remembered(),
+            display_outputs: None,
+            display_outputs_loading: false,
         }
     }
 
@@ -401,6 +406,11 @@ impl GreeterPage {
         }
         if let Some(why) = greetd_missing() {
             self.message = Some((false, why));
+            cx.notify();
+            return;
+        }
+        if is_nixos() {
+            self.message = Some((false, "NixOS detected. The greeter service is managed declaratively. Update your NixOS configuration with the generated settings, then run `sudo nixos-rebuild switch`.".to_string()));
             cx.notify();
             return;
         }
@@ -1325,6 +1335,22 @@ impl Render for GreeterPage {
 impl GreeterPage {
     /// The group tabs and the selected group's controls (rendered inside
     /// [`GreeterControls`]).
+    fn load_display_outputs(&mut self, cx: &mut Context<Self>) {
+        if self.display_outputs_loading || self.display_outputs.is_some() {
+            return;
+        }
+        self.display_outputs_loading = true;
+        cx.spawn(async move |this, cx| {
+            let outputs = cx.background_executor().spawn(async { mandara_core::query_outputs().unwrap_or_default() }).await;
+            let names: Vec<String> = outputs.into_iter().map(|o| o.name).collect();
+            let _ = this.update(cx, |this, cx| {
+                this.display_outputs = Some(names);
+                this.display_outputs_loading = false;
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn controls(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let p = mandara_core::frame_palette(window, cx);
         let groups = Group::ALL;
@@ -1384,4 +1410,16 @@ impl GreeterPage {
             })
             .into_any_element()
     }
+}
+
+fn is_nixos() -> bool {
+    if std::path::Path::new("/etc/NIXOS").exists() {
+        return true;
+    }
+    std::fs::read_to_string("/etc/os-release").map_or(false, |s| {
+        s.lines().any(|l| {
+            let l = l.trim();
+            l == "ID=nixos" || l == "ID=\"nixos\""
+        })
+    })
 }

@@ -34,7 +34,9 @@ fn with_local(mut dirs: Vec<PathBuf>, local: &str) -> Vec<PathBuf> {
 
 /// `~/.config/mandara/greeter.toml`: Studio's draft, used by the demo.
 pub fn user_draft_path() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(|| PathBuf::from("~/.config")).join("mandara/greeter.toml")
+    dirs::config_dir()
+        .unwrap_or_else(|| PathBuf::from("~/.config"))
+        .join("mandara/greeter.toml")
 }
 
 // ── Background ──────────────────────────────────────────────────────────
@@ -53,7 +55,13 @@ pub enum BackgroundMode {
 }
 
 impl BackgroundMode {
-    pub const ALL: [BackgroundMode; 5] = [Self::Auto, Self::Video, Self::Stills, Self::Aurora, Self::Solid];
+    pub const ALL: [BackgroundMode; 5] = [
+        Self::Auto,
+        Self::Video,
+        Self::Stills,
+        Self::Aurora,
+        Self::Solid,
+    ];
 
     pub fn parse(s: &str) -> Option<Self> {
         match s.to_ascii_lowercase().as_str() {
@@ -230,7 +238,19 @@ pub struct ClockConfig {
 
 impl Default for ClockConfig {
     fn default() -> Self {
-        Self { format_24h: true, seconds: false, font: String::new(), size: L::CLOCK_SIZE, weight: L::CLOCK_WEIGHT, opacity: 0.95, roll_digits: true, stacked: false, tint: false, idle_weight: 0, face: ClockFace::Digits }
+        Self {
+            format_24h: true,
+            seconds: false,
+            font: String::new(),
+            size: L::CLOCK_SIZE,
+            weight: L::CLOCK_WEIGHT,
+            opacity: 0.95,
+            roll_digits: true,
+            stacked: false,
+            tint: false,
+            idle_weight: 0,
+            face: ClockFace::Digits,
+        }
     }
 }
 
@@ -247,7 +267,13 @@ pub struct DateConfig {
 
 impl Default for DateConfig {
     fn default() -> Self {
-        Self { format: String::new(), font: String::new(), size: L::DATE_SIZE, weight: L::DATE_WEIGHT, opacity: 0.9 }
+        Self {
+            format: String::new(),
+            font: String::new(),
+            size: L::DATE_SIZE,
+            weight: L::DATE_WEIGHT,
+            opacity: 0.9,
+        }
     }
 }
 
@@ -473,7 +499,11 @@ pub enum SessionStyle {
 
 impl Default for SessionConfig {
     fn default() -> Self {
-        Self { default: String::new(), x11: true, style: SessionStyle::Pill }
+        Self {
+            default: String::new(),
+            x11: true,
+            style: SessionStyle::Pill,
+        }
     }
 }
 
@@ -504,7 +534,14 @@ pub enum PowerStyle {
 
 impl Default for PowerConfig {
     fn default() -> Self {
-        Self { suspend: true, reboot: true, poweroff: true, labels: true, style: PowerStyle::Soft, size: 44.0 }
+        Self {
+            suspend: true,
+            reboot: true,
+            poweroff: true,
+            labels: true,
+            style: PowerStyle::Soft,
+            size: 44.0,
+        }
     }
 }
 
@@ -553,7 +590,19 @@ pub struct CardConfig {
 
 impl Default for CardConfig {
     fn default() -> Self {
-        Self { enabled: false, width: 460.0, padding: 22.0, radius: 22.0, fill: String::new(), opacity: 1.0, border: 1.0, border_color: String::new(), back_button: true, session_inside: true, style: CardStyle::Plain }
+        Self {
+            enabled: false,
+            width: 460.0,
+            padding: 22.0,
+            radius: 22.0,
+            fill: String::new(),
+            opacity: 1.0,
+            border: 1.0,
+            border_color: String::new(),
+            back_button: true,
+            session_inside: true,
+            style: CardStyle::Plain,
+        }
     }
 }
 
@@ -572,7 +621,12 @@ pub struct LogoConfig {
 
 impl Default for LogoConfig {
     fn default() -> Self {
-        Self { path: String::new(), size: 56.0, opacity: 0.9, accent: false }
+        Self {
+            path: String::new(),
+            size: 56.0,
+            opacity: 0.9,
+            accent: false,
+        }
     }
 }
 
@@ -593,7 +647,10 @@ pub struct BannerConfig {
 
 impl Default for BannerConfig {
     fn default() -> Self {
-        Self { text: String::new(), size: 14.0 }
+        Self {
+            text: String::new(),
+            size: 14.0,
+        }
     }
 }
 
@@ -626,7 +683,16 @@ pub struct ThemeConfig {
 
 impl Default for ThemeConfig {
     fn default() -> Self {
-        Self { preset: "montaza-twilight".into(), accent: String::new(), glass: 0.18, rim: 0.6, roundness: 1.0, switcher: Vec::new(), from_wallpaper: false, light: false }
+        Self {
+            preset: "montaza-twilight".into(),
+            accent: String::new(),
+            glass: 0.18,
+            rim: 0.6,
+            roundness: 1.0,
+            switcher: Vec::new(),
+            from_wallpaper: false,
+            light: false,
+        }
     }
 }
 
@@ -727,7 +793,19 @@ pub enum Element {
 }
 
 impl Element {
-    pub const ALL: [Element; 11] = [Self::Clock, Self::Date, Self::User, Self::Password, Self::Users, Self::Session, Self::Power, Self::Keyboard, Self::Banner, Self::Logo, Self::Themes];
+    pub const ALL: [Element; 11] = [
+        Self::Clock,
+        Self::Date,
+        Self::User,
+        Self::Password,
+        Self::Users,
+        Self::Session,
+        Self::Power,
+        Self::Keyboard,
+        Self::Banner,
+        Self::Logo,
+        Self::Themes,
+    ];
 
     /// English name (translate for display).
     pub fn name(self) -> &'static str {
@@ -768,7 +846,17 @@ pub enum Anchor {
 }
 
 impl Anchor {
-    pub const ALL: [Anchor; 9] = [Self::TopLeft, Self::Top, Self::TopRight, Self::Left, Self::Center, Self::Right, Self::BottomLeft, Self::Bottom, Self::BottomRight];
+    pub const ALL: [Anchor; 9] = [
+        Self::TopLeft,
+        Self::Top,
+        Self::TopRight,
+        Self::Left,
+        Self::Center,
+        Self::Right,
+        Self::BottomLeft,
+        Self::Bottom,
+        Self::BottomRight,
+    ];
 
     /// (fx, fy) in 0, 0.5, 1.
     pub fn fraction(self) -> (f32, f32) {
@@ -777,7 +865,15 @@ impl Anchor {
     }
 
     pub fn from_fraction(fx: f32, fy: f32) -> Anchor {
-        let c = |f: f32| if f < 0.25 { 0 } else if f > 0.75 { 2 } else { 1 };
+        let c = |f: f32| {
+            if f < 0.25 {
+                0
+            } else if f > 0.75 {
+                2
+            } else {
+                1
+            }
+        };
         Self::ALL[c(fy) * 3 + c(fx)]
     }
 
@@ -804,17 +900,37 @@ pub struct Placement {
 
 impl Default for Placement {
     fn default() -> Self {
-        Self { element: Element::Banner, anchor: Anchor::Center, x: 0.0, y: 0.0, scale: 1.0, visible: true, z: 0 }
+        Self {
+            element: Element::Banner,
+            anchor: Anchor::Center,
+            x: 0.0,
+            y: 0.0,
+            scale: 1.0,
+            visible: true,
+            z: 0,
+        }
     }
 }
 
 fn place(element: Element, anchor: Anchor, x: f32, y: f32, visible: bool, z: i32) -> Placement {
-    Placement { element, anchor, x, y, scale: 1.0, visible, z }
+    Placement {
+        element,
+        anchor,
+        x,
+        y,
+        scale: 1.0,
+        visible,
+        z,
+    }
 }
 
 /// The card positions (user, password, user list) and field size before
 /// the login screen and the lock screen shared their proportions.
-const OLD_CARD_CENTERS: [(Element, f32); 3] = [(Element::User, 118.0), (Element::Password, 254.0), (Element::Users, 350.0)];
+const OLD_CARD_CENTERS: [(Element, f32); 3] = [
+    (Element::User, 118.0),
+    (Element::Password, 254.0),
+    (Element::Users, 350.0),
+];
 const OLD_FIELD: (f32, f32) = (290.0, 44.0);
 
 /// The layout defaults a config was written for (`layout_version`).
@@ -829,11 +945,23 @@ impl GreeterConfig {
     /// installer, never edited) gets the new ones: the card closer to the
     /// clock and the wider field. Anything moved or resized stays.
     fn upgrade_untouched_layout(&mut self) {
-        let untouched = OLD_CARD_CENTERS.iter().all(|(e, y)| self.layout.iter().any(|p| p.element == *e && p.anchor == Anchor::Center && p.x == 0.0 && p.y == *y && p.scale == 1.0));
+        let untouched = OLD_CARD_CENTERS.iter().all(|(e, y)| {
+            self.layout.iter().any(|p| {
+                p.element == *e
+                    && p.anchor == Anchor::Center
+                    && p.x == 0.0
+                    && p.y == *y
+                    && p.scale == 1.0
+            })
+        });
         if untouched {
             let defaults = default_layout();
             for p in &mut self.layout {
-                if let Some(d) = OLD_CARD_CENTERS.iter().find(|(e, _)| *e == p.element).and_then(|(e, _)| defaults.iter().find(|d| d.element == *e)) {
+                if let Some(d) = OLD_CARD_CENTERS
+                    .iter()
+                    .find(|(e, _)| *e == p.element)
+                    .and_then(|(e, _)| defaults.iter().find(|d| d.element == *e))
+                {
                     p.y = d.y;
                 }
             }
@@ -883,17 +1011,52 @@ impl GreeterConfig {
     pub fn apply_look(&mut self, id: &str) -> bool {
         let base = GreeterConfig::default();
         // What a look owns, starting from Mandara's defaults.
-        let keep_dirs = (self.background.video_dirs.clone(), self.background.image_dirs.clone(), self.background.playlist.clone());
-        self.background = BackgroundConfig { video_dirs: keep_dirs.0, image_dirs: keep_dirs.1, playlist: keep_dirs.2, ..base.background.clone() };
-        self.clock = ClockConfig { format_24h: self.clock.format_24h, seconds: self.clock.seconds, ..base.clock.clone() };
-        self.date = DateConfig { format: self.date.format.clone(), ..base.date.clone() };
-        self.user = UserConfig { list: self.user.list, hidden: self.user.hidden.clone(), ..base.user.clone() };
-        self.password = PasswordConfig { placeholder: self.password.placeholder.clone(), caps_hint: self.password.caps_hint, ..base.password.clone() };
+        let keep_dirs = (
+            self.background.video_dirs.clone(),
+            self.background.image_dirs.clone(),
+            self.background.playlist.clone(),
+        );
+        self.background = BackgroundConfig {
+            video_dirs: keep_dirs.0,
+            image_dirs: keep_dirs.1,
+            playlist: keep_dirs.2,
+            ..base.background.clone()
+        };
+        self.clock = ClockConfig {
+            format_24h: self.clock.format_24h,
+            seconds: self.clock.seconds,
+            ..base.clock.clone()
+        };
+        self.date = DateConfig {
+            format: self.date.format.clone(),
+            ..base.date.clone()
+        };
+        self.user = UserConfig {
+            list: self.user.list,
+            hidden: self.user.hidden.clone(),
+            ..base.user.clone()
+        };
+        self.password = PasswordConfig {
+            placeholder: self.password.placeholder.clone(),
+            caps_hint: self.password.caps_hint,
+            ..base.password.clone()
+        };
         self.session.style = base.session.style;
-        self.power = PowerConfig { suspend: self.power.suspend, reboot: self.power.reboot, poweroff: self.power.poweroff, ..base.power.clone() };
-        self.theme = ThemeConfig { switcher: self.theme.switcher.clone(), ..base.theme.clone() };
+        self.power = PowerConfig {
+            suspend: self.power.suspend,
+            reboot: self.power.reboot,
+            poweroff: self.power.poweroff,
+            ..base.power.clone()
+        };
+        self.theme = ThemeConfig {
+            switcher: self.theme.switcher.clone(),
+            ..base.theme.clone()
+        };
         self.card = base.card.clone();
-        self.logo = LogoConfig { path: self.logo.path.clone(), ..base.logo.clone() };
+        self.logo = LogoConfig {
+            path: self.logo.path.clone(),
+            ..base.logo.clone()
+        };
         self.layout = default_layout();
         self.layout_version = LAYOUT_VERSION;
         match id {
@@ -927,7 +1090,14 @@ impl GreeterConfig {
                 self.power.style = PowerStyle::Outlined;
                 self.power.labels = false;
                 self.power.size = 36.0;
-                self.card = CardConfig { enabled: true, width: 440.0, padding: 20.0, radius: 18.0, border: 1.0, ..CardConfig::default() };
+                self.card = CardConfig {
+                    enabled: true,
+                    width: 440.0,
+                    padding: 20.0,
+                    radius: 18.0,
+                    border: 1.0,
+                    ..CardConfig::default()
+                };
                 for pl in &mut self.layout {
                     match pl.element {
                         Element::Clock => (pl.anchor, pl.y) = (Anchor::Top, 112.0),
@@ -979,7 +1149,15 @@ impl GreeterConfig {
                 self.power.style = PowerStyle::Tonal;
                 self.power.labels = false;
                 self.power.size = 48.0;
-                self.card = CardConfig { enabled: true, width: 420.0, padding: 28.0, radius: 32.0, border: 0.0, opacity: 0.92, ..CardConfig::default() };
+                self.card = CardConfig {
+                    enabled: true,
+                    width: 420.0,
+                    padding: 28.0,
+                    radius: 32.0,
+                    border: 0.0,
+                    opacity: 0.92,
+                    ..CardConfig::default()
+                };
                 self.logo.size = 40.0;
                 self.logo.opacity = 1.0;
                 self.logo.accent = true;
@@ -992,7 +1170,9 @@ impl GreeterConfig {
                         Element::Keyboard => pl.y = -32.0,
                         // The bottom corner the session picker leaves free
                         // (it sits in the card), across from the power buttons.
-                        Element::Logo => (pl.anchor, pl.x, pl.y) = (Anchor::BottomLeft, 36.0, -36.0),
+                        Element::Logo => {
+                            (pl.anchor, pl.x, pl.y) = (Anchor::BottomLeft, 36.0, -36.0)
+                        }
                         Element::Power => (pl.x, pl.y) = (-32.0, -32.0),
                         Element::Session => (pl.x, pl.y) = (32.0, -32.0),
                         _ => {}
@@ -1031,15 +1211,30 @@ impl GreeterConfig {
                 self.power.style = PowerStyle::Outlined;
                 self.power.labels = false;
                 self.power.size = 36.0;
-                self.card = CardConfig { enabled: true, style: CardStyle::Hud, width: 420.0, padding: 26.0, radius: 2.0, border: 1.0, opacity: 0.86, ..CardConfig::default() };
+                self.card = CardConfig {
+                    enabled: true,
+                    style: CardStyle::Hud,
+                    width: 420.0,
+                    padding: 26.0,
+                    radius: 2.0,
+                    border: 1.0,
+                    opacity: 0.86,
+                    ..CardConfig::default()
+                };
                 self.logo.size = 26.0;
                 self.logo.opacity = 0.92;
                 self.logo.accent = true;
                 for pl in &mut self.layout {
                     match pl.element {
-                        Element::User => (pl.anchor, pl.x, pl.y) = (Anchor::Left, GHOSTLINE_INSET, 0.0),
-                        Element::Users => (pl.anchor, pl.x, pl.y) = (Anchor::Left, GHOSTLINE_INSET, 380.0),
-                        Element::Clock => (pl.anchor, pl.x, pl.y) = (Anchor::Right, -GHOSTLINE_INSET, -10.0),
+                        Element::User => {
+                            (pl.anchor, pl.x, pl.y) = (Anchor::Left, GHOSTLINE_INSET, 0.0)
+                        }
+                        Element::Users => {
+                            (pl.anchor, pl.x, pl.y) = (Anchor::Left, GHOSTLINE_INSET, 380.0)
+                        }
+                        Element::Clock => {
+                            (pl.anchor, pl.x, pl.y) = (Anchor::Right, -GHOSTLINE_INSET, -10.0)
+                        }
                         Element::Keyboard => pl.visible = false,
                         Element::Logo => (pl.anchor, pl.x, pl.y) = (Anchor::TopLeft, 48.0, 48.0),
                         Element::Power => (pl.x, pl.y) = (-40.0, -40.0),
@@ -1073,16 +1268,31 @@ impl GreeterConfig {
                 self.session.style = SessionStyle::Pill;
                 self.power.labels = false;
                 self.power.size = 40.0;
-                self.card = CardConfig { enabled: true, style: CardStyle::Bezel, width: 404.0, padding: 28.0, radius: 34.0, border: 1.0, opacity: 0.92, ..CardConfig::default() };
+                self.card = CardConfig {
+                    enabled: true,
+                    style: CardStyle::Bezel,
+                    width: 404.0,
+                    padding: 28.0,
+                    radius: 34.0,
+                    border: 1.0,
+                    opacity: 0.92,
+                    ..CardConfig::default()
+                };
                 self.logo.size = 30.0;
                 self.logo.opacity = 0.95;
                 self.logo.accent = true;
                 for pl in &mut self.layout {
                     match pl.element {
-                        Element::User => (pl.anchor, pl.x, pl.y) = (Anchor::Right, -CHROME_HALO_INSET, 120.0),
-                        Element::Users => (pl.anchor, pl.x, pl.y) = (Anchor::Right, -CHROME_HALO_INSET, 400.0),
+                        Element::User => {
+                            (pl.anchor, pl.x, pl.y) = (Anchor::Right, -CHROME_HALO_INSET, 120.0)
+                        }
+                        Element::Users => {
+                            (pl.anchor, pl.x, pl.y) = (Anchor::Right, -CHROME_HALO_INSET, 400.0)
+                        }
                         Element::Clock => (pl.anchor, pl.x, pl.y) = (Anchor::TopLeft, 150.0, 250.0),
-                        Element::Logo => (pl.anchor, pl.x, pl.y) = (Anchor::BottomLeft, 40.0, -40.0),
+                        Element::Logo => {
+                            (pl.anchor, pl.x, pl.y) = (Anchor::BottomLeft, 40.0, -40.0)
+                        }
                         Element::Power => (pl.x, pl.y) = (-40.0, -40.0),
                         _ => {}
                     }
@@ -1112,13 +1322,19 @@ impl GreeterConfig {
                 self.password.glow = false;
                 self.password.text_size = 15.0;
                 self.password.reveal_toggle = false;
-                self.card = CardConfig { enabled: true, style: CardStyle::Horizon, ..CardConfig::default() };
+                self.card = CardConfig {
+                    enabled: true,
+                    style: CardStyle::Horizon,
+                    ..CardConfig::default()
+                };
                 self.logo.size = 22.0;
                 self.logo.opacity = 0.85;
                 for pl in &mut self.layout {
                     match pl.element {
                         Element::User => (pl.anchor, pl.x, pl.y) = (Anchor::Left, 0.0, 0.0),
-                        Element::Clock => (pl.anchor, pl.x, pl.y) = (Anchor::BottomRight, 40.0, 70.0),
+                        Element::Clock => {
+                            (pl.anchor, pl.x, pl.y) = (Anchor::BottomRight, 40.0, 70.0)
+                        }
                         Element::Users | Element::Keyboard | Element::Power => pl.visible = false,
                         Element::Logo => (pl.anchor, pl.x, pl.y) = (Anchor::TopLeft, 56.0, 56.0),
                         _ => {}
@@ -1127,7 +1343,9 @@ impl GreeterConfig {
             }
             _ => return false,
         }
-        if let Some(tokens) = mandara_config::auth_design::AuthDesign::parse(id).and_then(|design| design.tokens()) {
+        if let Some(tokens) =
+            mandara_config::auth_design::AuthDesign::parse(id).and_then(|design| design.tokens())
+        {
             self.theme.preset = tokens.preset.into();
             self.theme.accent = tokens.accent.into();
             self.theme.light = tokens.light;
@@ -1152,8 +1370,12 @@ impl GreeterConfig {
     /// terminal and recessed fields) are dark by design, so with any of
     /// them the screen keeps its dark colours and light text.
     pub fn draws_light(&self) -> bool {
-        let dark_card = self.card.enabled && matches!(self.card.style, CardStyle::Hud | CardStyle::Bezel);
-        let dark_field = matches!(self.password.style, FieldStyle::Terminal | FieldStyle::Recessed);
+        let dark_card =
+            self.card.enabled && matches!(self.card.style, CardStyle::Hud | CardStyle::Bezel);
+        let dark_field = matches!(
+            self.password.style,
+            FieldStyle::Terminal | FieldStyle::Recessed
+        );
         self.theme.light && !dark_card && !dark_field
     }
 
@@ -1183,8 +1405,22 @@ pub fn default_layout() -> Vec<Placement> {
         place(Element::Date, Anchor::Top, 0.0, L::DATE_TOP, true, 1),
         place(Element::Clock, Anchor::Top, 0.0, L::CLOCK_TOP, true, 1),
         place(Element::User, Anchor::Center, 0.0, L::CARD_CENTER, true, 2),
-        place(Element::Password, Anchor::Center, 0.0, L::FIELD_CENTER, true, 3),
-        place(Element::Users, Anchor::Center, 0.0, L::USERS_CENTER, true, 2),
+        place(
+            Element::Password,
+            Anchor::Center,
+            0.0,
+            L::FIELD_CENTER,
+            true,
+            3,
+        ),
+        place(
+            Element::Users,
+            Anchor::Center,
+            0.0,
+            L::USERS_CENTER,
+            true,
+            2,
+        ),
         place(Element::Session, Anchor::BottomLeft, 34.0, -34.0, true, 2),
         place(Element::Power, Anchor::BottomRight, -34.0, -34.0, true, 2),
         place(Element::Keyboard, Anchor::Bottom, 0.0, -38.0, true, 2),
@@ -1195,6 +1431,47 @@ pub fn default_layout() -> Vec<Placement> {
     ]
 }
 
+// ── Display selection ───────────────────────────────────────────────────
+
+/// Which outputs the greeter is shown on.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DisplayMode {
+    /// Every currently available output.
+    #[default]
+    All,
+    /// Only the outputs named in [`DisplayConfig::outputs`].
+    Selected,
+}
+
+impl DisplayMode {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.to_ascii_lowercase().as_str() {
+            "all" => Some(Self::All),
+            "selected" => Some(Self::Selected),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DisplayConfig {
+    /// `all` or `selected`.
+    pub mode: DisplayMode,
+    /// Output identifiers (connector names) used in `selected` mode.
+    pub outputs: Vec<String>,
+}
+
+impl Default for DisplayConfig {
+    fn default() -> Self {
+        Self {
+            mode: DisplayMode::All,
+            outputs: Vec::new(),
+        }
+    }
+}
+
 // ── Root ─────────────────────────────────────────────────────────────────
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1202,6 +1479,8 @@ pub fn default_layout() -> Vec<Placement> {
 pub struct GreeterConfig {
     /// Public decorations; never loaded from a signed-in user's data.
     pub widgets: mandara_config::preauth::Widgets,
+    /// Which outputs the greeter is shown on.
+    pub display: DisplayConfig,
     /// `auto` (from the environment) or a language code.
     pub language: String,
     /// The family for the login screen's text (empty = the interface font;
@@ -1233,6 +1512,7 @@ impl Default for GreeterConfig {
     fn default() -> Self {
         Self {
             widgets: mandara_config::preauth::Widgets::default(),
+            display: DisplayConfig::default(),
             language: "auto".into(),
             font: String::new(),
             background: BackgroundConfig::default(),
@@ -1273,7 +1553,14 @@ impl GreeterConfig {
         self.widgets.normalize();
         let b = &mut self.background;
         b.playback_rate = b.playback_rate.clamp(0.1, 4.0);
-        for v in [&mut b.dim, &mut b.vignette, &mut b.grain, &mut b.blur, &mut b.tint_strength, &mut b.orb_intensity] {
+        for v in [
+            &mut b.dim,
+            &mut b.vignette,
+            &mut b.grain,
+            &mut b.blur,
+            &mut b.tint_strength,
+            &mut b.orb_intensity,
+        ] {
             *v = v.clamp(0.0, 1.0);
         }
         b.ken_burns = b.ken_burns.clamp(0.0, 0.5);
@@ -1310,14 +1597,24 @@ impl GreeterConfig {
     }
 
     pub fn placement(&self, e: Element) -> Placement {
-        self.layout.iter().find(|p| p.element == e).cloned().unwrap_or_default()
+        self.layout
+            .iter()
+            .find(|p| p.element == e)
+            .cloned()
+            .unwrap_or_default()
     }
 
     pub fn placement_mut(&mut self, e: Element) -> &mut Placement {
         if !self.layout.iter().any(|p| p.element == e) {
-            self.layout.push(Placement { element: e, ..Default::default() });
+            self.layout.push(Placement {
+                element: e,
+                ..Default::default()
+            });
         }
-        self.layout.iter_mut().find(|p| p.element == e).expect("just inserted")
+        self.layout
+            .iter_mut()
+            .find(|p| p.element == e)
+            .expect("just inserted")
     }
 
     pub fn load_from(path: &Path) -> Option<Self> {
@@ -1352,8 +1649,12 @@ impl GreeterConfig {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let text = format!("# Mandara Login draft (Studio → Login & Lock Screens → Login). Install with `mandara greeter apply-config`.\n{}", self.to_toml());
-        mandara_config::write_atomic(&path, text.as_bytes()).map_err(|e| std::io::Error::other(format!("{e:#}")))?;
+        let text = format!(
+            "# Mandara Login draft (Studio → Login & Lock Screens → Login). Install with `mandara greeter apply-config`.\n{}",
+            self.to_toml()
+        );
+        mandara_config::write_atomic(&path, text.as_bytes())
+            .map_err(|e| std::io::Error::other(format!("{e:#}")))?;
         Ok(path)
     }
 
@@ -1361,7 +1662,9 @@ impl GreeterConfig {
     pub fn lang(&self) -> mandara_i18n::Lang {
         match self.language.trim() {
             "" | "auto" => mandara_i18n::Lang::from_env(),
-            code => mandara_i18n::Lang::from_code(code).unwrap_or_else(mandara_i18n::Lang::from_env),
+            code => {
+                mandara_i18n::Lang::from_code(code).unwrap_or_else(mandara_i18n::Lang::from_env)
+            }
         }
     }
 
@@ -1381,7 +1684,9 @@ impl GreeterConfig {
             if let Some(data) = dirs::data_dir() {
                 dirs.push(data.join("mandara/login/backgrounds"));
             }
-            if let Some(pics) = dirs::picture_dir().or_else(|| dirs::home_dir().map(|h| h.join("Pictures"))) {
+            if let Some(pics) =
+                dirs::picture_dir().or_else(|| dirs::home_dir().map(|h| h.join("Pictures")))
+            {
                 dirs.push(pics.join("Wallpapers"));
             }
         }
@@ -1395,8 +1700,14 @@ pub fn apply_playlist(paths: &mut [PathBuf], playlist: &[String]) {
         return;
     }
     let rank = |p: &PathBuf| {
-        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        playlist.iter().position(|n| *n == name).unwrap_or(usize::MAX)
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        playlist
+            .iter()
+            .position(|n| *n == name)
+            .unwrap_or(usize::MAX)
     };
     paths.sort_by_key(rank);
 }
@@ -1405,13 +1716,20 @@ pub fn apply_playlist(paths: &mut [PathBuf], playlist: &[String]) {
 pub fn list_images(dirs: &[PathBuf]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for dir in dirs {
-        let Ok(entries) = std::fs::read_dir(dir) else { continue };
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
         let mut found: Vec<PathBuf> = entries
             .flatten()
             .map(|e| e.path())
             .filter(|p| {
                 p.is_file()
-                    && p.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp"))
+                    && p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+                        matches!(
+                            e.to_ascii_lowercase().as_str(),
+                            "png" | "jpg" | "jpeg" | "webp"
+                        )
+                    })
             })
             .collect();
         found.sort();
@@ -1432,14 +1750,20 @@ pub fn apply_config(from: &Path) -> Result<String, String> {
         return Err("not running as root: run `sudo mandara greeter apply-config` (or `pkexec`); nothing was changed".into());
     }
     let text = read_draft(from, invoking_uid())?;
-    let cfg = GreeterConfig::parse(&text).map_err(|e| format!("{} is not a valid greeter config: {e}", from.display()))?;
+    let cfg = GreeterConfig::parse(&text)
+        .map_err(|e| format!("{} is not a valid greeter config: {e}", from.display()))?;
     let dst = Path::new(SYSTEM_CONFIG);
-    std::fs::create_dir_all(dst.parent().unwrap_or(Path::new("/etc"))).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(dst.parent().unwrap_or(Path::new("/etc")))
+        .map_err(|e| e.to_string())?;
     if dst.exists() {
         let _ = std::fs::copy(dst, dst.with_extension("toml.bak"));
     }
     // The path is a comment: no line break of its own may end it.
-    let body = format!("# Mandara Login — installed by `mandara greeter apply-config` from {}\n{}", from.display().to_string().escape_debug(), cfg.to_toml());
+    let body = format!(
+        "# Mandara Login — installed by `mandara greeter apply-config` from {}\n{}",
+        from.display().to_string().escape_debug(),
+        cfg.to_toml()
+    );
     let tmp = dst.with_extension("toml.new");
     std::fs::write(&tmp, body).map_err(|e| e.to_string())?;
     use std::os::unix::fs::PermissionsExt as _;
@@ -1486,7 +1810,9 @@ const MAX_DRAFT_BYTES: u64 = 1024 * 1024;
 
 /// The user who asked for this root process (`pkexec` or `sudo`), if any.
 fn invoking_uid() -> Option<u32> {
-    ["PKEXEC_UID", "SUDO_UID"].iter().find_map(|var| std::env::var(var).ok()?.parse().ok())
+    ["PKEXEC_UID", "SUDO_UID"]
+        .iter()
+        .find_map(|var| std::env::var(var).ok()?.parse().ok())
 }
 
 /// The owner `sudo` and `pkexec` elevate to.
@@ -1507,8 +1833,12 @@ fn public_root_file(file: &std::fs::File, meta: &std::fs::Metadata) -> bool {
     if meta.permissions().mode() & OTHER_READ == 0 {
         return false;
     }
-    let Ok(real) = std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())) else { return false };
-    real.ancestors().skip(1).all(|dir| std::fs::metadata(dir).is_ok_and(|m| m.permissions().mode() & OTHER_SEARCH != 0))
+    let Ok(real) = std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())) else {
+        return false;
+    };
+    real.ancestors()
+        .skip(1)
+        .all(|dir| std::fs::metadata(dir).is_ok_and(|m| m.permissions().mode() & OTHER_SEARCH != 0))
 }
 
 /// The text of the draft at `from`, read as root without being steered by
@@ -1529,7 +1859,11 @@ fn read_draft(from: &Path, invoker: Option<u32>) -> Result<String, String> {
     use std::io::Read as _;
     use std::os::unix::fs::{MetadataExt as _, OpenOptionsExt as _};
     let shown = from.display();
-    let file = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(from).map_err(|e| format!("{shown}: {e}"))?;
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(from)
+        .map_err(|e| format!("{shown}: {e}"))?;
     let meta = file.metadata().map_err(|e| format!("{shown}: {e}"))?;
     if !meta.is_file() {
         return Err(format!("{shown} is not a regular file"));
@@ -1538,15 +1872,23 @@ fn read_draft(from: &Path, invoker: Option<u32>) -> Result<String, String> {
         && meta.uid() != uid
         && !(meta.uid() == ROOT_UID && public_root_file(&file, &meta))
     {
-        return Err(format!("{shown} is not owned by you (user {uid}); root only installs a draft its requester owns (nothing was changed)"));
+        return Err(format!(
+            "{shown} is not owned by you (user {uid}); root only installs a draft its requester owns (nothing was changed)"
+        ));
     }
     if meta.len() > MAX_DRAFT_BYTES {
-        return Err(format!("{shown} is too large to be a greeter config (over {MAX_DRAFT_BYTES} bytes)"));
+        return Err(format!(
+            "{shown} is too large to be a greeter config (over {MAX_DRAFT_BYTES} bytes)"
+        ));
     }
     let mut bytes = Vec::new();
-    file.take(MAX_DRAFT_BYTES + 1).read_to_end(&mut bytes).map_err(|e| format!("{shown}: {e}"))?;
+    file.take(MAX_DRAFT_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("{shown}: {e}"))?;
     if bytes.len() as u64 > MAX_DRAFT_BYTES {
-        return Err(format!("{shown} is too large to be a greeter config (over {MAX_DRAFT_BYTES} bytes)"));
+        return Err(format!(
+            "{shown} is too large to be a greeter config (over {MAX_DRAFT_BYTES} bytes)"
+        ));
     }
     String::from_utf8(bytes).map_err(|_| format!("{shown} is not valid UTF-8 text"))
 }
@@ -1565,7 +1907,9 @@ mod tests {
     /// doesn't know costs it the whole file.
     #[test]
     fn a_login_screen_from_before_automatic_calendars_reads_the_config() {
-        use mandara_config::desktop_widgets::{Calendar, ClockFace, ClockWidget, DesktopWidget, WidgetKind};
+        use mandara_config::desktop_widgets::{
+            Calendar, ClockFace, ClockWidget, DesktopWidget, WidgetKind,
+        };
         #[derive(serde::Deserialize)]
         struct Older {
             widgets: OlderWidgets,
@@ -1595,15 +1939,33 @@ mod tests {
         let clock = |calendar| {
             let mut clock = ClockWidget::with_face(ClockFace::Stacked);
             clock.locale.calendar = calendar;
-            DesktopWidget { id: format!("{calendar:?}"), kind: WidgetKind::Clock(clock), ..Default::default() }
+            DesktopWidget {
+                id: format!("{calendar:?}"),
+                kind: WidgetKind::Clock(clock),
+                ..Default::default()
+            }
         };
         let mut cfg = GreeterConfig::default();
         cfg.widgets.items = Calendar::ALL.map(clock).to_vec();
         cfg.normalize();
         let text = cfg.to_toml();
         let read: Older = toml::from_str(&text).unwrap();
-        let calendars: Vec<_> = read.widgets.items.into_iter().map(|clock| clock.locale.calendar).collect();
-        assert_eq!(calendars, [OlderCalendar::Gregorian, OlderCalendar::Gregorian, OlderCalendar::Hijri, OlderCalendar::Both, OlderCalendar::None]);
+        let calendars: Vec<_> = read
+            .widgets
+            .items
+            .into_iter()
+            .map(|clock| clock.locale.calendar)
+            .collect();
+        assert_eq!(
+            calendars,
+            [
+                OlderCalendar::Gregorian,
+                OlderCalendar::Gregorian,
+                OlderCalendar::Hijri,
+                OlderCalendar::Both,
+                OlderCalendar::None
+            ]
+        );
         assert_eq!(GreeterConfig::parse(&text).unwrap().widgets, cfg.widgets);
     }
 
@@ -1612,10 +1974,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let local = dir.path().join("videos");
         let base = vec![PathBuf::from(SYSTEM_VIDEOS)];
-        assert_eq!(with_local(base.clone(), &local.to_string_lossy()), base, "missing: not added");
+        assert_eq!(
+            with_local(base.clone(), &local.to_string_lossy()),
+            base,
+            "missing: not added"
+        );
         std::fs::create_dir(&local).unwrap();
-        assert_eq!(with_local(base.clone(), &local.to_string_lossy()), [PathBuf::from(SYSTEM_VIDEOS), local.clone()]);
-        assert_eq!(with_local(vec![local.clone()], &local.to_string_lossy()), std::slice::from_ref(&local), "listed once");
+        assert_eq!(
+            with_local(base.clone(), &local.to_string_lossy()),
+            [PathBuf::from(SYSTEM_VIDEOS), local.clone()]
+        );
+        assert_eq!(
+            with_local(vec![local.clone()], &local.to_string_lossy()),
+            std::slice::from_ref(&local),
+            "listed once"
+        );
     }
 
     use super::*;
@@ -1623,13 +1996,27 @@ mod tests {
     #[test]
     fn the_public_widget_guide_parses_without_private_content() {
         let guide = include_str!("../../../docs/login-manager.md");
-        let text = guide.split("```toml\n# Public login widgets\n").nth(1).unwrap().split("```").next().unwrap();
+        let text = guide
+            .split("```toml\n# Public login widgets\n")
+            .nth(1)
+            .unwrap()
+            .split("```")
+            .next()
+            .unwrap();
         let cfg = GreeterConfig::parse(text).unwrap();
         assert_eq!(cfg.widgets.items.len(), 1);
         assert!(cfg.widgets.weather.is_none());
-        assert!(matches!(&cfg.widgets.items[0].kind, mandara_config::desktop_widgets::WidgetKind::Clock(c) if c.face == mandara_config::desktop_widgets::ClockFace::Word));
+        assert!(
+            matches!(&cfg.widgets.items[0].kind, mandara_config::desktop_widgets::WidgetKind::Clock(c) if c.face == mandara_config::desktop_widgets::ClockFace::Word)
+        );
         let mut private = cfg;
-        private.widgets.items.push(mandara_config::desktop_widgets::DesktopWidget { kind: mandara_config::desktop_widgets::WidgetKind::Note(Default::default()), ..Default::default() });
+        private
+            .widgets
+            .items
+            .push(mandara_config::desktop_widgets::DesktopWidget {
+                kind: mandara_config::desktop_widgets::WidgetKind::Note(Default::default()),
+                ..Default::default()
+            });
         let parsed = GreeterConfig::parse(&private.to_toml()).unwrap();
         assert_eq!(parsed.widgets.items.len(), 1);
     }
@@ -1641,13 +2028,23 @@ mod tests {
         cfg.language = "ar".into();
         assert_eq!(cfg.current_look(), Some("mandara"));
         assert!(cfg.apply_look("midnight-card"));
-        assert!(cfg.card.enabled && cfg.password.submit == SubmitButton::Beside && cfg.theme.preset == "night-citrine");
+        assert!(
+            cfg.card.enabled
+                && cfg.password.submit == SubmitButton::Beside
+                && cfg.theme.preset == "night-citrine"
+        );
         assert_eq!(cfg.current_look(), Some("midnight-card"));
-        assert_eq!((cfg.user.hidden.clone(), cfg.language.clone()), (vec!["guest".to_string()], "ar".to_string()), "who and what language stay");
+        assert_eq!(
+            (cfg.user.hidden.clone(), cfg.language.clone()),
+            (vec!["guest".to_string()], "ar".to_string()),
+            "who and what language stay"
+        );
         assert!(mandara_theme::catalog::find(&cfg.theme.preset).is_some());
         cfg.clock.size = 120.0;
         assert_eq!(cfg.current_look(), None, "edited after applying");
-        assert!(cfg.apply_look("mandara") && cfg.current_look() == Some("mandara") && !cfg.card.enabled);
+        assert!(
+            cfg.apply_look("mandara") && cfg.current_look() == Some("mandara") && !cfg.card.enabled
+        );
         assert!(!cfg.apply_look("nope"));
     }
 
@@ -1665,15 +2062,37 @@ mod tests {
                 assert_eq!(back, cfg, "{id} through TOML");
                 assert_eq!(back.current_look(), Some(id));
                 let logo = back.placement(Element::Logo);
-                assert!(logo.visible && logo.scale > 0.0 && back.logo.size >= 16.0 && back.logo.opacity > 0.5, "{id}: the logo shows");
+                assert!(
+                    logo.visible
+                        && logo.scale > 0.0
+                        && back.logo.size >= 16.0
+                        && back.logo.opacity > 0.5,
+                    "{id}: the logo shows"
+                );
                 assert!(back.logo.path.is_empty(), "{id}: Mandara's emblem");
             }
         }
         let mut you = GreeterConfig::default();
         you.apply_look("material-you");
         assert!(you.theme.from_wallpaper && you.card.enabled && you.clock.stacked);
-        assert_eq!((you.user.avatar_shape, you.password.style, you.session.style, you.power.style), (AvatarShape::Cookie, FieldStyle::Filled, SessionStyle::Chip, PowerStyle::Tonal));
-        assert!(mandara_theme::catalog::find(&you.theme.preset).is_some(), "the fallback theme exists");
+        assert_eq!(
+            (
+                you.user.avatar_shape,
+                you.password.style,
+                you.session.style,
+                you.power.style
+            ),
+            (
+                AvatarShape::Cookie,
+                FieldStyle::Filled,
+                SessionStyle::Chip,
+                PowerStyle::Tonal
+            )
+        );
+        assert!(
+            mandara_theme::catalog::find(&you.theme.preset).is_some(),
+            "the fallback theme exists"
+        );
         // Back to Mandara: nothing of the Material look is left.
         you.apply_look("mandara");
         assert_eq!(you, GreeterConfig::default());
@@ -1692,15 +2111,31 @@ mod tests {
         // Two lines of digits (the view's line is 0.98 of the size).
         let clock_bottom = clock.y + 2.0 * cfg.clock.size * 0.98;
         // Avatar, name, field, status and session chip with the card's gaps.
-        let inner = cfg.user.avatar_size + 14.0 + cfg.user.name_size * 1.3 + cfg.password.height + 6.0 + 20.0 + 32.0;
+        let inner = cfg.user.avatar_size
+            + 14.0
+            + cfg.user.name_size * 1.3
+            + cfg.password.height
+            + 6.0
+            + 20.0
+            + 32.0;
         let card_h = inner + 2.0 * cfg.card.padding + 3.0 * 14.0;
         for height in [600.0, 768.0, 900.0, 1080.0, 1440.0, 2160.0] {
             let u = (height / 1080.0f32).clamp(0.6, 2.0);
             let top = height / 2.0 + (card.y - card_h / 2.0) * u;
             let bottom = height / 2.0 + (card.y + card_h / 2.0) * u;
-            assert!(top > clock_bottom * u, "{height}: the card ({top}) clears the clock ({})", clock_bottom * u);
-            assert!(height / 2.0 + users.y * u > bottom, "{height}: the user chips sit under the card");
-            assert!(height / 2.0 + users.y * u + 36.0 * u < height, "{height}: the chips stay on screen");
+            assert!(
+                top > clock_bottom * u,
+                "{height}: the card ({top}) clears the clock ({})",
+                clock_bottom * u
+            );
+            assert!(
+                height / 2.0 + users.y * u > bottom,
+                "{height}: the user chips sit under the card"
+            );
+            assert!(
+                height / 2.0 + users.y * u + 36.0 * u < height,
+                "{height}: the chips stay on screen"
+            );
         }
     }
 
@@ -1713,18 +2148,28 @@ mod tests {
         table.remove("layout_version");
         for p in table.get_mut("layout").unwrap().as_array_mut().unwrap() {
             if p.get("element").and_then(|e| e.as_str()) == Some("logo") {
-                p.as_table_mut().unwrap().insert("visible".into(), false.into());
+                p.as_table_mut()
+                    .unwrap()
+                    .insert("visible".into(), false.into());
             }
         }
         let text = toml::to_string(&old).unwrap();
         let cfg = GreeterConfig::parse(&text).unwrap();
-        assert!(cfg.placement(Element::Logo).visible, "the default layout shows the emblem now");
+        assert!(
+            cfg.placement(Element::Logo).visible,
+            "the default layout shows the emblem now"
+        );
         assert_eq!(cfg.layout_version, LAYOUT_VERSION);
         assert_eq!(cfg.current_look(), Some("mandara"));
         // Turned off on purpose since: it stays off.
         let mut off = cfg;
         off.placement_mut(Element::Logo).visible = false;
-        assert!(!GreeterConfig::parse(&off.to_toml()).unwrap().placement(Element::Logo).visible);
+        assert!(
+            !GreeterConfig::parse(&off.to_toml())
+                .unwrap()
+                .placement(Element::Logo)
+                .visible
+        );
         // A moved logo was a choice too.
         let moved = text.replacen("y = -96.0", "y = -140.0", 1);
         assert_ne!(moved, text);
@@ -1732,7 +2177,12 @@ mod tests {
         assert_eq!(cfg.placement(Element::Logo).y, -140.0);
         assert!(!cfg.placement(Element::Logo).visible);
         // A partial config gets the whole default layout, emblem included.
-        assert!(GreeterConfig::parse("language = \"ar\"\n").unwrap().placement(Element::Logo).visible);
+        assert!(
+            GreeterConfig::parse("language = \"ar\"\n")
+                .unwrap()
+                .placement(Element::Logo)
+                .visible
+        );
     }
 
     /// An installed config at the old card defaults moves to the shared
@@ -1746,12 +2196,36 @@ mod tests {
         (old.password.width, old.password.height) = OLD_FIELD;
         let mut cfg = old.clone();
         cfg.normalize();
-        assert_eq!(cfg.layout.iter().find(|p| p.element == Element::User).unwrap().y, L::CARD_CENTER);
-        assert_eq!((cfg.password.width, cfg.password.height), (L::FIELD_W, L::FIELD_H));
+        assert_eq!(
+            cfg.layout
+                .iter()
+                .find(|p| p.element == Element::User)
+                .unwrap()
+                .y,
+            L::CARD_CENTER
+        );
+        assert_eq!(
+            (cfg.password.width, cfg.password.height),
+            (L::FIELD_W, L::FIELD_H)
+        );
         let mut moved = old;
-        moved.layout.iter_mut().find(|p| p.element == Element::User).unwrap().y = 140.0;
+        moved
+            .layout
+            .iter_mut()
+            .find(|p| p.element == Element::User)
+            .unwrap()
+            .y = 140.0;
         moved.normalize();
-        assert_eq!(moved.layout.iter().find(|p| p.element == Element::Password).unwrap().y, 254.0, "a moved card keeps its layout");
+        assert_eq!(
+            moved
+                .layout
+                .iter()
+                .find(|p| p.element == Element::Password)
+                .unwrap()
+                .y,
+            254.0,
+            "a moved card keeps its layout"
+        );
     }
 
     #[test]
@@ -1801,7 +2275,11 @@ mod tests {
                     }
                 }
             }
-            (V::Array(x), V::Array(y)) if x.len() == y.len() => x.iter().zip(y).enumerate().for_each(|(i, (v, w))| differences(v, w, &format!("{path}[{i}]"), out)),
+            (V::Array(x), V::Array(y)) if x.len() == y.len() => x
+                .iter()
+                .zip(y)
+                .enumerate()
+                .for_each(|(i, (v, w))| differences(v, w, &format!("{path}[{i}]"), out)),
             (V::Float(x), V::Float(y)) if (x - y).abs() < 1e-4 => {}
             (x, y) if x == y => {}
             _ => out.push(format!("{path}: {a} → {b}")),
@@ -1817,14 +2295,27 @@ mod tests {
         let cfg: GreeterConfig = changed.clone().try_into().unwrap();
         assert_ne!(cfg, GreeterConfig::default());
         let dir = tempfile::tempdir().unwrap();
-        let path = cfg.save_draft_to(dir.path().join("mandara/greeter.toml")).unwrap();
+        let path = cfg
+            .save_draft_to(dir.path().join("mandara/greeter.toml"))
+            .unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.starts_with("# Mandara Login draft"), "{text}");
-        assert!(!dir.path().join("mandara/greeter.toml.tmp").exists(), "atomic write leaves no temp file");
+        assert!(
+            !dir.path().join("mandara/greeter.toml.tmp").exists(),
+            "atomic write leaves no temp file"
+        );
         let back = GreeterConfig::load_from(&path).expect("the draft parses");
         let mut diff = Vec::new();
-        differences(&changed, &toml::Value::try_from(&back).unwrap(), "", &mut diff);
-        assert!(diff.is_empty(), "options lost or clamped on the way through the draft: {diff:#?}");
+        differences(
+            &changed,
+            &toml::Value::try_from(&back).unwrap(),
+            "",
+            &mut diff,
+        );
+        assert!(
+            diff.is_empty(),
+            "options lost or clamped on the way through the draft: {diff:#?}"
+        );
         // apply-config validates the same text before it needs root.
         assert!(GreeterConfig::parse(&text).is_ok());
     }
@@ -1852,7 +2343,13 @@ mod tests {
         let c = GreeterConfig::parse(text).unwrap();
         assert_eq!(c.background.dim, 1.0);
         assert_eq!(c.background.playback_rate, 0.1);
-        assert_eq!(c.layout.iter().filter(|p| p.element == Element::Clock).count(), 1);
+        assert_eq!(
+            c.layout
+                .iter()
+                .filter(|p| p.element == Element::Clock)
+                .count(),
+            1
+        );
         assert_eq!(c.placement(Element::Clock).scale, 4.0);
         assert_eq!(c.layout.len(), Element::ALL.len());
     }
@@ -1874,14 +2371,29 @@ mod tests {
         let c = GreeterConfig::default();
         assert_eq!(c.video_dirs(false).len(), 1);
         assert!(c.video_dirs(true).len() >= c.video_dirs(false).len());
-        assert!(!c.image_dirs(false).iter().any(|d| d.ends_with("Wallpapers")));
+        assert!(
+            !c.image_dirs(false)
+                .iter()
+                .any(|d| d.ends_with("Wallpapers"))
+        );
     }
 
     #[test]
     fn playlist_order() {
-        let mut v = vec![PathBuf::from("/a/x.webm"), PathBuf::from("/a/y.webm"), PathBuf::from("/a/z.webm")];
+        let mut v = vec![
+            PathBuf::from("/a/x.webm"),
+            PathBuf::from("/a/y.webm"),
+            PathBuf::from("/a/z.webm"),
+        ];
         apply_playlist(&mut v, &["z.webm".into(), "x.webm".into()]);
-        assert_eq!(v, vec![PathBuf::from("/a/z.webm"), PathBuf::from("/a/x.webm"), PathBuf::from("/a/y.webm")]);
+        assert_eq!(
+            v,
+            vec![
+                PathBuf::from("/a/z.webm"),
+                PathBuf::from("/a/x.webm"),
+                PathBuf::from("/a/y.webm")
+            ]
+        );
     }
 
     #[test]
@@ -1890,7 +2402,10 @@ mod tests {
         for f in ["b.jpg", "a.PNG", "c.txt", "d.webp"] {
             std::fs::write(dir.path().join(f), b"x").unwrap();
         }
-        let found: Vec<String> = list_images(&[dir.path().to_path_buf()]).iter().map(|p| p.file_name().unwrap().to_string_lossy().to_string()).collect();
+        let found: Vec<String> = list_images(&[dir.path().to_path_buf()])
+            .iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
+            .collect();
         assert_eq!(found, vec!["a.PNG", "b.jpg", "d.webp"]);
     }
 
@@ -1904,8 +2419,16 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let bad = dir.path().join("bad.toml");
         std::fs::write(&bad, "[background]\nmode = 3\n").unwrap();
-        assert!(apply_config(&bad).unwrap_err().contains("not running as root"));
-        assert!(apply_config(&dir.path().join("missing.toml")).unwrap_err().contains("not running as root"));
+        assert!(
+            apply_config(&bad)
+                .unwrap_err()
+                .contains("not running as root")
+        );
+        assert!(
+            apply_config(&dir.path().join("missing.toml"))
+                .unwrap_err()
+                .contains("not running as root")
+        );
     }
 
     #[test]
@@ -1915,8 +2438,14 @@ mod tests {
         let draft = dir.path().join("greeter.toml");
         std::fs::write(&draft, GreeterConfig::default().to_toml()).unwrap();
         let me = std::fs::metadata(&draft).unwrap().uid();
-        assert!(read_draft(&draft, Some(me)).is_ok(), "the requester's own file");
-        assert!(read_draft(&draft, None).is_ok(), "no requester: root named it");
+        assert!(
+            read_draft(&draft, Some(me)).is_ok(),
+            "the requester's own file"
+        );
+        assert!(
+            read_draft(&draft, None).is_ok(),
+            "no requester: root named it"
+        );
         let other = read_draft(&draft, Some(me.wrapping_add(1))).unwrap_err();
         assert!(other.contains("not owned by you"), "{other}");
         // A link to a file they own (a dotfile manager's) is followed.
@@ -1928,10 +2457,16 @@ mod tests {
         // only root can read is not.
         let someone_else = me.wrapping_add(1);
         if std::fs::metadata("/etc/os-release").is_ok_and(|m| m.uid() == ROOT_UID) {
-            assert!(read_draft(Path::new("/etc/os-release"), Some(someone_else)).is_ok(), "public root file");
+            assert!(
+                read_draft(Path::new("/etc/os-release"), Some(someone_else)).is_ok(),
+                "public root file"
+            );
         }
         if std::fs::metadata("/etc/shadow").is_ok_and(|m| m.uid() == ROOT_UID) {
-            assert!(read_draft(Path::new("/etc/shadow"), Some(someone_else)).is_err(), "root-only file");
+            assert!(
+                read_draft(Path::new("/etc/shadow"), Some(someone_else)).is_err(),
+                "root-only file"
+            );
         }
         // A link to a file someone else owns is refused, and nothing of it is quoted.
         let secret = dir.path().join("secret");
@@ -1939,17 +2474,31 @@ mod tests {
         let steal = dir.path().join("steal.toml");
         std::os::unix::fs::symlink(&secret, &steal).unwrap();
         let err = read_draft(&steal, Some(me.wrapping_add(1))).unwrap_err();
-        assert!(err.contains("not owned by you") && !err.contains("topsecret"), "{err}");
+        assert!(
+            err.contains("not owned by you") && !err.contains("topsecret"),
+            "{err}"
+        );
         // Not a regular file: a device never read, a FIFO never waited on.
-        assert!(read_draft(Path::new("/dev/zero"), None).unwrap_err().contains("not a regular file"));
+        assert!(
+            read_draft(Path::new("/dev/zero"), None)
+                .unwrap_err()
+                .contains("not a regular file")
+        );
         let fifo = dir.path().join("fifo");
         let c = std::ffi::CString::new(fifo.to_str().unwrap()).unwrap();
         // SAFETY: `c` is a valid NUL-terminated path.
         assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
-        assert!(read_draft(&fifo, None).unwrap_err().contains("not a regular file"));
+        assert!(
+            read_draft(&fifo, None)
+                .unwrap_err()
+                .contains("not a regular file")
+        );
         // Oversized.
         let big = dir.path().join("big.toml");
-        std::fs::File::create(&big).unwrap().set_len(MAX_DRAFT_BYTES + 1).unwrap();
+        std::fs::File::create(&big)
+            .unwrap()
+            .set_len(MAX_DRAFT_BYTES + 1)
+            .unwrap();
         assert!(read_draft(&big, None).unwrap_err().contains("too large"));
     }
 
@@ -1963,27 +2512,48 @@ mod tests {
         cfg.save_draft_to(path.clone()).unwrap();
         let back = GreeterConfig::load_from(&path).unwrap();
         assert_eq!(back.banner.text, "hello");
-        assert!(std::fs::read_to_string(&path).unwrap().starts_with("# Mandara Login draft"));
-        let left: Vec<String> = std::fs::read_dir(path.parent().unwrap()).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-        assert!(left.iter().all(|n| !n.ends_with(".tmp")), "no temporary file is left: {left:?}");
+        assert!(
+            std::fs::read_to_string(&path)
+                .unwrap()
+                .starts_with("# Mandara Login draft")
+        );
+        let left: Vec<String> = std::fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            left.iter().all(|n| !n.ends_with(".tmp")),
+            "no temporary file is left: {left:?}"
+        );
     }
 
     #[test]
     fn password_mask_defaults_to_shapes_to_dots_and_clamps_hold_time() {
         let def = GreeterConfig::default();
         assert_eq!(def.password.mask, PasswordMask::ShapesToDots);
-        assert_eq!(def.password.shape_hold_ms, mandara_config::desktop::defaults::LOCK_SHAPE_HOLD_MS);
+        assert_eq!(
+            def.password.shape_hold_ms,
+            mandara_config::desktop::defaults::LOCK_SHAPE_HOLD_MS
+        );
 
-        let parsed = GreeterConfig::parse("[password]\nmask = \"shapes-to-dots\"\nshape_hold_ms = 2000\n").unwrap();
+        let parsed =
+            GreeterConfig::parse("[password]\nmask = \"shapes-to-dots\"\nshape_hold_ms = 2000\n")
+                .unwrap();
         assert_eq!(parsed.password.mask, PasswordMask::ShapesToDots);
         assert_eq!(
             parsed.password.shape_hold(),
-            std::time::Duration::from_millis(u64::from(mandara_config::desktop::defaults::LOCK_SHAPE_HOLD_RANGE.1))
+            std::time::Duration::from_millis(u64::from(
+                mandara_config::desktop::defaults::LOCK_SHAPE_HOLD_RANGE.1
+            ))
         );
 
         // Older configs without `mask` or `shape_hold_ms` inherit the new default.
         let legacy = GreeterConfig::parse("[password]\nheight = 52.0\n").unwrap();
         assert_eq!(legacy.password.mask, PasswordMask::ShapesToDots);
-        assert_eq!(legacy.password.shape_hold_ms, mandara_config::desktop::defaults::LOCK_SHAPE_HOLD_MS);
+        assert_eq!(
+            legacy.password.shape_hold_ms,
+            mandara_config::desktop::defaults::LOCK_SHAPE_HOLD_MS
+        );
     }
 }

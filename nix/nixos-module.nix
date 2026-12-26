@@ -115,6 +115,18 @@ in
         defaultText = literalExpression "config.services.gnome.gnome-keyring.enable";
         description = "Unlock GNOME Keyring with the password you type at Mandara Login.";
       };
+
+      displayMode = mkOption {
+        type = types.enum [ "all" "selected" ];
+        default = "all";
+        description = "Which outputs Mandara Login is shown on.";
+      };
+
+      displayOutputs = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = "Output identifiers used when displayMode is selected.";
+      };
     };
   };
 
@@ -195,7 +207,7 @@ in
             "${lib.getExe' pkgs.cage "cage"} -s -m last --"
             "${lib.getExe' pkgs.coreutils "env"}"
             "XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share:/run/current-system/sw/share"
-            "${lib.getExe cfg.package} greeter"
+            "${lib.getExe cfg.package} greeter --display-mode ${cfg.greeter.displayMode} --display-outputs ${lib.concatStringsSep "," cfg.greeter.displayOutputs}"
           ];
           user = mkDefault "greeter";
         };

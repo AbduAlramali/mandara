@@ -175,6 +175,63 @@ impl GreeterPage {
     /// The Login manager tab.
     pub(super) fn manager_group(&mut self, p: &MandaraPalette, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out = Vec::new();
+        self.load_display_outputs(cx);
+        // Display selection (greeter surfaces).
+        let mode_all = self.draft.display.mode == mandara_greeter::config::DisplayMode::All;
+        let mut disp_rows: Vec<AnyElement> = Vec::new();
+        let mode_row = {
+            let all = mode_all;
+            let mk = |id: &'static str, label: String, on: bool| {
+                div()
+                    .id(id)
+                    .px(px(SPACE_10_PX)).py(px(SPACE_6_PX)).rounded(px(RADIUS_10_PX)).cursor_pointer()
+                    .text_size(px(TEXT_12_PX))
+                    .when(on, |el: gpui::Stateful<gpui::Div>| el.bg(p.primary.with_alpha(ALPHA_16).hsla()).text_color(p.primary.hsla()))
+                    .when(!on, |el: gpui::Stateful<gpui::Div>| el.bg(p.surface_container_high.hsla()).text_color(p.on_surface_variant.hsla()).hover(|s| s.bg(p.surface_container.hsla())))
+                    .child(label)
+            };
+            div().row().items_center().gap(px(SPACE_8_PX))
+                .child(mk("greeter-display-all", t("All displays").to_string(), all).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.edit(cx, |c| { c.display.mode = mandara_greeter::config::DisplayMode::All; });
+                })))
+                .child(mk("greeter-display-selected", t("Selected displays").to_string(), !all).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.edit(cx, |c| { c.display.mode = mandara_greeter::config::DisplayMode::Selected; });
+                })))
+                .into_any_element()
+        };
+        disp_rows.push(Self::row(p, t("Show login screen on").to_string(), mode_row));
+        if !mode_all {
+            match &self.display_outputs {
+                None => {
+                    disp_rows.push(Self::row(p, t("Displays").to_string(), div().text_size(px(TEXT_12_PX)).text_color(p.on_surface_variant.hsla()).child(t("Detecting displays…")).into_any_element()));
+                }
+                Some(names) if names.is_empty() => {
+                    disp_rows.push(Self::row(p, t("Displays").to_string(), div().text_size(px(TEXT_12_PX)).text_color(p.on_surface_variant.hsla()).child(t("No displays detected")).into_any_element()));
+                }
+                Some(names) => {
+                    for name in names.clone() {
+                        let name2 = name.clone();
+                        let on = self.draft.display.outputs.iter().any(|o| o == &name);
+                        let row = div().id(SharedString::from(format!("greeter-out-{name}")))
+                            .min_h(px(DIM_44_PX)).px(px(SPACE_14_PX)).row().items_center().gap(px(SPACE_10_PX)).cursor_pointer()
+                            .hover(|s| s.bg(p.surface_container_high.hsla()))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.edit(cx, |c| {
+                                    if let Some(pos) = c.display.outputs.iter().position(|o| o == &name2) { c.display.outputs.remove(pos); }
+                                    else { c.display.outputs.push(name2.clone()); }
+                                });
+                            }))
+                            .child(div().size(px(DIM_18_PX)).rounded(px(4.0)).border_1().border_color(if on { p.primary.hsla() } else { p.outline.with_alpha(ALPHA_40).hsla() }).bg(if on { p.primary.with_alpha(ALPHA_16).hsla() } else { gpui::transparent_black() }).row().items_center().justify_center()
+                                .when(on, |el| el.child(icon("check", ICON_12_PX, p.primary))))
+                            .child(div().flex_1().text_size(px(TEXT_13_PX)).text_color(p.on_surface.hsla()).child(name.clone()))
+                            .into_any_element();
+                        disp_rows.push(row);
+                    }
+                }
+            }
+        }
+        out.push(Self::card(p, t("Displays").to_string(), disp_rows));
+
         let Some(d) = self.manager.detection.clone() else {
             out.push(Self::card(p, t("Active now").to_string(), vec![Self::row(p, t("Detecting login managers…").to_string(), div().into_any_element())]));
             return out;
