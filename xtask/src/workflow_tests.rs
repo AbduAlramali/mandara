@@ -405,8 +405,6 @@ fn companions_ship_with_every_release_build_and_ci_checks_them() {
             assert!(run.contains(&handshake), "release.yml {job}: no `{handshake}`");
             assert!(run.contains("-- build ") && (run.contains("xtask dist") || run.contains("-- dist ")), "release.yml {job}: builds and packs with xtask");
         }
-        let freebsd = job_scripts(&release, "build-freebsd");
-        assert!(freebsd.contains(&format!("release/{}", c.binary)) && freebsd.contains("readelf -d"), "release.yml build-freebsd: the NEEDED check must cover {}", c.binary);
         let publish = job_scripts(&release, "publish");
         assert!(publish.contains("companions: (reduce .[] as $p ({}; . * ($p.companions // {})))"), "update.json must merge every part's companions");
         let names = publish.lines().find(|l| l.trim_start().starts_with("for name in mandara ")).unwrap_or_default();

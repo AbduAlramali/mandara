@@ -4,7 +4,7 @@ set -eu
 installer_umask=$(umask)
 umask 077
 
-release_keys='2fde15bd0518f2352436174a3bcc1e41d62e3ac99647a9dfa773d6462970b43d'
+release_keys='2fde15bd0518f2352436174a3bcc1e41d62e3ac99647a9dfa773d6462970b43d c3ed784c57f818b4725035c53499a00de52f842eefd571d1dfe1e35956a6aa46'
 release_base=${MANDARA_BOOTSTRAP_BASE_URL:-https://github.com/theHamdiz/mandara/releases/latest/download}
 work=
 downloader=curl
