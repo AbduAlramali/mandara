@@ -184,211 +184,7 @@ pub fn select_outputs(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::config::{DisplayConfig, DisplayMode};
-    fn out(name: &str, w: i32, h: i32) -> mandara_core::OutputGeometry {
-        mandara_core::OutputGeometry {
-            name: name.to_string(),
-            x: 0,
-            y: 0,
-            width: w,
-            height: h,
-        }
-    }
 
-    #[test]
-    fn select_outputs_all_returns_all() {
-        let cfg = DisplayConfig {
-            mode: DisplayMode::All,
-            outputs: vec![],
-        };
-        let avail = vec![out("DP-1", 1920, 1080), out("HDMI-1", 2560, 1440)];
-        let got = select_outputs(&cfg, avail.clone());
-        assert_eq!(got.len(), 2);
-    }
-
-    #[test]
-    fn select_outputs_selected_filters() {
-        let cfg = DisplayConfig {
-            mode: DisplayMode::Selected,
-            outputs: vec!["HDMI-1".into()],
-        };
-        let avail = vec![out("DP-1", 1920, 1080), out("HDMI-1", 2560, 1440)];
-        let got = select_outputs(&cfg, avail);
-        assert_eq!(got.len(), 1);
-        assert_eq!(got[0].name, "HDMI-1");
-        assert_eq!(got[0].width, 2560);
-    }
-
-    #[test]
-    fn select_outputs_selected_falls_back_when_none_match() {
-        let cfg = DisplayConfig {
-            mode: DisplayMode::Selected,
-            outputs: vec!["MISSING".into()],
-        };
-        let avail = vec![out("DP-1", 1920, 1080)];
-        let got = select_outputs(&cfg, avail.clone());
-        assert_eq!(got.len(), 1);
-        assert_eq!(got[0].name, "DP-1");
-    }
-
-    #[test]
-    fn select_outputs_selected_empty_list_falls_back() {
-        let cfg = DisplayConfig {
-            mode: DisplayMode::Selected,
-            outputs: vec![],
-        };
-        let avail = vec![out("DP-1", 1920, 1080)];
-        let got = select_outputs(&cfg, avail.clone());
-        assert_eq!(got.len(), 1);
-    }
-
-    #[test]
-    fn output_uuid_matches_gpui_formula() {
-        // GPUI WaylandDisplay::uuid() uses Uuid::new_v5(&Uuid::NAMESPACE_DNS, name.as_bytes()).
-        let name = "DP-1";
-        let expected = uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_DNS, name.as_bytes());
-        assert_eq!(super::output_uuid(name), expected);
-    }
-
-    #[test]
-    fn output_uuid_differs_for_different_names() {
-        assert_ne!(super::output_uuid("DP-1"), super::output_uuid("HDMI-A-1"));
-    }
-
-    #[test]
-    fn output_uuid_is_stable() {
-        assert_eq!(super::output_uuid("eDP-1"), super::output_uuid("eDP-1"));
-    }
-
-    fn plan(existing: &[(&str, i32, i32)], desired: &[(&str, i32, i32)]) -> super::ReconcilePlan {
-        let existing = existing
-            .iter()
-            .map(|(n, w, h)| (n.to_string(), (*w, *h)))
-            .collect();
-        let desired: Vec<_> = desired.iter().map(|(n, w, h)| out(n, *w, *h)).collect();
-        super::reconcile_plan(&existing, &desired)
-    }
-
-    #[test]
-    fn reconcile_adds_new_output() {
-        let p = plan(&[], &[("DP-1", 1920, 1080)]);
-        assert!(p.remove.is_empty());
-        assert_eq!(
-            p.create,
-            vec![super::SurfacePlan {
-                name: "DP-1".into(),
-                width: 1920,
-                height: 1080
-            }]
-        );
-    }
-
-    #[test]
-    fn reconcile_removes_disconnected_output() {
-        let p = plan(&[("DP-1", 1920, 1080)], &[]);
-        assert_eq!(p.remove, vec!["DP-1".to_string()]);
-        assert!(p.create.is_empty());
-    }
-
-    #[test]
-    fn reconcile_unchanged_output_is_noop() {
-        let p = plan(&[("DP-1", 1920, 1080)], &[("DP-1", 1920, 1080)]);
-        assert!(p.remove.is_empty());
-        assert!(p.create.is_empty());
-    }
-
-    #[test]
-    fn reconcile_changed_dimensions_recreate_only_affected() {
-        let p = plan(
-            &[("DP-1", 1920, 1080), ("HDMI-1", 2560, 1440)],
-            &[("DP-1", 3840, 2160), ("HDMI-1", 2560, 1440)],
-        );
-        assert_eq!(p.remove, vec!["DP-1".to_string()]);
-        assert_eq!(
-            p.create,
-            vec![super::SurfacePlan {
-                name: "DP-1".into(),
-                width: 3840,
-                height: 2160
-            }]
-        );
-    }
-
-    #[test]
-    fn reconcile_duplicate_events_are_idempotent() {
-        let p1 = plan(&[], &[("DP-1", 1920, 1080)]);
-        // after creation, existing contains it
-        let p2 = plan(&[("DP-1", 1920, 1080)], &[("DP-1", 1920, 1080)]);
-        assert_eq!(p1.create.len(), 1);
-        assert!(p2.create.is_empty() && p2.remove.is_empty());
-    }
-
-    #[test]
-    fn reconcile_selected_policy_reapplied_after_topology_change() {
-        let cfg = DisplayConfig {
-            mode: DisplayMode::Selected,
-            outputs: vec!["HDMI-1".into()],
-        };
-        // initially only DP-1 available -> fallback to all (select_outputs behavior)
-        let desired1 = select_outputs(&cfg, vec![out("DP-1", 1920, 1080)]);
-        let p1 = plan(
-            &[],
-            &desired1
-                .iter()
-                .map(|o| (o.name.as_str(), o.width, o.height))
-                .collect::<Vec<_>>(),
-        );
-        assert_eq!(p1.create[0].name, "DP-1");
-        // HDMI-1 appears -> selection should pick HDMI-1 only
-        let desired2 = select_outputs(
-            &cfg,
-            vec![out("DP-1", 1920, 1080), out("HDMI-1", 2560, 1440)],
-        );
-        let existing = std::collections::HashMap::from([("DP-1".to_string(), (1920, 1080))]);
-        let desired2geom: Vec<_> = desired2;
-        let p2 = super::reconcile_plan(&existing, &desired2geom);
-        assert_eq!(p2.remove, vec!["DP-1".to_string()]);
-        assert_eq!(
-            p2.create,
-            vec![super::SurfacePlan {
-                name: "HDMI-1".into(),
-                width: 2560,
-                height: 1440
-            }]
-        );
-    }
-
-    #[test]
-    fn reconcile_missing_selected_output_falls_back() {
-        let cfg = DisplayConfig {
-            mode: DisplayMode::Selected,
-            outputs: vec!["HDMI-1".into()],
-        };
-        let desired = select_outputs(&cfg, vec![out("DP-1", 1920, 1080)]);
-        // fallback returned DP-1
-        let p = plan(
-            &[],
-            &desired
-                .iter()
-                .map(|o| (o.name.as_str(), o.width, o.height))
-                .collect::<Vec<_>>(),
-        );
-        assert_eq!(p.create.len(), 1);
-        assert_eq!(p.create[0].name, "DP-1");
-    }
-
-    #[test]
-    fn reconcile_failed_create_can_retry_when_not_inserted() {
-        // If open_surface failed, existing doesn't contain output; next plan will create again.
-        let p = plan(&[], &[("DP-1", 1920, 1080)]);
-        assert_eq!(p.create.len(), 1);
-        let p2 = plan(&[], &[("DP-1", 1920, 1080)]);
-        assert_eq!(p2.create.len(), 1);
-    }
-}
 
 #[derive(Clone, Debug, Default)]
 pub struct GreeterOptions {
@@ -630,4 +426,210 @@ pub fn run(opts: GreeterOptions) -> Result<()> {
         std::mem::forget(_sub);
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{DisplayConfig, DisplayMode};
+    fn out(name: &str, w: i32, h: i32) -> mandara_core::OutputGeometry {
+        mandara_core::OutputGeometry {
+            name: name.to_string(),
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        }
+    }
+
+    #[test]
+    fn select_outputs_all_returns_all() {
+        let cfg = DisplayConfig {
+            mode: DisplayMode::All,
+            outputs: vec![],
+        };
+        let avail = vec![out("DP-1", 1920, 1080), out("HDMI-1", 2560, 1440)];
+        let got = select_outputs(&cfg, avail.clone());
+        assert_eq!(got.len(), 2);
+    }
+
+    #[test]
+    fn select_outputs_selected_filters() {
+        let cfg = DisplayConfig {
+            mode: DisplayMode::Selected,
+            outputs: vec!["HDMI-1".into()],
+        };
+        let avail = vec![out("DP-1", 1920, 1080), out("HDMI-1", 2560, 1440)];
+        let got = select_outputs(&cfg, avail);
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].name, "HDMI-1");
+        assert_eq!(got[0].width, 2560);
+    }
+
+    #[test]
+    fn select_outputs_selected_falls_back_when_none_match() {
+        let cfg = DisplayConfig {
+            mode: DisplayMode::Selected,
+            outputs: vec!["MISSING".into()],
+        };
+        let avail = vec![out("DP-1", 1920, 1080)];
+        let got = select_outputs(&cfg, avail.clone());
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].name, "DP-1");
+    }
+
+    #[test]
+    fn select_outputs_selected_empty_list_falls_back() {
+        let cfg = DisplayConfig {
+            mode: DisplayMode::Selected,
+            outputs: vec![],
+        };
+        let avail = vec![out("DP-1", 1920, 1080)];
+        let got = select_outputs(&cfg, avail.clone());
+        assert_eq!(got.len(), 1);
+    }
+
+    #[test]
+    fn output_uuid_matches_gpui_formula() {
+        // GPUI WaylandDisplay::uuid() uses Uuid::new_v5(&Uuid::NAMESPACE_DNS, name.as_bytes()).
+        let name = "DP-1";
+        let expected = uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_DNS, name.as_bytes());
+        assert_eq!(super::output_uuid(name), expected);
+    }
+
+    #[test]
+    fn output_uuid_differs_for_different_names() {
+        assert_ne!(super::output_uuid("DP-1"), super::output_uuid("HDMI-A-1"));
+    }
+
+    #[test]
+    fn output_uuid_is_stable() {
+        assert_eq!(super::output_uuid("eDP-1"), super::output_uuid("eDP-1"));
+    }
+
+    fn plan(existing: &[(&str, i32, i32)], desired: &[(&str, i32, i32)]) -> super::ReconcilePlan {
+        let existing = existing
+            .iter()
+            .map(|(n, w, h)| (n.to_string(), (*w, *h)))
+            .collect();
+        let desired: Vec<_> = desired.iter().map(|(n, w, h)| out(n, *w, *h)).collect();
+        super::reconcile_plan(&existing, &desired)
+    }
+
+    #[test]
+    fn reconcile_adds_new_output() {
+        let p = plan(&[], &[("DP-1", 1920, 1080)]);
+        assert!(p.remove.is_empty());
+        assert_eq!(
+            p.create,
+            vec![super::SurfacePlan {
+                name: "DP-1".into(),
+                width: 1920,
+                height: 1080
+            }]
+        );
+    }
+
+    #[test]
+    fn reconcile_removes_disconnected_output() {
+        let p = plan(&[("DP-1", 1920, 1080)], &[]);
+        assert_eq!(p.remove, vec!["DP-1".to_string()]);
+        assert!(p.create.is_empty());
+    }
+
+    #[test]
+    fn reconcile_unchanged_output_is_noop() {
+        let p = plan(&[("DP-1", 1920, 1080)], &[("DP-1", 1920, 1080)]);
+        assert!(p.remove.is_empty());
+        assert!(p.create.is_empty());
+    }
+
+    #[test]
+    fn reconcile_changed_dimensions_recreate_only_affected() {
+        let p = plan(
+            &[("DP-1", 1920, 1080), ("HDMI-1", 2560, 1440)],
+            &[("DP-1", 3840, 2160), ("HDMI-1", 2560, 1440)],
+        );
+        assert_eq!(p.remove, vec!["DP-1".to_string()]);
+        assert_eq!(
+            p.create,
+            vec![super::SurfacePlan {
+                name: "DP-1".into(),
+                width: 3840,
+                height: 2160
+            }]
+        );
+    }
+
+    #[test]
+    fn reconcile_duplicate_events_are_idempotent() {
+        let p1 = plan(&[], &[("DP-1", 1920, 1080)]);
+        // after creation, existing contains it
+        let p2 = plan(&[("DP-1", 1920, 1080)], &[("DP-1", 1920, 1080)]);
+        assert_eq!(p1.create.len(), 1);
+        assert!(p2.create.is_empty() && p2.remove.is_empty());
+    }
+
+    #[test]
+    fn reconcile_selected_policy_reapplied_after_topology_change() {
+        let cfg = DisplayConfig {
+            mode: DisplayMode::Selected,
+            outputs: vec!["HDMI-1".into()],
+        };
+        // initially only DP-1 available -> fallback to all (select_outputs behavior)
+        let desired1 = select_outputs(&cfg, vec![out("DP-1", 1920, 1080)]);
+        let p1 = plan(
+            &[],
+            &desired1
+                .iter()
+                .map(|o| (o.name.as_str(), o.width, o.height))
+                .collect::<Vec<_>>(),
+        );
+        assert_eq!(p1.create[0].name, "DP-1");
+        // HDMI-1 appears -> selection should pick HDMI-1 only
+        let desired2 = select_outputs(
+            &cfg,
+            vec![out("DP-1", 1920, 1080), out("HDMI-1", 2560, 1440)],
+        );
+        let existing = std::collections::HashMap::from([("DP-1".to_string(), (1920, 1080))]);
+        let desired2geom: Vec<_> = desired2;
+        let p2 = super::reconcile_plan(&existing, &desired2geom);
+        assert_eq!(p2.remove, vec!["DP-1".to_string()]);
+        assert_eq!(
+            p2.create,
+            vec![super::SurfacePlan {
+                name: "HDMI-1".into(),
+                width: 2560,
+                height: 1440
+            }]
+        );
+    }
+
+    #[test]
+    fn reconcile_missing_selected_output_falls_back() {
+        let cfg = DisplayConfig {
+            mode: DisplayMode::Selected,
+            outputs: vec!["HDMI-1".into()],
+        };
+        let desired = select_outputs(&cfg, vec![out("DP-1", 1920, 1080)]);
+        // fallback returned DP-1
+        let p = plan(
+            &[],
+            &desired
+                .iter()
+                .map(|o| (o.name.as_str(), o.width, o.height))
+                .collect::<Vec<_>>(),
+        );
+        assert_eq!(p.create.len(), 1);
+        assert_eq!(p.create[0].name, "DP-1");
+    }
+
+    #[test]
+    fn reconcile_failed_create_can_retry_when_not_inserted() {
+        // If open_surface failed, existing doesn't contain output; next plan will create again.
+        let p = plan(&[], &[("DP-1", 1920, 1080)]);
+        assert_eq!(p.create.len(), 1);
+        let p2 = plan(&[], &[("DP-1", 1920, 1080)]);
+        assert_eq!(p2.create.len(), 1);
+    }
 }

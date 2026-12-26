@@ -1416,7 +1416,7 @@ fn is_nixos() -> bool {
     if std::path::Path::new("/etc/NIXOS").exists() {
         return true;
     }
-    std::fs::read_to_string("/etc/os-release").map_or(false, |s| {
+    std::fs::read_to_string("/etc/os-release").is_ok_and(|s| {
         s.lines().any(|l| {
             let l = l.trim();
             l == "ID=nixos" || l == "ID=\"nixos\""
