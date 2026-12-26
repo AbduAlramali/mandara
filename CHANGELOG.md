@@ -6,6 +6,1468 @@ About → What's new shows it too.
 
 ## Unreleased
 
+## 0.66.0 — 2026-12-26
+
+The changes in this release, taken from its commit history.
+
+### Changes
+
+- Keep real outputs whatever a window's title says on dwl.
+- Keep dwl's tags through a restart that fails or takes long.
+- Keep dwl's real outputs and tags, and tell scroll apart everywhere.
+- Build dwl's relay on FreeBSD.
+- Scroll and dwl drivers in the shell, Studio, setup and the installer.
+- Keep levels steady after a burst and preview the settings on the page.
+- Keep moving sliders even on fast screens and beside other motion.
+- Preview clocks take the desktop's ink and one chip keeps its size.
+- Draw moving sliders smoothly and let you tune them.
+- Keep dwl's connection, tags and status through everyday changes.
+- Gaps on scroll match what Studio shows.
+- The blur setting names scroll.
+- The wallpaper generator says it has thirteen styles.
+- Tags with windows stand out without window icons, and the dwl note needs no dwl on PATH.
+- Scroll and dwl in the shell, Studio, setup and the installer.
+- Keep dwl's status flowing without signals and learn scroll's blur in the background.
+- Drivers and config for scroll and dwl.
+- Keep code comments, hand-written pages and older reruns out of the wiki's way.
+- Gather events from the first day a Hijri calendar shows.
+- Count Hijri days on Hijri calendars and give search boxes room.
+- Create CNAME.
+- Build the GitHub wiki from the guides.
+- Let the website fill the screen.
+- Link Patreon beside Ko-fi.
+- Lock the screen whatever a player calls its track.
+- Look at each run of digits in a long title once.
+- Keep visualizer sliders through every look, and tidy what the review found.
+- Correct only the video memory that is counted twice.
+- Show the video memory Mandara really uses.
+- Choose with the keyboard, and keep what a save still holds.
+- Give up only game commands with their caller.
+- Small faults of the sliders that move with the music.
+- Write both dates of a line in the same digits.
+- Leave the date line out of the desktop clock's ring.
+- Keep what is picked in a game, and play only on a board that is there.
+- Don't run a game command its caller has given up on.
+- Check offline mode before every photo request.
+- Draw text in the right face on systems with few fonts.
+- Check offline mode before every request of the font library.
+- Keep bar chips left to right and rows in reading order.
+- Never write over a save that can't be read.
+- Stop a play clock where play ended, seen or not, and while the screen is locked.
+- Refuse a picture that is too thin once it is shrunk.
+- Keep the last bar chips left to right.
+- Give the loupe's swatch its full size.
+- Show resumed fonts at work and leave a source added again alone.
+- Keep added sources' connections and tell oblique fonts from italic ones.
+- Take a place before removing a font source.
+- Keep the font library working behind proxies that answer for every name.
+- Turn the remaining left-to-right rows round in Arabic.
+- Finish the reading order of prompts, drives and the app grid.
+- Keep large hadith, Qur'an and Jannah widgets on the screen.
+- Draw joined Arabic letters as one even stroke.
+- Keep what a settings search found.
+- Draw only what changed in the font library.
+- Take font files from the folder you are in, and stop font commands with the plugin.
+- Keep imports and profiles from opening the font library to the internet.
+- Harden the font library's downloads, imports and folder.
+- Let the wheel move a right-to-left chip strip.
+- Never put a line wrapper back that was made with other fonts.
+- Read the reminder mode one way and ask for meanings once per reminder.
+- Keep a scrolled desktop text in place while the wallpaper changes.
+- Pass over taken hours when an hour arrow steps a reminder.
+- Turn quick settings, weather and sound to the reading direction.
+- Wait for another process' test and for a frozen compositor.
+- Keep a plugin card's options readable for older versions.
+- Run every chip strip in reading order.
+- Build World clock's and Network speed's fixed labels once a language.
+- Name no program in the config a hidden Jay checks.
+- Reconnect to Pinnacle at once after each quick config reload.
+- Keep unreadable times whatever mode is on.
+- Say that a count doesn't fit only while it is used.
+- Read Studio's home line from the theme in Arabic, Persian and Urdu.
+- Reminders to the minute that say what really comes.
+- Name the verse at the top of the page inside a paragraph.
+- Give the room of a long text to the next pop-up and keep counting.
+- Keep the place in a long text and follow a turned widget's own way.
+- Shape kept paragraphs again when the fonts change.
+- Look through an Arabic word once, however many spans it has.
+- Keep every button in Backups and App permissions to its words, and mirror their arrows.
+- Read back every citation as it is written.
+- Let go of the finger on a touchscreen that goes away.
+- Try a translation again with the next reminder.
+- Tidy the reading progress widgets.
+- Mirror the last panel rows in right-to-left languages.
+- Size the Refresh button of Home Assistant and Backups to its words.
+- Keep a disk's figures whole beside a long name.
+- Keep signs beside their numbers in Arabic and name apps on the desktop.
+- Keep the digits of verse and hadith widgets.
+- Look the condition up by its English name.
+- Keep a slash in its place whatever Arabic font is installed.
+- Show long Arabic names whole under their icons.
+- Show changed digits and dates under the clock at once.
+- Give a clear sky its own word.
+- Leave the monitors alone while another process tests.
+- Bring Arabic setups forward without a visible change.
+- Fit long track titles on the lock screen and keep Arabic weather in order.
+- Smooth the outline of a slider that shows the sound as a wave.
+- Keep Arabic hints and the menu's date whole when they wrap.
+- Fit the captions and labels that were cut or covered in the panels.
+- Run labelled time axes from the right in Arabic.
+- Line up 2048's name in Arabic and wrap a plugin's facts.
+- Run the dock's menus and app grid from right to left.
+- Run the other panels from right to left in Arabic.
+- Keep a value with its unit, sign and month in Arabic.
+- Lay widget rows out in reading order.
+- Speak the interface language and read from the right.
+- Let clocks follow the interface language.
+- Show Arabic emoji words in Arabic only.
+- Keep the grace and the way back of a tested change.
+- Keep Arabic words with a direction mark in Alexandria.
+- Write notification numbers like the rest of the shell.
+- Keep the parts of an Arabic line in order, and tile captions whole.
+- Give the notification panel room for its last card.
+- Run four system panels from right to left in Arabic.
+- Put a number after a Latin name on its left in right-to-left texts.
+- Undo a tested change on a double stop, and save only what is kept.
+- Shape clamped text only when it may be cut.
+- Say Number slide's moves in words that agree with their number.
+- End every row at its last word, and mirror four search boxes.
+- Count shortcuts, windows, problems and lines in words that agree.
+- Make the repeat count readable in dark mode.
+- Wrap long Arabic sentences between words.
+- Keep paths and sizes in order inside right-to-left texts.
+- Keep a right-to-left strip at its first chip when it gets wider.
+- Keep the lowest dots of shortened text.
+- Set Arabic in Alexandria alone.
+- Say why a font was left out in the language shown now.
+- Clamp text through one helper.
+- Keep clamped text whole when it fits.
+- Follow the wind unit on the desktop widget.
+- Undo an unkept change however Mandara ends.
+- Say where App themes can change DriftWM's and labwc's colours.
+- Leave no gap beside a number kept in one piece.
+- Call off a picture that doesn't get anywhere.
+- A request called off early takes nobody's place.
+- Keep a command inside a sentence on one row.
+- Keep brackets and quotes on their own side of a right-to-left word.
+- Point back from a plugin's settings to its page.
+- Count one, two, few and many in words that agree.
+- Keep degree and percent signs at their number in right-to-left text.
+- Show grid names down to their lowest letters.
+- Decode large pictures in a process of their own.
+- Keep a right-to-left chip strip at its first chip when it gets shorter.
+- No clicks on tabs that faded out.
+- Read the newest save and wait for the first Sudoku.
+- Keep a size picked in the game.
+- Read a late answer like any other.
+- Ask for one photo at a time.
+- Listen to a player only while it may sound here, and wake a live stream's card.
+- Line up the rows of an English message in Arabic.
+- Keep an English message beside its icon in Arabic, sign or not.
+- Give the doctor's note about access its own icon.
+- Say where shortcuts are when the sheet is empty and refuse panels that don't exist.
+- Fit Jay's setup lines to the config and keep each shortcut's meaning.
+- End every config checker with Mandara and always show Jay's access note.
+- Never wait for a Pinnacle that hangs while connecting again.
+- Let go of the way back even while a child starts.
+- Keep the last row of a scrolled text under its fade.
+- Keep the live badge clear of the play button under a marked slider.
+- Whole names on narrow cards, and a ring for the keyboard.
+- Keep paths and options whole in right-to-left texts.
+- Never lose the way back from a display test.
+- Write wind speeds in each language's own units.
+- End every text cut to its lines with an ellipsis.
+- A clear sky and a Clear button are two words.
+- A narrow sidebar keeps its heading.
+- The line above a tab's widgets wraps in long languages.
+- Every tab shows at once when another one is opened.
+- Show a hadith whole when a later "I" may be another narrator.
+- Keep names, sizes and folders readable in Arabic.
+- Font rows follow a change of the language.
+- A marked slider moves as soon as the player plays.
+- Capture the sound for a panel that opens as another closes.
+- Start mixed lines at the icon and keep sums readable in Arabic.
+- Count one shortcut as one and hide an empty resolution row.
+- Say in Studio when Jay keeps Mandara out.
+- Cards name their game, and small words can be read.
+- Choose what a new puzzle shows, and hide the row under a card.
+- Every line of the board shows at any width.
+- A finished puzzle shows its picture whole.
+- Font installs outlive the library's page and Studio's window.
+- Touch only what the library made, and leave nothing behind.
+- Don't call the display typeface a screen.
+- Mirror the classic switch in right-to-left languages.
+- Read from the right in right-to-left languages.
+- Translate the launcher's built-in commands and routines.
+- Clear shapes on the covers and icons of the puzzle games.
+- Only right-to-left captions of plugin covers are shortened.
+- A title and its text start on the same side.
+- Narrow sidebars keep every tab whole.
+- Seek only on a real release, and steadier sound panels.
+- Clearer words for sliders as visualizers, in every language.
+- Keep sliders as visualizers when a look is undone.
+- Show that a meaning follows when the Arabic ends at the card's edge.
+- Keep the one who tells a hadith in view.
+- Say Open on buttons in every language.
+- Keep a short group's heading with its shortcuts.
+- Always show the line that starts Mandara on Jay and Pinnacle.
+- Mirror the weather and the sidebar's header in right-to-left languages.
+- Keep the puzzle, and ask for photos only when wanted.
+- Clearer words in the puzzle games.
+- Run a command that comes while its game is loading.
+- Deal an untouched board anew after its setting changed.
+- Tell a game when its floating panel closes.
+- Let nobody wait for a photo that was called off.
+- Keep closing marks in order in an Arabic reminder.
+- Show a text whole when only its last line would be cut.
+- Keep samples on screen while the lists are read again.
+- Cut a new puzzle's pieces at its own size.
+- Never lose a puzzle whose pieces lie far out.
+- Don't count time away as playing time.
+- Name every compositor, and how to turn off Jay's own bar and notifications.
+- Say where locked settings live, once and readably, in every language.
+- Name an online photo by its title, not its file.
+- Measure disk usage in the prune test on any file system.
+- Say at once why Jay turns a config down, and end every checker cleanly.
+- Ring the whole search box and let the switcher's glow fade out.
+- List only the shortcuts that work, and ask the compositor off the UI thread.
+- Finish what plugin cards, units and commands say.
+- Scroll a long widget text with a finger and open it with a tap.
+- Show a reminder's whole text and say when it goes on.
+- Never bring the text already on screen in a small choice.
+- Always name who is speaking, and say in a copy what is left out.
+- Wait for the first state and follow moved tags.
+- Keep a plugin sheet's close button off what scrolls.
+- Keep degree signs on their unit in right-to-left languages.
+- Keep the library's search and picks, and ask before removing.
+- Counts, privacy and names in the font library.
+- Hand memory back after a command.
+- Find the font library by searching.
+- Say what the font library reaches.
+- Say in a reminder when the narrators are left out.
+- Give a grade on the desktop the contrast of the text around it.
+- Keep a closing dash with its phrase in every interface language.
+- Add up what every client rule grants Mandara.
+- Plainer wording for the locked slider style in Arabic, Persian and Urdu.
+- Never offer to change a compositor's own settings.
+- Choose sliders as visualizers in Themes, Components.
+- One frame for every sidebar card that moves.
+- Mirror the menu, media and sound panels in right-to-left languages.
+- Shorter New label on puzzle cards, no empty line after a win.
+- Read the keyboard's lights only while their pills are on.
+- Repack a right-to-left chip strip when its chips fit again.
+- Translate an empty field's hint once per draw.
+- Keep fonts put into the library folder by hand.
+- Draw every mine at one size.
+- A click on the choices gives the card the keyboard.
+- Start the message at the reading edge.
+- Compile a font list through the disk.
+- End a display test safely when its monitor goes away.
+- Choose where new puzzles get their picture and its subject.
+- Online photos for the picture puzzle.
+- Keep the name field off a sidebar tab's icon and count.
+- Never draw a stand-in with a removed font's glyphs.
+- Import two archives of the same name.
+- Use the families an import did install.
+- Let a running install list keep up.
+- Draw a preview again when its letters change.
+- Keep previews apart from the font lists.
+- Never give another font a path used before.
+- Remove every copy of a family.
+- Bound a file name's extension as well.
+- Sliders draw the live sound as their own visualizer.
+- Settings for sliders that are their own visualizer.
+- Fetch a photo of a subject from Wikimedia Commons.
+- Find the games by what they are under Add a widget.
+- Open a widget's settings from where it is placed.
+- Give sidebar cards a look and a way to more.
+- Finish the Arabic numbers, meters and settings rows of the faith plugins.
+- Keep quotation marks with the words they belong to.
+- Draw the light behind shared images as faintly as the panel.
+- Mirror notifications in Arabic.
+- Satisfy the lints of Rust 1.101.
+- Draw real shells and pebbles on the bundled picture's beach.
+- Redraw the minesweeper icon's mine and clear two cover titles.
+- Give each new card a free place.
+- Mirror the cards in right-to-left languages.
+- Keep minesweeper quick and its cards in bounds.
+- Keep the number slide's board and records straight.
+- Make the picture puzzle safe while pictures and pieces change.
+- Keep a game's model when its plugin restarts.
+- Notice a closed panel in Sudoku and 2048.
+- Keep the caption on a related cover clear of its icon.
+- Clear up the games' wording in every language.
+- Give Arabic scripture its room, names and references.
+- Start search boxes and chip strips at the right in Arabic.
+- Say where background plugins sit without cutting it off.
+- Follow the fonts folder while the library is shown.
+- Plugin cards, windows and chip rows read right in Arabic.
+- Mirror the window switcher and Studio's second column.
+- Repair the shapes of the bundled puzzle picture.
+- Draw nothing under the new-game and won screens.
+- Keep an Arabic word in two fonts in order.
+- Draw vowel marks where the font puts them.
+- Mirror the faith panels in Arabic and say when narrators are left out.
+- Pack a row at its reading end.
+- Correct the font library in Arabic.
+- Treat a family that is gone as removed.
+- Use the language's comma and side on the Typography page.
+- Align and wrap right-to-left text as it reads.
+- Let justify_start and justify_end follow a reversed row.
+- Keep punctuation with the Arabic word it touches.
+- Sort the shortcuts sheet by number and give names room.
+- Mirror switches, pills and dialog buttons in Arabic.
+- Lay out right-to-left text, marks and units correctly.
+- Describe Jay's shortcuts and empty display lists in words.
+- Say "1 area" for a plugin that reaches one.
+- Draw glyphs at the offsets their font gives.
+- Set Jannah's reminder times one row at a time.
+- Hide the board fully behind the new-game choices.
+- Keep Arabic labels with numbers in order and on one line.
+- Centre the numerals on the number slide icon.
+- Clearer icons for Displays, Input devices and Automations.
+- Draw Arabic marks, kerning and quotes where they belong.
+- Translate the font library.
+- Add the font library to the Typography page.
+- Add fonts search, list, install, remove and sources.
+- Preview Arabic families in Arabic and tidy the queue.
+- Add the font library settings.
+- Make the new plugins stop, resume and answer cleanly.
+- Mirror the shortcuts sheet and keep locked rows inside their card.
+- Add native drivers for Jay and Pinnacle.
+- Picture puzzle, number slide and minesweeper.
+- Keep an ellipsis at the end of right-to-left words.
+- Icons and covers for picture puzzle, number slide and minesweeper.
+- Show every letter on narrow desktop cards.
+- Keep Jannah reminders going after a clock correction.
+- Never set a part of a hadith aside with its narrators.
+- Desktop widgets for picture puzzle, number slide and minesweeper.
+- Free the install lock as soon as a run ends.
+- Show every hadith and verse whole, and send as many Jannah reminders as wanted.
+- Make six more parts of the shell built-in plugins.
+- Icons and covers for six new built-in plugins.
+- Add the font library engine.
+- Add and remove font files while running.
+- Recheck a wallpaper choice when its codec setting changes.
+- Recheck wallpaper conversions after the codec setting changes.
+- Recheck wallpaper conversions and keep the chosen clip in charge.
+- Keep a joining wallpaper conversion with the request that started it.
+- Deliver video decode errors and keep conversion ownership exact.
+- Let a stopped wallpaper probe return when ffmpeg is missing.
+- Stop wallpaper probes and keep the latest choice in charge.
+- Keep hardware decode, Cargo checks, and wallpaper choices honest.
+- Keep Update all and video conversion with the work they own.
+- Keep update follow-ups and video copies with the request that owns them.
+- Wake the bar visualizer with the bar it sits on.
+- Stop the bar visualizer while the bar is hidden.
+- Stand rotated video wallpapers upright.
+- List every contributor, update in the shell, and customize the bar.
+- Refresh the login screen from a root-owned binary without the admin helper.
+- Preserve button hover fill and design in plugin views.
+- Recognize a Niri login config after the handoff.
+- Require the login compositor itself to load the config.
+- Count a login config only on the compositor command.
+- Read Cage operands and compositor config arguments.
+- Parse greetd commands the way the shell does.
+- Put launched apps in their own cgroup before they run.
+- Race the skwird deadline while the catalogs load.
+- Keep quoted arguments together when detecting Mandara Login.
+- Move launched apps out of Mandara's service cgroup.
+- Retry the skwird search on reopen and after start is turned off.
+- Follow each login config's comment syntax and executable positions.
+- Keep launched apps alive and skip switched-off monitors in screenshots.
+- Ask skwird again once the engine it started is ready.
+- Skip block-commented start lines and finish read-only installs.
+- Keep skwird's search in step with the launcher.
+- Retarget only Mandara's exact start line, warn otherwise.
+- Need group execute too, and skip block comments when retargeting.
+- Retarget only the active start line, on whole tokens.
+- Keep the copy for unreachable or shell-significant paths.
+- Run a root-owned package binary as the login screen.
+- Find files in the whole home through skwird.
+- Forget… and Cancel no longer crash the shell.
+- Show a file in its folder with Ctrl+Enter.
+- Retry only missing examples, recheck installed binaries, refuse partial checks.
+- Address final cargo review findings.
+- Note cargo-install-update requirement for cargo terminal mode.
+- Verify installs and hold job slot during lookup.
+- Address follow-up review findings.
+- Address CodeRabbit findings on cargo source.
+- Check cargo-installed packages against crates.io.
+- Refresh special workspaces, keep DriftWM windows pickable.
+- Only offer visible windows in Window mode (#417).
+- Keep the literal demo password and add the release summary.
+- Refine Russian wording.
+- Polish Russian translations.
+- Audit every lockfile even when an earlier one fails.
+- Pick Niri windows and deliver their captures.
+- Update wasmtime, serde_json and url for security advisories.
+- Looks keep kinds they can't carry, save changes before a switch.
+- A Look clears the desktop first, and the shell keeps its connection at the file limit.
+- Click the film or press Space to play or pause it.
+- Wait for Niri's own path, need a known Niri version.
+- Keep edited files and your links, say unlistable folders.
+- Take the file chooser choice back fully, then its portal.
+- Mandara delivers Niri's window captures through its own pipeline.
+- Name the download apply takes, and withdraw an unregistered portal.
+- Harden the Niri window hand-off.
+- Refine every peak that could be the highest, not only the highest sample.
+- CodeRabbit's review of the 0.10 support.
+- Hand Niri window capture to Niri's own UI.
+- Old update checks, the dry-run's file, and our own PATH link.
+- Signed releases, patch sets, .tar.zst, portal, PATH links.
+- Share the selection colours with apps.
+- Cover 32 kHz graphs and forgive only float error.
+- Work out the automatic preamp once per curve.
+- Cover every common graph rate in the automatic preamp.
+- Keep a preset of yours named Rock, and catch peaks between samples.
+- Add a Rock preset.
+- Automatic preamp covers overlapping bands.
+- Open the ring's spectrum tap only for a shown clock.
+- Read the Hyprland root config once per walk.
+- Remember a player's refused introspection.
+- Paint live widgets on a desktop with no wallpaper.
+- Keep the depth clock's ring moving under windows on GPUI.
+- Copy the config for the plugin modal only to rotate a bar.
+- Return the modal's pictures to the system when it closes.
+- Skip only missing Hyprland includes in the checked scan.
+- Resolve requires from an extensionless Lua config's folder.
+- Pick Hyprland include fallbacks by how the file is loaded.
+- Ask a slow player for its volume control again.
+- Warm the font cache without holding up the start.
+- Keep Performance's cutoff from moving back.
+- Skip saved profiles this user can't read.
+- Never let a saved open profile downgrade a secured one.
+- Pick an access point the connection can use.
+- Join a new Wi-Fi network through its access point.
+- Drop the language observer with its launcher.
+- Re-key the app catalog when the language pack loads.
+- Keep the preset upgrade off file reloads.
+- Keep a hand-edited spring when the config is read again.
+- Move earlier preset values forward only once.
+- Release notes: companions were built in up to 0.55.
+- Companions came out of mandara after 0.55, not 0.53.
+- A new shell takes the desktop colors file over, and quit retries fit the budget.
+- Answer a minimize in 0.27 s.
+- Shorten the Swell, Drift, Liquid, Drop and Snap window animations.
+- Settle every motion preset within about 0.3 s.
+- Read an unconverted video's thumbnail framing at its drawn size.
+- A theme that fails to resolve leaves the wallpaper resolve in place.
+- Apply only the newest resolve and remove only the shell's own file.
+- Sharp video framing, one RGB copy, painted hand, exact frame buffer.
+- Make and lock a copies folder before any sweep can see it.
+- Steady the start-up sweep test under parallel tests.
+- Opaque repaired thumbnails, video first frames, painted hits.
+- Do not retry Mandara's own refusals to touch desktop colors.
+- Retry failed desktop colors writes and keep successors' files.
+- Quote the checkout in build hints, sweep stopped copies.
+- Placeholder Equalizer icon and cover (#376).
+- The equalizer's switches carry their names (#376).
+- The equalizer's Save keeps the curve you hear, and its checks stay off the UI thread.
+- Read the settings through the plugin settings cache.
+- One worker on the runtime files, and a sink that never shows is noticed.
+- Let apps' sound leave the equalizer before it stops (#376).
+- Translate the equalizer in every language (#376).
+- Equalizer section on Audio & Media (#376).
+- Equalizer plugin with a bar panel, commands and launcher entry (#376).
+- Match output names as the overlays do when grouping (#377).
+- Grow 24-bit frames into RGBA in place (#368).
+- One Fixed section under Unreleased (#360).
+- A closed window's plugin pictures are let go (#323).
+- One never-two guard for the equalizer process (#376).
+- Capture grouped previews most recent first (#377).
+- Read 24-bit Bgr888/Rgb888 capture buffers (#368).
+- Window mode starts with nothing picked (#360).
+- Keyboard labels for seen layouts, per-window plugin pictures, an art cache that holds the catalog (#323).
+- Run the equalizer in a supervised PipeWire filter chain (#376).
+- Name prev and demo --grouped binds in the cheatsheet (#377).
+- Run the periodic allocator trim check in Studio too (#323).
+- Equalizer settings, presets and preset files (#376).
+- Leave unplugged outputs out of the grouped view (#377).
+- Label each output's workspace with This workspace only (#377).
+- Look a layout's xkb name up once, not per config edit (#323).
+- Translate the grouped window switcher strings (#377).
+- Drop the avatar monogram's font list after drawing (#323).
+- Group windows by workspace (#377).
+- Forget idle surfaces' last frame start (#323).
+- Switcher.group_by_workspace, off by default (#377).
+- Each virtual template card's switch keeps its name (#341).
+- A built-in template source names one of the shipped catalogs (#337).
+- Decode stack previews a few at a time; no late refills (#323).
+- A click on a partly hidden card works the first time; leaving Universe lets go of its focus handles (#341).
+- Test templates on fixtures and bundle what the shell reads (#337).
+- Share app rows instead of copying them every frame (#323).
+- Tab from a card scrolled away moves on to its neighbour (#341).
+- Keep configs readable by older versions and check the snapshot as the shell reads it (#337).
+- Put back an interrupted change whatever a stopped Save says, stop one under an older shell, and never drop a late failure (#336).
+- Resolve the custom layout label once, off the UI thread (#323).
+- Keep keyboard focus in virtual card grids (#341).
+- Don't recover an interrupted shortcut batch for a stopped Save (#336).
+- Stop copying WASM manifests per render; follow configs weakly (#323).
+- Equal-height, virtual template cards that let go on leave (#341).
+- Refresh the snapshot only inside a shell release (#337).
+- Stop a waiting shortcut Save or Undo when Keyboard shortcuts goes off (#336).
+- Key the label cache on a weak config reference (#323).
+- Serve app templates from a snapshot built into Mandara (#337).
+- Keep Keyboard shortcuts out of the bar designer (#336).
+- Forget a plugin picture once nothing draws it (#323).
+- Drop an unsaved shortcut edit when Keyboard shortcuts goes off (#336).
+- Render scalable app icons at the size drawn (#323).
+- Let the Shortcuts page scroll while Keyboard shortcuts is off (#336).
+- Find CJK punctuation in the CJK face instead of scanning every font (#323).
+- Make Keyboard shortcuts a default-on plugin (#336).
+- Decode tray, player and top-app icons at the size drawn (#323).
+- Draw the wallpaper and cover at card size and free them on close (#323).
+- Build the cut-out without copying the decoded wallpaper (#323).
+- Load only the face a primary font matches, not its whole family (#323).
+- GPUI Universe lets go of its storage on leave; cap the picture cache on disk (#323).
+- Release the Compositor page's state on leave, hide and switch-off (#323).
+- Borrow each window preview instead of copying the map every frame (#323).
+- A clock card shown again waits for the time zone lookup on its way (#335).
+- The template cap counts each template once, and an off plugin starts no worker with nothing to undo (#334).
+- Keyboard shortcuts plugin icon and cover (#336).
+- An undo goes by the settings as it starts, owed undos are done, and a stop never splits an app (#334).
+- Date & time's details declare its system access, and its settings offer it while it is off (#335).
+- A switch-off's undo uses the settings at that moment, every undo says what stayed on, and the status is translated once (#334).
+- Only the newest clock read shows on the system clock card (#335).
+- A switch-off undoes by the newest settings, reports what it left, and nothing exports after it (#334).
+- Keep a pending system clock change across Date & time's switch-off (#335).
+- A plugin's permission switches carry their names (#334).
+- Keep the clock's date and format rows on its page with Date & time's gating (#335).
+- Keep Date, time & location out of the bar designer (#335).
+- Release the system clock card the moment Date & time goes off (#335).
+- Keep the bar clock's Show seconds on the Bar page with Date & time off (#335).
+- Make Date, time & location a default-on plugin (#335).
+- Date, time & location plugin icon and cover (#335).
+- A landed write survives a Flatpak journal replay, and an oversized drop-in is refused unread (#332).
+- Every switch on Templates, and the last unnamed ones, carries its name (#334).
+- Motion off promises nothing an older shell won't enforce (#333).
+- A cut-short write, a late switch-off and an oversized drop-in all still restore (#332).
+- The export a disable sets off joins the disable's own; a replacing export retires its templates (#334).
+- Restoring reads a Fontconfig drop-in as a plain, bounded file too (#332).
+- A disable's undo survives a switch-off; an undo never drops earlier templates (#334).
+- Pinning ownership reads a Flatpak drop-in as a plain, bounded file (#332).
+- Stop submitted exports on switch-off and undo only the named template (#334).
+- Keep Motion out of the bar designer (#333).
+- Keep App templates out of the bar designer (#334).
+- Make Motion a default-on plugin (#333).
+- Release the Templates page the moment App templates goes off (#334).
+- Let `theme apps disable` undo a template with the plugin off (#334).
+- Motion plugin icon and cover (#333).
+- Make App templates a default-on plugin (#334).
+- App templates plugin icon and cover (#334).
+- A removal calls off a saved-text load still on its way (#331).
+- A group a stopped sync never reached still restores (#332).
+- Keep the Fontconfig permission handoff while Typography is off (#332).
+- A config repair rebuilds the file it replaces (#331).
+- Stop queued and running automatic font sync on switch-off (#332).
+- Switch-offs made unseen by each other stay apart (#331).
+- Keep Typography out of the bar designer (#332).
+- A terminal off and on still calls off a pending import (#329).
+- The Qur'an row is read again on each visit and on Run checks (#331).
+- Make Typography a default-on plugin (#332).
+- The Qur'an row follows the plugin's own language, reads its files off the UI thread and shows one progress (#331).
+- Typography plugin icon and cover (#332).
+- A Qur'an download stopped after its text leaves it loadable and resumable (#331).
+- Reset and restore read the switch-off counts under the replacement lock (#331).
+- A stale local edit never lowers a newer switch-off count (#331).
+- Reset and restore keep this machine's switch-off counts (#331).
+- A Maintenance step that finished still syncs the shell; a lowered switch-off count is no switch-off (#331).
+- Stop Maintenance's jobs after their current step when it is switched off (#331).
+- A reading in flight at Performance's switch-off never shows in it (#330).
+- Let go of a plugin offer's cover when leaving its page (#329).
+- Notice every Maintenance and Performance switch-off, even off and on from the terminal (#331).
+- Performance back on graphs nothing from before its switch-off (#330).
+- A pending import is called off by any switch-off and lands plugin state once (#329).
+- Keep Maintenance out of the bar designer (#331).
+- Keep Home's newest reading when Performance is switched off (#330).
+- Config import saves pending edits before its backup (#329).
+- Release a plugin page's state the moment it is switched off (#331).
+- End Performance's polling session the moment it is switched off (#330).
+- An import landing after Profiles & backups is off is dropped (#329).
+- Make Maintenance a default-on plugin (#331).
+- Keep Performance out of the bar designer (#330).
+- A plugin restored during an import keeps its place (#329).
+- Stop Performance's diagnostics the moment the plugin is off (#330).
+- Maintenance plugin icon and cover (#331).
+- Make Performance a default-on plugin (#330).
+- Performance plugin icon and cover (#330).
+- Keep plugins without a bar view out of the bar designer (#329).
+- No Undo promise for a reset while Profiles is off (#329).
+- Profiles and imports keep removed plugins removed (#329).
+- Make Profiles & backups a default-on plugin (#329).
+- Profiles & backups plugin icon and cover (#329).
+- Run source-build copies beside the build, quote raw paths.
+- Read only font files ahead of the text system.
+- A restart keeps the models views hold, an opt-in plugin cycled while pending ends up on, and a shell updated in place is told apart (#328).
+- Name the right shell in repairs, lock before uninstall quits.
+- A refused `mandara run` still prints why on the console.
+- Tell the supervisor when a shell could not be the instance.
+- A second supervisor leaves the running shell's desktop colors.
+- Remove desktop colors after a stop and never write the stand-in.
+- Write desktop colors for apps that draw their own controls.
+- Clear a pending tick even when no player is followed.
+- Never drop the newest state when the queue is full.
+- Fail resource-check on missing readings and print idle wakeups.
+- Show the selected bar's values in the plugin window.
+- Explicit .lua requires never try other names.
+- Watch the keyboard lights from a plain thread.
+- Compute each result's rank once per search.
+- Read the installed fonts in parallel at startup.
+- Keep following media when a player freezes or floods signals.
+- Open a plugin's settings from its menu, in place.
+- Start nested requires from the main config's folder.
+- Resolve Hyprland requires the way Hyprland does.
+- Clean up interrupted runs, sync before the swap, honest installer line.
+- Studio row, update checks, CLI, msg command and installer step.
+- Install and update skwir from its verified releases.
+- An older-shell notice restarts only the shell it is about (#328).
+- Home and End take a slider right to its ends (#328).
+- Window Switcher says when the running shell predates it (#328).
+- Restart a plugin switched off and on instead of replaying both switches (#328).
+- An older shell gets the whole plugin lists while one is unsettled (#328).
+- Switch names borrow their translated labels (#328).
+- An older shell keeps getting Studio's edits; no config copy per delivery (#328).
+- Tab and Escape in the Stash question, Users dialogs only when drawn, focus rings (#328).
+- Every switch carries its name for screen readers (#328).
+- A switch-off-and-on replay moves only that plugin's own entries (#328).
+- Tab reaches a page dialog's buttons, and only those (#328).
+- Keep Tab out of the page under a page's dialog; snap sliders from their minimum (#328).
+- Keep Tab and clicks from moving focus where they shouldn't (#328).
+- Leave plugins that are off out of the sidebar's search counts (#328).
+- Stop the preview capture when switched off (#328).
+- Take no input once the switcher is closing (#328).
+- Deliver a plugin's off before its on when edits coalesce (#328).
+- Reach every settings control from the keyboard (#328).
+- Count only shown rows when searching settings (#328).
+- Drop previews that land after the plugin is switched off (#328).
+- Make Window switcher a default-on plugin (#328).
+- Window switcher plugin icon and cover (#328).
+- A plugin a built-in id displaces is named, not lost (#327).
+- Restores re-check under the lock, refreshes name their own undo.
+- Lock switches, tell Mandara Login by its program, report skipped refreshes.
+- Point manual refreshes at --refresh-only.
+- End the session only once the fade is on screen.
+- Own refresh claims and report them truthfully.
+- Never wait on a slow journal at sign-in.
+- Refresh without switching, reload systemd, keep others' files.
+- Honour NO_COLOR and make the memo test timing-proof.
+- Remember whether the login screen's copy is current.
+- Take a clip out of the waiting line once it converts.
+- Log session output at info and store each shell message once.
+- Count the slideshow's playlist only while it plays, and requeue a replaced clip still shown.
+- Keep the login screen current after every update.
+- Keep converting a clip you replaced while a display still shows it.
+- Fade to the login screen's colour before the session ends.
+- Say what to install when ffmpeg can't read a clip.
+- Keep the console blank and in the login screen's colour.
+- Grab a video thumbnail at the size the picker draws.
+- Remove partial conversions a crash left behind.
+- Stop only conversions no longer wanted, and say when a clip plays.
+- Keep chosen conversions, durable copies and fair pruning.
+- Convert non-AV1 video wallpapers and never fail silently.
+- Edit the saved file even when it holds a newer Mandara's value.
+- Answer whether a bar floats without building its look.
+- Join gap moves as applied in turn, and let a stale clear free the pier's gap.
+- Add Antoniadis Garden, a twentieth Look.
+- Carry the gap a replaced move worked out into the move after it.
+- A joined patch's pier finds the gap an earlier edit set.
+- Refuse a Look that sets the bar's middle click to a command.
+- Land the pier's gap without a gap edit, and load saved Looks that change the bar.
+- Work out the pier's side gap where a change lands.
+- Keep a side gap you set after Montaza Pier.
+- Give your own side gap back after Montaza Pier.
+- Add Montaza Pier, a twentieth bar preset.
+- Hiding a share or a device no longer says it stopped (#327).
+- A picker closed without an answer gives way to live ones (#327).
+- Run Studio's offline settings commits one at a time.
+- Keep the weather id a literal for Studio's settings audit.
+- Count sidebar rows as drawn in the rail and give plugin rows unambiguous ids.
+- Rebuild the index after a plugin reload that lands while it closes.
+- Count only real input as a plugin's user gesture.
+- Commit offline plugin settings to the saved file and report unknown outcomes.
+- Keep settings grants from moving compositor gaps or starting the weather.
+- A separate opt-in watches the screen for do not disturb (#327).
+- Only a chosen "While sharing the screen" watches the screen (#327).
+- An answered close frees its slot for the next one (#327).
+- Idle timers bound to their behaviour, honest restart notice.
+- Command policy units, a fail-closed hooks switch and checked copies.
+- Say when a closed picker frees its place, and that do not disturb can wait for a retry (#327).
+- Only a Close the portal confirms ends a screen-sharing request (#327).
+- Keep partly named lists whole, and never mix a command's entries.
+- Announce declines after any save, and restart without a gate.
+- Never widen a command, and keep copies whole.
+- Keep reply order for declined settings, and see restarts in place.
+- Say "saved" only once saved, and restart until a new shell answers.
+- Keep what a damaged file holds through live saves.
+- A Close with arguments neither ends a request nor a share (#327).
+- Size the read budget to the search's depth.
+- Cap the reads that find a patch's unreadable edits at n + 8.
+- Keep the shell's Install button past its popup, order offer writes, wait for the history.
+- Answer a kept Install offer only on the shell's own notification.
+- Never read the config much more than once per edit when containing.
+- Check a replacing settings change on one copy of the config.
+- Refresh a plugin's Studio page at most every 250 ms.
+- A close keeps its serial when the portal names the predicted path; changelog states the limits exactly (#327).
+- Keep the Install offer across restarts, want the generator only with its plugin.
+- Only the agent must match the shell's release.
+- Answer only the shell's own Install offers (#321).
+- Keep every feature you use when updating (#321).
+- Keep a restored theme folder listed as Mandara's.
+- Print each companion's help in your language.
+- Own every file announced, save recipes of any size.
+- List themes staged after coming back, hold Use for a new pick.
+- Answer with a running change's id in time, status without detection.
+- Read a companion's error output a bounded piece at a time.
+- Keep every path in detections, plans and records byte for byte.
+- Draw previews at every size the protocol accepts.
+- Replace theme folders whole or not at all.
+- Own request per apply, journals retired in one step.
+- Keep a running change's note and give each id to one change.
+- Answer the review of the boot look and wallgen companions.
+- Stop the whole group, sweep every unfinished run and bound Boot previews.
+- Move the wallpaper generator and Boot look into companions.
+- Keep a saved picture from its own cleanup, hit Carousel corners, reorder Slices on sight.
+- Draw every ring, chip and dot design as designed (#326).
+- Ten component presets with new designs (#326).
+- Rest covered widgets when the screens turn off.
+- Drop the older-shell notice once the shell applies the setting.
+- Find the edits an older shell can't read by halving the batch.
+- Carry a list over whole when its names don't tell entries apart.
+- Pace covered frames and feed covered GPUI visualizers.
+- An early Request.Close can't hide a grant; a no-reply close ends an answered request (#327).
+- Keep widgets animating while windows cover the desktop.
+- Let go of the pruned-file record when the picker closes.
+- Reload only pruned pictures, order Slices jumps, pick what is drawn.
+- Repair thumbnails in place, show them again, and press only painted Arc cards.
+- Clear a crashed encode's staging file a day on, whoever has its pid.
+- Keep owned staging files, remake damaged thumbnails, apply only the pressed wallpaper.
+- Cross-fade as one picture at the item's opacity; spare running encodes when pruning.
+- Wake idle retries, one-line names, opaque crossfades; order and cull turned glyphs by their paint origin.
+- Order and cull turned sprites by their footprint; retry passing thumbnail failures.
+- Pickers keep presses, show only loaded pictures, draw edge slots.
+- Pickers hit, load and frame what they draw.
+- Rays and Arc clicks, long jumps, small outputs and pruned images (#325).
+- Bound the pickers' images and jobs, smooth turned edges (#325).
+- Rays and Arc picker layouts (#325).
+- Quote the removal hint, sync repaired and matching agents.
+- Wait on no FIFO, report unsynced single switches and agents.
+- Follow with the companions when the new shell isn't surely on disk, and word a lost journal removal apart.
+- Keep what undoes a switch until it is on disk, and never wait on a pipe.
+- Keep a stopped first install's agent, and settle stopped updates in the updater.
+- Bound the shell's version check while the folder is locked.
+- Say when a stopped install can't be undone, and settle stopped updates first.
+- Recognise skwir as Mandara's Files app (#373).
+- Expire requests on a busy bus, follow Request.Close replies, apply the current do not disturb wish (#327).
+- No rollback copy of the installed binary itself after a stopped update.
+- Settle every interruption of an install, update or repair.
+- Make single settings changes transactional; share lookups per plugin.
+- Commit plugin settings in the shell and tighten review findings.
+- Refuse requests from a Mandara of another release.
+- Refuse stale offers, keep the rollback copy, repair a companion's mode.
+- Make the interrupted-switch recovery safe at every step.
+- Drop a companion's rollback copy before the companion.
+- Keep the switch journal when a failed switch can't be put back.
+- Keep the switch journal beside the first destination and to its own folder.
+- Undo an install stopped between switching Mandara and its companions.
+- Read only awaited portal replies; a confirmed wish resets the retry delay (#327).
+- Keep rollback copies of the shell's release only, remove for the asking shell only.
+- Do not disturb counts every share and keeps retrying until applied (#327).
+- Keep companions only beside the shell they belong to.
+- Follow the request the portal returns; bound pending requests per app (#327).
+- Name the portal checks for what they ask (#327).
+- Only a granted Start's answer shares the screen (#327).
+- Announce a share revealed mid-way; keep automatic do not disturb in step (#327).
+- Trust only the portal and a session's creator for screen sharing (#327).
+- Keep containment exact and cheap on files kept damaged.
+- Keep a screen watched only for do not disturb out of sight (#327).
+- Contain settings a newer Mandara wrote to their own setting.
+- Say what Privacy center really watches, and warn about an older shell (#327).
+- Drop a replaced monitor's states; keep sharing watched for do not disturb (#327).
+- A stopped watcher never writes over its replacement (#327).
+- Decide every shell and companion change under one lock.
+- Attribute plugin pages and keep them in the page walk.
+- One error for picture failures, answer dropped replies.
+- Keep settings writes to appearance and Studio's ranges.
+- Stable shell locks, all-or-none installs and translated diagnostics.
+- Scoped settings, Studio pages, public pictures and larger limits (#322).
+- Say what Presentation mode still watches with Privacy center off (#327).
+- Keep the Linux-only test helpers out of other targets' builds.
+- Show companions that didn't follow an update on the update card.
+- Bound and validate the companion handshake, honour the companion folder.
+- Pair rollback copies with the shell's and serialize writers.
+- Stop a stuck companion at the deadline and free the permit.
+- Bound the handshake probe and never look in the working folder.
+- Install, keep and remove companions.
+- AI agent companion card, launcher hint and status.
+- Run the on-device AI agent in the mandara-agent companion.
+- A registry for first-party companions.
+- Name MangoWM's overview gap range and defaults.
+- Privacy center plugin icon and cover (#327).
+- Make Privacy center a default-on plugin (#327).
+- Make MangoWM overview settings reach the classic overview (#324).
+- Ask for Wi-Fi, 802.1X, VPN and mobile passwords (#319).
+- Make Compositor a default-on plugin with a clearer, honest page (#317).
+- Show every GPUI Universe picture, scroll smoothly, make it a plugin (#315).
+- Keep light and dark in step with the desktop, both ways (#312).
+- Type in the overview, faster Alt+Tab, dock order, .desktop ids (#309).
+- Toggle individual windows in a single snip (#310).
+- GPUI Universe cards, search, and README banner (#305).
+- Resolve app icons shipped only at uncommon sizes.
+- Drop the unused wallpaper root copy and idle OCR reaper.
+- Show shared GPU memory (GTT) next to VRAM.
+- Keep hash characters in legacy MangoWM include paths.
+- Ignore commented paths when mirroring seed includes.
+- Name the MangoWM seed probe after the source file.
+- Honor regular workspace types and mirror only real includes.
+- Ignore quoted marks and comments when seeding multiline values.
+- Keep Hyprland addresses distinct and ignore comment quotes.
+- Mirror seed includes and keep escaped multiline values.
+- Keep renamed Hyprland targets and seed checks beside the source.
+- Address remaining review findings on focus, SVGZ, seeds, and pills.
+- Keep named Hyprland workspaces and fit long workspace labels.
+- Address the follow-up review on focus, seed checks, and workspace pills.
+- Refresh DriftWM focus when the canvas state stays the same.
+- Address Studio review findings and align About lists.
+- Add Studio contributors, GPUI Universe, and DriftWM.
+- Never bypass homed on a stale user listing.
+- Address homed password review.
+- Change systemd-homed users' passwords through homed.
+- Leave out ~/.face candidates by origin for inactive homed users.
+- Drop only ~/.face candidates for inactive homed users.
+- No home avatars for inactive homed users; changelog summary.
+- List systemd-homed users whose home is not active yet.
+- Look up the login shell through NSS when the user isn't listed.
+- Resolve the user through NSS, so systemd-homed users get their name and avatar.
+- Clear session_chosen when picking Other.
+- A late user list leaves input alone once touched; Meridian marks session picks.
+- Keep a hand-picked session; typed names get their remembered one.
+- Find login users off the UI thread.
+- A name's first NSS entry decides, eligible or not; O(1) dedup.
+- First NSS entry per name wins; skip enumeration in manual mode.
+- List systemd-homed users in the greeter; GTK 3-parsable translucent colors.
+- Cycle all app windows instead of bouncing between two MRU windows.
+- Clear Hang docks, Beacon width, Morph stack origin (#281).
+- Resolve remaining multi-bar CodeRabbit threads (#281).
+- Close remaining multi-bar review threads (#281).
+- Address multi-bar CodeRabbit review feedback (#281).
+- Per-bar auto-hide, layout and panel clearance.
+- Edit and reset the bar you selected.
+- Keep primary-bar data with the primary bar.
+- Multiple independently configurable bars.
+- VPN switch no longer panics in its click handler.
+- Preserve host errors on final checkpoint and normalize font families.
+- Address CodeRabbit follow-up review findings.
+- Address CodeRabbit review findings on output changes and font sync.
+- Reconcile dock, cards, floating panels, and stash on output changes.
+- Address all 21 CodeRabbit review threads on PR #276.
+- Handle root/non-root fontconfig and resolve PR #276 review issues.
+- Live game/app audio visualizers, morphing lock symbols, and review fixes.
+- Resolve round 2 clipboard, font sync, and stash review findings.
+- Resolve CodeRabbit review findings across font_sync, clipboard, stash, and docs.
+- Zero leave-delay freeze, Esc in snipping toolbar, font syncing, stash and clipboard memory.
+- Connect and disconnect VPNs from the Network panel.
+- Count mapped Widgets-tab planes from attached buffers.
+- Keep software Widgets-tab items painted without a wallpaper slot.
+- Report live wallpaper renderer in diagnostics frames.
+- Address CodeRabbit follow-ups on widgets and issue forms.
+- Finish CodeRabbit fixes for GPUI wallpaper widgets.
+- Harden GPUI wallpaper widgets for CI and CodeRabbit.
+- Paint desktop widgets on the GPUI wallpaper path.
+- Focus Templates fields on Activate after Navigate.
+- Collapse nested tab-focus ifs for clippy.
+- Keep page-tab focus on arrow navigation.
+- Use shared page tabs on Templates.
+- Invert external hardware reports to requests.
+- Clear place-within-backdrop on desktop surfaces.
+- Consume write expectation on any report.
+- Consume only recognised write read-backs.
+- Treat overlay-only machines as full-range.
+- Ramp hardware continuously and follow external changes.
+- Dim fullscreen and offer a bar chip.
+- Triple the software dimming range.
+- Keep software dimming across repeated backlight reports.
+- Refresh the login screen with the new shell (#264).
+- Align slider marker and drive chip from shown level.
+- Mark the software range on the brightness slider.
+- Keep dock settings-audit readers visible.
+- Create niri systemctl shim staging files exclusively.
+- Harden shim writes and catalog-backed dock names.
+- Keep catalog remaps out of dock quit detection.
+- Gate catalog scans and use private conduct reporting.
+- Stage shim write and resolve PATH candidates.
+- Keep desktop app discovery off the UI thread at startup.
+- Harden niri systemctl shim and add community policies.
+- Import niri login environment without the deprecated call.
+- Give app templates their own page (#261).
+- Niri context menu, TTY handoff, soft brightness and task progress (#259).
+- Evict waiting tasks before running ones when the board is full (#258).
+- Add a waiting state for tasks blocked on the user (#255).
+- Resident breathing task-progress light (#252).
+- MangoWM 0.19 workspace overview support (#253).
+- Plugin meter width, refresh floor, progress idle ring (#251).
+- Keep the overview wallpaper at full resolution (#247).
+- Desktop menu backdrop override and cursor flicker (#246).
+- Show wallpaper on Umbriel overview (#245).
+- Silence Hyprland start-hyprland watchdog warning (#242).
+- Read amdgpu brightness from brightness, not actual (#243).
+- Niri desktop menu, Hyprland wallpaper, TTY handoff, launcher focus (#239).
+- Isolate admin setup-and-run test from real install (#237).
+- Refresh plugin desktop widgets on settings; GPUI desktop menu (#235).
+- Apple-grade freestanding icons, snappy springs & atlas (#233).
+- Batch open fixes (#213–#226).
+- Add Italian (#212).
+- Random wallpaper transition each change (#211).
+- Readable Qt/KDE text and graceful niri logout (#210).
+- Tighten Community cards and cancelled marketplace cache writes.
+- Address CodeRabbit review on lock scale and Community.
+- Lock fractional scale, idle dim panic, and Studio Community/Develop.
+- Drop duplicate Discover Third-party chip.
+- Drop needless borrow on translated volume skip note.
+- Address CodeRabbit review on Discover, volume notes, KDE prefs, changelog.
+- Studio plugins shelf, looks bar height, volume caps, KDE text, and Bluetooth codec.
+- Preserve state and keep explicit refresh read-only.
+- Install Git in the compositor checker container.
+- Fetch pinned dependencies through the Git client.
+- Resync state after resume without blocking replies.
+- Preserve newer plugin update outcomes.
+- Clear stale plugin errors after retry.
+- Resolve permission and capability review gaps.
+- Validate plugin updates and compositor window actions.
+- Support scoped file and image workflows.
+- Handle exiting process probes and retain failure evidence.
+- Implement Nix runner limits in portable Rust tooling.
+- Contain Nix build memory and preserve runner headroom.
+- Preserve portable checks and catalog cache identity.
+- Advance catalog retries past unavailable repositories.
+- Stream catalog metadata within a reserved request budget.
+- Stabilize the plugin store and restore Studio window size.
+- Preserve Unicode in truncated crash diagnostics.
+- Retain journal diagnostics independently of stderr.
+- Align sandbox Mango config discovery.
+- Recover from unexpected shell shutdowns.
+- Preserve launcher history write order and safe startup.
+- Finish narrowed integration validation.
+- Complete plugin and launcher lifecycle review.
+- Reserve a refresh slot for the open view.
+- Keep refreshed selection visible.
+- Preserve refresh results and recover after mount changes.
+- Move filesystem catalog reads off the UI thread.
+- Live wallpapers and project discovery for third-party plugins.
+- Build the cache exactly as users build Mandara.
+- Download prebuilt Mandara from a Cachix binary cache.
+- Install plain and bzip2 tar archives, then offer to trash the file.
+- Plugin virtual lists no longer report GPUI's sizing probe as a range.
+- Count a session click as activity.
+- Let mouse clicks select a session.
+- Explain KWin's missing login session and offer every xkb layout.
+- Address review: grain on side and notch bars, wrapped health details, tab drag guard, taskbar cap.
+- Grain for Studio, cards, bars, the launcher and panels.
+- Liquid glass, shared surface grain, hover and indicator styles, and a redesigned taskbar.
+- Key the chart chip's figures to their series.
+- Inline chart look for the Resources chip.
+- Tabular figures only on chip numbers.
+- Live chips for Resources, Notifications, Network and Bluetooth.
+- Live type specimen on Typography.
+- Close at the outer edge in RTL; refined store toolbar.
+- Grouped, App Store-style redesign of the system pages.
+- Plugin storage survives a reload before its write lands.
+- Third review round for the plugin platform.
+- Second review round for the plugin platform.
+- One plugin contract; address review feedback.
+- Review fixes (host).
+- Extension platform for third-party plugins.
+- Keep Studio search scrollable on the compositor shortcuts tab.
+- Unify login and lock designs and refine shortcut editing.
+- Keep NixOS packages on the host channel.
+- Contain Studio frames and follow native MangoWM includes.
+- Repair MangoWM startup and legacy OpenGL rendering.
+- Preserve native Sway hexadecimal suffixes.
+- Follow native shortcut expansion and preserve reviews.
+- Preserve native includes and safe permission undo.
+- Preserve native shortcut and permission semantics.
+- Revalidate native grants and deferred storage reads.
+- Respect full-root Flatpak access in permission controls.
+- Support native checks with older Restic packages.
+- Preserve backup reviews and editable app grants.
+- Keep drag-summoned Stash targets frameless.
+- Stabilize Nix builds and tighten backup safeguards.
+- Expand desktop tools and local AI chat.
+- Bound expanded scopes and preserve Niri conflicts.
+- Follow native Labwc binding boundaries.
+- Follow native syntax and guard configuration ownership.
+- Preserve generated aliases and legacy source semantics.
+- Share native contexts and bound retained expansions.
+- Bound native parsing and preserve binding context.
+- Preserve native settings and complete include discovery.
+- Keep current Cargo and FreeBSD checks warning-free.
+- Keep native parsers warning-free.
+- Preserve native shortcut semantics and refine navigation.
+- Respect native shortcuts and window capabilities.
+- Refine independent looks and native shortcut editing.
+- Preserve inherited bindings and native service state.
+- Connect native shortcut drafts to guarded saves.
+- Add independent looks and native shortcut parsing.
+- Keep failed saves and cleanup retryable.
+- Retain pending display edits and durable saves.
+- Preserve desktop drafts and app theme recovery.
+- Retain app theme recovery after read and restore errors.
+- Follow reading direction in app template controls.
+- Recover interrupted app styling and revoke stale browser writes.
+- Retain display ownership and recover app styling safely.
+- Review app styling before activation and preserve concurrent edits.
+- Preserve display saves and app theme restoration.
+- Expand app styling and keep desktop settings.
+- Preserve focus after filtered palette reset [skip ci].
+- Keep keyboard focus clear on selected Looks [skip ci].
+- Make the Look picker easier to browse [skip ci].
+- Keep shell alive while output surfaces are replaced.
+- Try every backend for a hardware adapter before software.
+- An installed theme without a picture says so, not "Preview after download".
+- Forget stale boot pictures and keep "Your boot" to what is installed.
+- Stop icon and cursor cards flickering on hover.
+- Show the installed splash and each theme's picture.
+- Keep sound theme cards' contents inside the card.
+- Play shell sounds and previews when System sounds is muted.
+- Transitions drawn per pixel on the GPU, over the software wallpaper too.
+- Per-pixel transition primitive between two images.
+- Ink Rush gets the Bangers comic face.
+- Speech-bubble notifications and a light ink in dark mode.
+- Install, preview and apply sound themes for Mandara and apps.
+- Logo and store cover.
+- Boot look plugin for the boot menu and splash.
+- Icon themes plugin, Cursors and Icons tabs, your own cursor and icon themes.
+- Floating shelves you drop anything onto and drag back out.
+- Icon and store cover for the Stash plugin.
+- Data drops, typed drags and moving layer surfaces.
+- Icon themes plugin logo and cover.
+- Look cards draw their mock only while on screen.
+- Translations and docs for window animations and wallpaper transitions.
+- Sketch lines smoothed, subject arrives with the fill; image quads clipped in the vertex shader.
+- The homepage shows every Look, and the Taskbar keeps the workspaces.
+- Comic burst wallpapers, translations and docs for your own Looks.
+- Boot look plugin icon and cover.
+- One Sidebars tab for the side bars and the sidebar.
+- Add widget opens shelves, each widget with an icon of its own.
+- Your own Looks, a Taskbar bar style, ink surfaces and new Looks.
+- A ring menu for the desktop's right-click, and Studio's Desktop page.
+- Looks and bar presets keep your desktop widgets and bar items.
+- Sketch transition draws the new wallpaper's outline, then fills it in.
+- Presets reach the dock, wallpaper and windows; Studio controls.
+- End launch feedback at the launch timeout without a window event.
+- Controllable launch, attention, indicator, minimize, item and reveal animations.
+- Tell nested compositors apart by the display's owner; Aqueous startup steps.
+- Window animations and exotic wallpaper transitions (wip).
+- Count badges ride their item's shape and read 99+ past 99.
+- The launcher sits in the corner where the bar meets the rail.
+- Each item once, and a style's own items even when yours stay.
+- Six choreographed motion presets.
+- First-class labwc and COSMIC support.
+- Stop the window list worker instead of spinning on a closed connection.
+- Address review on Aqueous detection, displays persistence and early prompts.
+- First-class Aqueous support (#162).
+- Follow fractional scale changes so the bar stays on screen.
+- Keep early prompts and refresh the admin helper in the same approval.
+- Refresh stale root-owned copies before applying a login config.
+- Keep the decorations exactly as designed; only text gets more contrast.
+- Readable text in both themes and every Look; never wider than a phone.
+- A hidden clock or card hands the date back to its element.
+- Readable text in the light colours, and the vast face's date.
+- Zone capsule presets turn item capsules off.
+- The new looks fit narrow screens and right-to-left text.
+- Ghostline, Chrome Halo and Meridian login looks.
+- Give the Productive bar preset a look of its own.
+- Never replace an unreadable rule file; a ConsoleKit2 timeout isn't a missing bus.
+- FreeBSD login screen powers off through a polkit rule, not operator.
+- A two-row phone header and steady text on the spinning-shape cards.
+- Grow the notch to hold its items before squeezing them.
+- Restore reads a backup whole through checked handles.
+- A kept draft reserves one slot, not four.
+- Fall back to tied embeddings only when output.weight is absent.
+- Resume a sidebar Radio at startup, not when its tab shows.
+- Run `session run` off the UI thread.
+- Keep switch backups out of the greeter user's reach.
+- The card reopens on the note, search and topic name it showed.
+- A half-typed task or list name survives the sidebar's close.
+- Keep what a sidebar card was typing across the sidebar's close.
+- The stretched rail spreads its buttons evenly over its height.
+- On FreeBSD, start a service rc.conf enables but that isn't running.
+- Give back a large frame's room once the sidebar closes.
+- Name only the login packages the image lacked.
+- What the image provides counts, not only its package names.
+- FreeBSD installs stay updatable while the shell runs.
+- A packaged FreeBSD base updates through pkg alone.
+- Rank once per clause and rank English Qwen requests before loading Qwen.
+- Read compiler weights from a read-only file mapping.
+- The download script knows Fedora Atomic by its variant too.
+- SteamOS isn't promised packages; abroot can ask its question.
+- No pre-reboot switch plan for Mandara Login on an image.
+- Skip optional packages Fedora's repositories don't carry.
+- Name only Mandara's packages that wait for the reboot.
+- Vanilla OS keeps the admin helper and Mandara Login.
+- Match transactional-update's and abroot's own behaviour.
+- The download script names image-based systems.
+- Image-based systems match the installer's view.
+- Mandara Login installs on image-based systems.
+- Install on image-based systems with their own tool.
+- The stretched rail's foot is a mashrabiya lattice that fades out before its buttons.
+- Shaped tags with windows stay tinted while app icons are off.
+- Plain preset cards draw a dot per item; clearer monitor graphs.
+- The new bar presets' names and blurbs in all 19 languages.
+- Tag buttons take the bar style's shapes and show app icons.
+- System monitor gets its own style; Stanley Bridge, Pharos Beam and Raml Tram presets.
+- Every sidebar card gives its memory back on close.
+- Build cards when the sidebar opens, drop them once it closes.
+- Dropped plugin views leave nothing behind.
+- Sidebar cards declare how they release their memory.
+- Forget dropped views.
+- Main menu in a split bar's gaps, and a rail as tall as the main menu.
+- An Immutable card beside NixOS and FreeBSD; steady agent text; centred bar preview.
+- On FreeBSD, the login screen's user joins operator for its power buttons.
+- Fall back to FreeBSD's own tools when the system bus or ConsoleKit2 is missing.
+- Keep a FreeBSD /etc/pam.conf greetd policy in keyring-unlock.
+- Switch FreeBSD login managers through rc.conf.d overrides and restore them exactly.
+- AUR API errors and failed foreign-package queries fail the AUR check.
+- An askpass request that beats the helper's registration waits for it.
+- A focus ring on Find communities; the active greetd PAM file for ConsoleKit2.
+- Show the unsupported chip on Installed cards of platform-locked built-ins.
+- Install FreeBSD packages when freebsd-update has nothing to do.
+- Find the running shell through symlinks, before the binary is replaced.
+- Warn that a FreeBSD keyring PAM line fails login once its module is uninstalled.
+- The AUR sudo wrapper started by name, and askpass with no dialog.
+- The AUR askpass builds on FreeBSD and refuses every caller there.
+- Tell whether the shell runs the binary on FreeBSD too.
+- A FreeBSD card beside NixOS in the install section.
+- System features through FreeBSD's own interfaces.
+- Lock what FreeBSD can't do, with the reason.
+- The download script installs Mandara on FreeBSD.
+- FreeBSD installs update from the FreeBSD build.
+- The AUR step starts its own download counts.
+- Update all on Arch runs pacman, the AUR helper and Flatpak in one card.
+- An AUR step run as you, with Mandara's askpass for its sudo.
+- Discord and Ko-fi links in the floating top bar.
+- Mandara Login switches with rc.conf, keyring unlock speaks OpenPAM, polkit agent on ConsoleKit2.
+- Keep top-corner elements clear of the demo's buttons.
+- Switch a system monitor's readings from its menu.
+- System monitor reads GPUs from the shared GPU sampler.
+- Cap GPUI's worker pool through the process CPU mask.
+- Let every row of a stack's fan take the click.
+- Offer the Feeds and Reddit cards in every card picker.
+- System updates with pkg and freebsd-update, pkg in the updates panel, FreeBSD in mandara install.
+- Open stack files with their default app and the Trash in the file manager.
+- Send a feed's validators only to the address that issued them.
+- A root step owns cancels again after a rootless one; the games declare their save files.
+- A cancel goes only to the step running when it's asked.
+- Bounded Reddit image decoding, only the system's own manager in Mandara, flush during a write.
+- The image fetch checks the host itself.
+- Show that Feeds and Reddit go online in their plugin detail.
+- Update all leaves no pending source behind.
+- The shared side-bar icon shape locks only when no side bar has pill items.
+- Restoring a look keeps the keep-component-designs choice.
+- The Unreleased summary leads with system updates from the Updates panel.
+- Refresh the sidebar card when subscriptions change.
+- Keep the history while Feeds is open as a floating panel.
+- Drop reversed reader marks and key articles by identity.
+- No password prompt where Mandara can't update; honest cancel and clean-up counts.
+- Don't offer to turn on a removed Feeds plugin.
+- A refused cancel no longer stops the Flatpak step after it.
+- Let the bar's waiting dot breathe in the Compact style.
+- Keep saving stations after Radio is switched off and on.
+- Register the surface observer against the shell state that always exists.
+- Reject saved moves that touch a given or carry marks outside the grid.
+- Unshifted punctuation such as AZERTY & is no longer a pencil mark.
+- Let root's Git read a NixOS flake another user owns.
+- Resolve relative links against the address that served the feed.
+- No panics on non-ASCII text after & or huge time hints.
+- Read .pls keys as bytes so a non-ASCII key can't panic.
+- An older save snapshot can no longer overwrite a newer one.
+- Restoring a look brings back the Expressive style's side-bar rail.
+- Radio table row, Brazilian 'usuários' and one Unreleased summary paragraph.
+- A clean 2048 cover; cover dithering no longer builds dark contours.
+- The bar styles in light and dark, and the side-bar command.
+- Each side bar takes the bar styles; README bar styles.
+- The built-in surfaces, Studio and Arabic shots as light and dark pairs.
+- Docs, test: 81 built-in plugins everywhere, and a drift test for the counts.
+- Cut and squircle cards keep their drawn corners.
+- Live streams show "Live" instead of times and progress.
+- Redesign the homepage in Mandara's Material You language.
+- A cards style for the power menu.
+- Fix(feeds, radio): pass the app to the designed search box.
+- Feat(login, lock): a Material You design; the Mandara emblem shows again.
+- Feat(core, ui): Material's scalloped avatar shape, tonal roles and picture lightness.
+- A new website built as one board of tiles.
+- A real news reader: robust engine, two-pane panel, reader view, Studio manager.
+- Bar style presets with expressive item shapes and a framed bar.
+- A Reddit reader plugin with limited and full modes.
+- Logo and store cover.
+- Internet radio plugin.
+- Sudoku and 2048 plugins in the bar, sidebar and on the desktop.
+- Sudoku and 2048 icons and covers.
+- Sudoku and 2048 engines.
+- A fresh random reminder each time the panel or sidebar opens.
+- Components tab with presets and live design cards.
+- Looks bring their component designs, with a keep-mine switch.
+- Component designs for buttons, toggles, fields, chips, progress and cards.
+- Update the system from the Updates panel; NixOS generations.
+- Icon and store cover for the Reddit plugin.
+- The mixer sets the followed player's own volume.
+- Panels close into the bar without bouncing back out.
+- An edited draft recreates a note removed elsewhere.
+- Fix(notes, dock): CodeRabbit's outside-diff findings on #132.
+- A body conflict no longer cancels a note deletion.
+- Slider designs and a Components section in Studio.
+- A media player's row sets the player's own volume.
+- Read and set the followed player's own volume.
+- CodeRabbit findings on #132.
+- Allocation-free sidebar ids and a cached compositor check.
+- Share build info, index plugins by id, stop cloning manifests.
+- Search settings through a cached lowercase index.
+- Read every word of a verse or hadith.
+- Clamped text ends on a whole word and keeps marks with letters.
+- Rotations never bring back what was just shown.
+- Desktop widget previews, empty states and a tidier machine card.
+- Steady password field, shapes by default.
+- Steady password field with shape symbols.
+- Shared password symbols with fixed slots and soft shapes.
+- Lead the prefix help with plain search only when it fits.
+- Stop Home and Themes redrawing while wallpaper colors fail.
+- Release page pictures on leave and hand freed memory back.
+- Shrink login stills and plugin covers in place.
+- Release decoded images without a window and stop cloning decodes.
+- Resize and move a region selection by its handles.
+- Pin the launcher button at any position.
+- One prefix help for every look, with the agent's "!".
+- The main menu rail hugs its buttons.
+- Clearer main menu.
+- Check the original body before Notes panel body saves.
+- Localize hand-typed preset aliases in the theme heading.
+- Follow provider settings while the launcher is open.
+- Keep drop-down panels open while they are used.
+- Touchscreen taps work in the shell and Studio (#130).
+- Add Ko-fi username for funding support.
+- Align native panel captures and surface motion.
+- Copy widget panels directly to the clipboard.
+- Preserve local command choices and typed arguments.
+- Finish motion, notification and app-theme requests.
+- Preserve command intents and align the Nix toolchain.
+- Harden command-agent reload and preview handling.
+- Preserve compound actions and sustained model transfers.
+- Keep local command output compact during generation.
+- Add offline natural language shell commands.
+- Retain note recovery scans until the worker has room.
+- Preserve unreadable notes and complete launcher joins.
+- Address release review and join launchers to notch bars.
+- Keep the running executable in the file cache.
+- Add verified reciters and timed chapter playback.
+- Align compact launchers and prepare Studio data off the UI thread.
+- Edit desktop tasks and notes inline.
+- Copy complete reading cards as images.
+- Serialize image decoding and trim released preview caches.
+- Refresh clock text and narrow break watches.
+- Invalidate text caches and resolve live theme roles.
+- Retain only lifecycle switch lists.
+- Share immutable font feature defaults.
+- Complete allocation integration validation.
+- Include copy handler in the asset inventory.
+- Add copy controls to installation examples.
+- Keep bounded geometry off the heap.
+- Share palette names across render frames.
+- Reuse keyboard labels and stream phone devices.
+- Share home settings and daily progress snapshots.
+- Reuse shared frame and service buffers.
+- Share scoped configuration caches.
+- Borrow text settings across sibling views.
+- Borrow temperature row slices.
+- Consume resized image buffers.
+- Reuse search indices and row action state.
+- Reuse settings and fixed prayer timelines.
+- Reuse layout and gesture storage.
+- Complete Beacon focus and theme localization.
+- Polish theme cards and refresh desktop artwork.
+- Retain measured wallpaper behavior and cover Beacon dismissal.
+- Make Beacon modes reachable by keyboard.
+- Reuse wallpaper placement buffers.
+- Settle output sizes and reveal selected Studio tabs.
+- Make Studio tabs reachable by keyboard.
+- Keep installer checks and release notes together.
+- Unify Bars settings and reduce idle work.
+- Keep plugin views quiet and ship complete language packs.
+- Add Portuguese, Marathi, Vietnamese, Telugu, and Swahili.
+- Preserve preferences across restart and address control review.
+- Improve shell controls and moderate community plugins.
+- Tighten memory ownership and compositor interactions.
+- Finish lock widget painting promptly and document API contracts.
+- Load favourite entities and refresh daily weather ranges.
+- Keep standalone desktop weather live and honor widget direction.
+- Keep preview clocks live and scope public weather requests.
+- Finish contributor checks and keep website sections in theme.
+- Finish preview and credential lifecycle checks.
+- Sharpen widget previews and complete connected tool safeguards.
+- Restore compositor backups without shortcut prerequisites.
+- Retain bar preset selection after applying its style.
+- Translate installation guidance and validate workflow scopes.
+- Leave the setup screen when the compositor picker is cancelled.
+- Cancel when the terminal can't run the menu, and keep read-ahead keys.
+- Complete public widget defaults and integration error handling.
+- Measure every CPU the host reports, and cap at 100 %.
+- Refresh installed applications and preserve removed layouts.
+- Keep the keyboard selection on the rows on screen.
+- Offer installed KWin and report availability failures accurately.
+- Add ten widget designs and public login and lock layouts.
+- Refresh compositor snapshots and preserve installer permissions.
+- Forward installer options and scope release credentials.
+- Restore keyboard access to clipboard search results.
+- Finish capture diagnostics and portable release checks.
+- Cover native capture and reported layout regressions.
+- Add translation, phone, feed and home integrations.
+- Distinguish setup prerequisites from shortcut conflicts.
+- Recover displays from stale geometry queries.
+- Refresh CPU topology and finish integration review.
+- Resolve installer, CPU and clipboard review findings.
+- Clarify first-install startup and finish release review fixes.
+- Report installer prerequisites and KWin probe failures.
+- Keep the download command in sync with the installer.
+- Handle restricted temporary directories.
+- Clarify installer and Plasma terminology.
+- Open matching full-size Look previews.
+- Preserve live output state and installer working paths.
+- Link the generated documentation index.
+- Give Mandara a dedicated product homepage.
+- Retain display geometry and preserve installer input.
+- Add signed bootstrap and fix fresh-system startup.
+- Drop the selection when the pager turns the page.
+- Preserve output geometry and finish KWin capability checks.
+- Report CPU as a share of the whole machine.
+- Select rows with the keyboard and turn pages with the wheel.
+- Stop the setup screen answering twice.
+- Load initial compositor state off the UI thread.
+- Add native KWin driver and finish release fixes.
+- Open on a wordmark and an arrow-key setup screen.
+- Keep bar panels out from under the open sidebar (#62).
+- Keep empty-state icons centred in short panels (#61).
+- Choose where the session menu's dock opens.
+- Translate the setup error for a config made by Nix.
+- Read configs and reach workspaces the way sway 1.12 does.
+- Quote the PATH lines and treat a closed terminal as No.
+- Keep the launcher's first-frame readiness after an early close.
+- Geometric tile patterns by default, calligraphy as a toggle.
+- Open the power menu at the size of the display it is on (#55).
+- Stop Profiles & backup re-serializing the config every frame.
+- Offer to put ~/.local/bin on PATH.
+- CodeRabbit findings on the sprint release.
+- Offer Sway and River Classic too.
+- Tile surface and shadow settings.
+- A flake with the package, a NixOS module and a Home Manager module (#39).
+- Offer to install a compositor when none is installed (#45).
+- Sync missing package databases before installing (#45).
+- Choices know whether they sit under their label.
+- Language cards and Update now fill with real progress.
+- Give every shortcut tile its own ornament.
+- Balanced grid for choices that don't fit on one line.
+- Read in English, left to right, until a language's pack is in.
+- A temporary file per process when refreshing the Studio icon.
+- Keep the compact rail the default, exactly as it was.
+- Review fixes for River Classic support (#34).
+- Review fixes for Sway support (#33).
+- Review findings on the microphone, history, Studio pickers and codec fallback.
+- Only hide Flatpak and Snap trees that exist in the sandbox.
+- Name the main menu rail, with a compact option.
+- Only replace a Studio icon Mandara shipped.
+- Download language packs on demand, show the size change.
+- Language packs in update.json, zstd helpers.
+- Memory-mapped language packs instead of compiled-in catalogs.
+- The phoenix is Studio's app icon too.
+- Nix installs update through Nix, and the installer points NixOS to the flake (#39).
+- Cap every popup surface by its own display.
+- Show only the popups a short display has room for.
+- Second round of review feedback on #35.
+- Never patch a release from itself, whatever the tag spelling.
+- First-class River support (#34).
+- Review feedback on #25 and #28: tiles, whole-picture resize, chain fonts, figures.
+- Review feedback on #30 and #32: Bengali, Hindi, Urdu, Turkish and Russian wording.
+- Review feedback on #30: joined drawer edge cases and locked switches.
+- Review feedback on #29: the Details chevron and the Classic time line.
+- First-class Sway support (#33).
+- GPU Screen Recorder and wf-recorder backends, pause, sound and recent recordings.
+- Publish patches from the last five releases, not only the previous one.
+- Searchable, categorised plugin pool and stacked zones in the layout designer.
+- Classic and Modern panel styles, Classic by default.
+- Pause a popup that arrived under the pointer.
+- Join popups to the bar (#26).
+- Redesign the power panel and pulse the battery while charging.
+- Keep the sidebar open at the screen edge and the session dock on its edge.
+- Resample wallpapers and depth masks one row at a time.
+- Load one face per fallback-chain family, not the whole family.
+- Drop start-up file pages 8 s after start, not only at 45 s.
+- Place a wallpaper without full-size copies of it.
+- Desktop widgets revamp, floating font picker, wide-window layouts.
+- App icons in the launcher and the dock share one shape (squircle by default).
+- Share shaders and render pipelines between windows.
+- Wi-Fi off no longer reads Connecting; notifications resume after a click and swipe away (#24).
+- The faith plugins offer all fifteen languages.
+- Catch up Persian, Korean, Urdu and Bengali.
+- Persian, Korean, Urdu and Bengali plumbing.
+- Own language, peek and adhan for the faith plugins.
+- Urdu translation.
+- Floating panels follow the pointer when dragged.
+- Persian translation.
+- Bengali translation.
+- Tidy Launcher and Displays pages with equal-size cards.
+- Korean translation.
+- Side bars of plugin chips that join the top bar into one frame.
+- A new logo — a phoenix rising from a wave — and the launcher button shows it (#23).
+- The panel drops at once for a capture; a region drag always ends.
+- Fold look-alike desktop widgets into families with a Style picker.
+- Dual monitors — panels and sidebar on one output, widgets per display, login on one screen (#22).
+- Launcher looks in every language.
+- Qur'an, Hadith, panels and sliders in every language.
+- Launcher looks — Classic, Grid and a Spotlight-style look.
+- A surah's title never repeats its name (Yaseen, Taa-Haa).
+- Qur'an and Hadith icons and covers.
+- Qur'an plugin.
+- Hadith plugin.
+- Slider handle setting, smooth Studio sliders, centred workspace numbers, bar zones never overlap (#20, #21).
+- Pinned and floating plugin panels.
+- Release oversized or unused path textures after 1.5 s, not only after 60 frames.
+- A little more room under the quote widget's ornate mark.
+- Insert commands in order instead of re-sorting on every registration.
+- The verse number stays with the last word; the Arabic starts below the ornate mark.
+- Soft dawn glow, right-to-left list rows, draggable topic chips, quote layout and sidebar card.
+- Hindi hadith renderings; every AI rendering covers every hadith.
+- Jannah and the remaining strings in every language; Spanish and Chinese hadith renderings.
+- 150 verified quotes for the quote widget.
+- Jannah plugin.
+- Jannah content (Qur'an verses, hadith, paths).
+- Depth model download progress, draggable chip strips, a roomier clipboard.
+- Jannah icon and cover.
+- Short names for Mandara's own shortcuts in the cheatsheet.
+- The multi-line unknown-command key in Indonesian.
+- Bahasa Indonesia, store shelves and translations for the new plugins.
+- Shortcuts cheatsheet, task progress, eye breaks and presentation mode plugins.
+- Tailscale, uptime monitor, local AI and share-to-phone plugins.
+- Listening ports, git repositories, CI status and crash reports plugins.
+- Round the screen corners by default (#19).
+- Open the launcher and Alt+Tab on the right display (#18).
+- Cut the wallpaper-switch memory peak and stop the missing-file loop.
+- Keep xtask light and build the depth helper on musl.
+- Umbriel, config doctor, desktop widget plugins, depth plugin and more.
+- Main menu, notch bar, login screen design and warnings as errors.
+- Signed releases.
+- Run admin actions only through a root-owned Mandara; meaningful icons.
+- Plugins stay sandboxed; window titles can't edit compositor config.
+- Surfaces match their monitor by name; clocks follow time changes.
+- The new-note button keeps its note; Pomodoro settings from the widget.
+- Collapsible sections on every page, related settings together.
+- Time zone and internet time in Studio; one shared location.
+- The lock screen accepts your password; brightness slider and keys.
+- Release notes in plain words, in Studio, the CLI and every release.
+- Opening the notification center hands the cards over to it.
+- Commit tools/ versions in the release bump.
+- Release version bump and the Arch recipes in the repository.
+- Volume sliders follow the pointer; Studio rows highlight on hover.
+- Picker leak and sizing, calmer defaults, opt-in app theming, Studio polish.
+- Mandara Shell 0.1.0.
+
 ## 0.65.0 — 2026-12-26
 
 scroll and dwl are supported, which makes fifteen compositors, and every count
