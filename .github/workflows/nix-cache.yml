@@ -1,4 +1,4 @@
-# Nix binary cache (https://mandara.cachix.org): builds Mandara the way
+# Nix binary cache (https://mandara-alramali.cachix.org): builds Mandara the way
 # NixOS users get it and uploads it, so `nix run github:theHamdiz/mandara`,
 # the flake's package and the NixOS / Home Manager modules can download it
 # instead of compiling it.
@@ -86,7 +86,7 @@ jobs:
       # the toolchain and sources the build fetched.
       - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
-          name: mandara
+          name: mandara-alramali
           skipPush: true
 
       # Built exactly as users get it: the flake fetched from GitHub at this
@@ -110,11 +110,11 @@ jobs:
 
       - name: Upload
         if: env.CACHIX_AUTH_TOKEN != ''
-        run: cachix push mandara ./result
+        run: cachix push mandara-alramali ./result
 
       - name: No token
         if: env.CACHIX_AUTH_TOKEN == ''
-        run: echo "::warning::CACHIX_AUTH_TOKEN is not set, so nothing was uploaded to mandara.cachix.org"
+        run: echo "::warning::CACHIX_AUTH_TOKEN is not set, so nothing was uploaded to mandara-alramali.cachix.org"
 
       - name: Build resource diagnostics
         if: always()

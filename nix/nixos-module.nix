@@ -33,8 +33,8 @@ let
   # Mandara's binary cache, filled by .github/workflows/nix-cache.yml. The
   # key must match flake.nix's nixConfig.
   binaryCache = {
-    url = "https://mandara.cachix.org";
-    key = "mandara.cachix.org-1:oOp26vScHzVwCDKAGScpvgPFE8r06UQpDyCdA5u1gh8=";
+    url = "https://mandara-alramali.cachix.org";
+    key = "mandara-alramali.cachix.org-1:nDoZSthFAEa1Ct+ADAqfjZqu/E0wC7K0upkPR/Sgoc8=";
   };
 in
 {

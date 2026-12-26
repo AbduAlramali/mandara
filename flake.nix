@@ -6,9 +6,9 @@
   # the NixOS module's `programs.mandara.binaryCache.enable` adds the cache
   # system-wide. The key must match nix/nixos-module.nix.
   nixConfig = {
-    extra-substituters = [ "https://mandara.cachix.org" ];
+    extra-substituters = [ "https://mandara-alramali.cachix.org" ];
     extra-trusted-public-keys = [
-      "mandara.cachix.org-1:oOp26vScHzVwCDKAGScpvgPFE8r06UQpDyCdA5u1gh8="
+      "mandara-alramali.cachix.org-1:nDoZSthFAEa1Ct+ADAqfjZqu/E0wC7K0upkPR/Sgoc8="
     ];
   };
 

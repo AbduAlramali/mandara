@@ -614,7 +614,7 @@ Or install it into your profile with
 ### Binary cache
 
 After every release, prebuilt Mandara goes to the binary cache
-`https://mandara.cachix.org`, built against the current `nixos-26.05`,
+`https://mandara-alramali.cachix.org`, built against the current `nixos-26.05`,
 `nixos-unstable` and `nixos-25.11` channels and against Mandara's own lock
 file. When your Nixpkgs revision matches one of those and that build has
 finished uploading, Nix downloads Mandara instead of compiling it; otherwise
@@ -630,8 +630,8 @@ it builds from source as before.
 - Anywhere else, add it to `/etc/nix/nix.conf`:
 
   ```ini
-  extra-substituters = https://mandara.cachix.org
-  extra-trusted-public-keys = mandara.cachix.org-1:oOp26vScHzVwCDKAGScpvgPFE8r06UQpDyCdA5u1gh8=
+  extra-substituters = https://mandara-alramali.cachix.org
+  extra-trusted-public-keys = mandara-alramali.cachix.org-1:nDoZSthFAEa1Ct+ADAqfjZqu/E0wC7K0upkPR/Sgoc8=
   ```
 
   then restart the Nix daemon with your service manager
@@ -689,7 +689,7 @@ With `programs.mandara.enable` you get:
 | `programs.mandara.package` | built with host Nixpkgs | The Mandara package |
 | `programs.mandara.fonts.enable` | `true` | Install the fonts |
 | `programs.mandara.services.enable` | `true` | Enable the services Studio talks to |
-| `programs.mandara.binaryCache.enable` | `false` | Download prebuilt Mandara from `mandara.cachix.org` when your Nixpkgs revision matches one it was built with ([Binary cache](#binary-cache)) |
+| `programs.mandara.binaryCache.enable` | `false` | Download prebuilt Mandara from `mandara-alramali.cachix.org` when your Nixpkgs revision matches one it was built with ([Binary cache](#binary-cache)) |
 | `programs.mandara.monitorBrightness.enable` | `false` | Load `i2c-dev` for external monitor brightness (DDC/CI); add yourself to the `i2c` group |
 | `programs.mandara.greeter.enable` | `false` | Mandara Login on greetd, in `cage`, listing the sessions of every compositor you enabled; turn your other display manager off |
 | `programs.mandara.greeter.unlockKeyring` | GNOME Keyring's state | Unlock GNOME Keyring with the password you type at Mandara Login |
