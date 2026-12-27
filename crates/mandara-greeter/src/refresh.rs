@@ -69,14 +69,19 @@ pub fn installed_exe() -> Option<PathBuf> {
 /// still is the login screen, never switches display managers and keeps the
 /// login compositor's own config files.
 fn refresh_argv() -> Vec<OsString> {
-    ["greeter", "use", "mandara", "--apply", "--refresh-only"].map(OsString::from).to_vec()
+    ["greeter", "use", "mandara", "--apply", "--refresh-only"]
+        .map(OsString::from)
+        .to_vec()
 }
 
 /// The polkit call running `args` as root in this build: `root_copy` (a
 /// root-owned copy of it: the package's own binary on a read-only `/usr`,
 /// or a current admin helper) runs directly; without one, one approval
 /// installs the admin helper first.
-fn elevation(root_copy: Option<PathBuf>, args: Vec<OsString>) -> std::io::Result<(OsString, Vec<OsString>)> {
+fn elevation(
+    root_copy: Option<PathBuf>,
+    args: Vec<OsString>,
+) -> std::io::Result<(OsString, Vec<OsString>)> {
     match root_copy {
         Some(exe) => Ok(mandara_config::admin::pkexec(&exe, args)),
         None => mandara_config::admin::setup_and_run(args),
@@ -124,7 +129,9 @@ struct Claim(String);
 
 impl Claim {
     fn new() -> Claim {
-        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
         Claim(format!("{}-{nanos}", std::process::id()))
     }
 
@@ -138,7 +145,12 @@ impl Claim {
 fn locked<T>(dir: &Path, f: impl FnOnce() -> T) -> Result<T, ()> {
     use std::os::fd::AsRawFd as _;
     std::fs::create_dir_all(dir).map_err(|_| ())?;
-    let lock = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join(".lock")).map_err(|_| ())?;
+    let lock = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.join(".lock"))
+        .map_err(|_| ())?;
     // SAFETY: flock on a file this function owns; released when it closes.
     if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
         return Err(());
@@ -193,8 +205,16 @@ pub fn running_image() -> PathBuf {
 
 /// The last lines of a child's output, for a failure message.
 fn tail(out: &std::process::Output) -> String {
-    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
-    let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let lines: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
     lines[lines.len().saturating_sub(3)..].join("\n")
 }
 
@@ -204,8 +224,16 @@ fn tail(out: &std::process::Output) -> String {
 /// `retry` asks even when the stamp is taken.
 pub fn elevate(version: &str, retry: bool) -> Outcome {
     elevate_with(&stamp(version), version, retry, || {
-        let (program, argv) = elevation(mandara_config::admin::current_copy_exe(mandara_config::admin::RootCopy::Shell), refresh_argv()).map_err(|e| format!("could not prepare the admin helper: {e}"))?;
-        let out = Command::new(program).args(argv).stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
+        let (program, argv) = elevation(
+            mandara_config::admin::current_copy_exe(mandara_config::admin::RootCopy::Shell),
+            refresh_argv(),
+        )
+        .map_err(|e| format!("could not prepare the admin helper: {e}"))?;
+        let out = Command::new(program)
+            .args(argv)
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| e.to_string())?;
         match out.status.code() {
             Some(0) => Ok(Ran::Refreshed),
             Some(LOGIN_REFRESH_SKIPPED) => Ok(Ran::Skipped),
@@ -223,11 +251,21 @@ enum Ran {
 }
 
 /// [`elevate`] with the elevated step injected (tests).
-fn elevate_with(stamp: &Path, version: &str, retry: bool, run: impl FnOnce() -> Result<Ran, String>) -> Outcome {
+fn elevate_with(
+    stamp: &Path,
+    version: &str,
+    retry: bool,
+    run: impl FnOnce() -> Result<Ran, String>,
+) -> Outcome {
     let claim = match claim_stamp_at(stamp, version, retry) {
         Ok(Some(claim)) => claim,
         Ok(None) => return Outcome::AlreadyClaimed,
-        Err(()) => return Outcome::Failed(format!("could not record the login screen refresh in {}", stamp.display())),
+        Err(()) => {
+            return Outcome::Failed(format!(
+                "could not record the login screen refresh in {}",
+                stamp.display()
+            ));
+        }
     };
     match run() {
         Ok(Ran::Refreshed) => {
@@ -262,7 +300,9 @@ pub fn refresh(exe: &Path, version: &str, retry: bool) -> Outcome {
     if mandara_config::admin::same_contents(&running_image(), exe) {
         return elevate(version, retry);
     }
-    let mut args: Vec<&OsStr> = ["update", "refresh-greeter", version].map(OsStr::new).to_vec();
+    let mut args: Vec<&OsStr> = ["update", "refresh-greeter", version]
+        .map(OsStr::new)
+        .to_vec();
     if retry {
         args.push(OsStr::new("--retry"));
     }
@@ -292,7 +332,10 @@ fn withdraw_offer_in(state: &Path, version: &str) {
 /// the offer as made, so it shows once per version.
 pub fn offer_due(version: &str) -> Option<PathBuf> {
     let exe = installed_exe()?;
-    offer_due_in(&mandara_config::paths::state_dir(), version, || outdated(&exe)).then_some(exe)
+    offer_due_in(&mandara_config::paths::state_dir(), version, || {
+        outdated(&exe)
+    })
+    .then_some(exe)
 }
 
 fn offer_due_in(state: &Path, version: &str, outdated: impl FnOnce() -> bool) -> bool {
@@ -316,32 +359,57 @@ mod tests {
     /// one does the approval install the admin helper first.
     #[test]
     fn elevation_installs_the_admin_helper_only_without_a_root_copy() {
-        let (program, argv) = elevation(Some(PathBuf::from("/usr/bin/mandara")), refresh_argv()).unwrap();
+        let (program, argv) =
+            elevation(Some(PathBuf::from("/usr/bin/mandara")), refresh_argv()).unwrap();
         assert_eq!(program, "pkexec");
         assert_eq!(argv[0], "/usr/bin/mandara");
         assert_eq!(&argv[1..], refresh_argv().as_slice());
-        assert!(!argv.iter().any(|a| a.to_string_lossy().contains("/usr/local")), "{argv:?}");
+        assert!(
+            !argv
+                .iter()
+                .any(|a| a.to_string_lossy().contains("/usr/local")),
+            "{argv:?}"
+        );
         let (program, argv) = elevation(None, refresh_argv()).unwrap();
         assert_eq!(program, "pkexec");
         assert_eq!(argv[0], "/bin/sh");
-        assert!(argv.iter().any(|a| a == mandara_config::admin::ADMIN_EXE), "{argv:?}");
+        assert!(
+            argv.iter().any(|a| a == mandara_config::admin::ADMIN_EXE),
+            "{argv:?}"
+        );
     }
 
     /// Root only refreshes: it never switches display managers.
     #[test]
     fn root_runs_a_refresh_only_switch() {
         let argv = refresh_argv();
-        assert_eq!(argv.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>(), ["greeter", "use", "mandara", "--apply", "--refresh-only"]);
+        assert_eq!(
+            argv.iter()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>(),
+            ["greeter", "use", "mandara", "--apply", "--refresh-only"]
+        );
     }
 
     /// The new binary's answer survives the process boundary: "someone else
     /// refreshes this version" is never reported as done.
     #[test]
     fn the_childs_outcome_crosses_the_process_boundary() {
-        for outcome in [Outcome::Refreshed, Outcome::AlreadyClaimed, Outcome::Skipped, Outcome::Failed("Request dismissed".into())] {
-            assert_eq!(child_outcome(Some(exit_code(&outcome)), || "Request dismissed".into()), outcome);
+        for outcome in [
+            Outcome::Refreshed,
+            Outcome::AlreadyClaimed,
+            Outcome::Skipped,
+            Outcome::Failed("Request dismissed".into()),
+        ] {
+            assert_eq!(
+                child_outcome(Some(exit_code(&outcome)), || "Request dismissed".into()),
+                outcome
+            );
         }
-        assert_eq!(child_outcome(None, || "killed".into()), Outcome::Failed("killed".into()));
+        assert_eq!(
+            child_outcome(None, || "killed".into()),
+            Outcome::Failed("killed".into())
+        );
     }
 
     /// A retry that took over the stamp keeps it when the attempt it
@@ -350,12 +418,20 @@ mod tests {
     fn a_retry_keeps_its_claim_when_an_older_attempt_fails() {
         let dir = tempfile::tempdir().unwrap();
         let stamp = stamp_in(dir.path(), "0.54.0");
-        let first = claim_stamp_at(&stamp, "0.54.0", false).unwrap().expect("free");
-        let retry = claim_stamp_at(&stamp, "0.54.0", true).unwrap().expect("a retry takes over");
+        let first = claim_stamp_at(&stamp, "0.54.0", false)
+            .unwrap()
+            .expect("free");
+        let retry = claim_stamp_at(&stamp, "0.54.0", true)
+            .unwrap()
+            .expect("a retry takes over");
         assert_ne!(first, retry);
         release_stamp_at(&stamp, "0.54.0", &first);
         assert!(stamp.exists(), "the retry still owns it");
-        assert_eq!(claim_stamp_at(&stamp, "0.54.0", false).unwrap(), None, "no third attempt");
+        assert_eq!(
+            claim_stamp_at(&stamp, "0.54.0", false).unwrap(),
+            None,
+            "no third attempt"
+        );
         release_stamp_at(&stamp, "0.54.0", &retry);
         assert!(!stamp.exists(), "the owner frees it");
     }
@@ -372,9 +448,18 @@ mod tests {
     fn claiming_is_exclusive_unless_retrying() {
         let dir = tempfile::tempdir().unwrap();
         let stamp = stamp_in(dir.path(), "0.42.3");
-        let claim = claim_stamp_at(&stamp, "0.42.3", false).unwrap().expect("free");
-        assert_eq!(std::fs::read_to_string(&stamp).unwrap(), claim.contents("0.42.3"));
-        assert!(std::fs::read_to_string(&stamp).unwrap().starts_with("0.42.3\n"));
+        let claim = claim_stamp_at(&stamp, "0.42.3", false)
+            .unwrap()
+            .expect("free");
+        assert_eq!(
+            std::fs::read_to_string(&stamp).unwrap(),
+            claim.contents("0.42.3")
+        );
+        assert!(
+            std::fs::read_to_string(&stamp)
+                .unwrap()
+                .starts_with("0.42.3\n")
+        );
         assert_eq!(claim_stamp_at(&stamp, "0.42.3", false), Ok(None));
         assert!(claim_stamp_at(&stamp, "0.42.3", true).unwrap().is_some());
     }
@@ -387,7 +472,10 @@ mod tests {
         assert_eq!(refused, Outcome::Failed("Request dismissed".into()));
         assert!(!refused.ok());
         assert!(!stamp.exists(), "a refusal must not block the next try");
-        assert_eq!(elevate_with(&stamp, "0.53.2", false, || Ok(Ran::Refreshed)), Outcome::Refreshed);
+        assert_eq!(
+            elevate_with(&stamp, "0.53.2", false, || Ok(Ran::Refreshed)),
+            Outcome::Refreshed
+        );
         assert!(stamp.exists());
         // Done for this version: a second update process never prompts.
         let mut asked = false;
@@ -400,7 +488,10 @@ mod tests {
         );
         assert!(!asked);
         // A deliberate retry asks again.
-        assert_eq!(elevate_with(&stamp, "0.53.2", true, || Ok(Ran::Refreshed)), Outcome::Refreshed);
+        assert_eq!(
+            elevate_with(&stamp, "0.53.2", true, || Ok(Ran::Refreshed)),
+            Outcome::Refreshed
+        );
     }
 
     /// Root skipping the refresh (another login screen chosen) is neither
@@ -412,7 +503,10 @@ mod tests {
         let skipped = elevate_with(&stamp, "0.54.1", false, || Ok(Ran::Skipped));
         assert_eq!(skipped, Outcome::Skipped);
         assert!(!stamp.exists(), "a skipped refresh isn't a completed one");
-        assert_eq!(child_outcome(Some(exit_code(&Outcome::Skipped)), String::new), Outcome::Skipped);
+        assert_eq!(
+            child_outcome(Some(exit_code(&Outcome::Skipped)), String::new),
+            Outcome::Skipped
+        );
         assert_ne!(exit_code(&Outcome::Skipped), 0);
     }
 
@@ -420,7 +514,10 @@ mod tests {
     fn the_shell_offers_once_per_version_and_only_when_outdated() {
         let dir = tempfile::tempdir().unwrap();
         assert!(!offer_due_in(dir.path(), "0.53.2", || false));
-        assert!(!offer_stamp_in(dir.path(), "0.53.2").exists(), "nothing outdated, nothing recorded");
+        assert!(
+            !offer_stamp_in(dir.path(), "0.53.2").exists(),
+            "nothing outdated, nothing recorded"
+        );
         assert!(offer_due_in(dir.path(), "0.53.2", || true));
         let mut checked = false;
         assert!(!offer_due_in(dir.path(), "0.53.2", || {
@@ -432,13 +529,20 @@ mod tests {
         // A notification that couldn't be shown gives the offer back.
         withdraw_offer_in(dir.path(), "0.53.3");
         assert!(offer_due_in(dir.path(), "0.53.3", || true));
-        assert!(offer_stamp_in(dir.path(), "0.53.2").exists(), "only that version's offer");
+        assert!(
+            offer_stamp_in(dir.path(), "0.53.2").exists(),
+            "only that version's offer"
+        );
     }
 
     #[test]
     fn failure_messages_keep_the_last_lines() {
         use std::os::unix::process::ExitStatusExt as _;
-        let out = std::process::Output { status: std::process::ExitStatus::from_raw(126 << 8), stdout: b"one\ntwo\n".to_vec(), stderr: b"\nthree\nfour\n".to_vec() };
+        let out = std::process::Output {
+            status: std::process::ExitStatus::from_raw(126 << 8),
+            stdout: b"one\ntwo\n".to_vec(),
+            stderr: b"\nthree\nfour\n".to_vec(),
+        };
         assert_eq!(tail(&out), "two\nthree\nfour");
     }
 }

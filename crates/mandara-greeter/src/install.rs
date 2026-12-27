@@ -10,7 +10,10 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use crate::manager::{BACKUP_DIR, BACKUP_DIR_MODE, Runner, SysRoot, SystemRunner, owned_by_us, plain_unit_stem, undo_command, write_atomic};
+use crate::manager::{
+    BACKUP_DIR, BACKUP_DIR_MODE, Runner, SysRoot, SystemRunner, owned_by_us, plain_unit_stem,
+    undo_command, write_atomic,
+};
 
 #[cfg(not(target_os = "freebsd"))]
 pub const GREETD_CONFIG: &str = "/etc/greetd/config.toml";
@@ -43,7 +46,18 @@ const EXE_MODE: u32 = 0o755;
 const MEDIA_DIR_MODE: u32 = 0o755;
 /// Permissions of the greeter's state dir (greeter user + group only).
 const STATE_DIR_MODE: u32 = 0o750;
-const KNOWN_DMS: [&str; 10] = ["sddm", "plasmalogin", "gdm", "gdm3", "lightdm", "ly", "lxdm", "xdm", "greetd", "entrance"];
+const KNOWN_DMS: [&str; 10] = [
+    "sddm",
+    "plasmalogin",
+    "gdm",
+    "gdm3",
+    "lightdm",
+    "ly",
+    "lxdm",
+    "xdm",
+    "greetd",
+    "entrance",
+];
 
 /// The minimal compositor greetd runs the greeter in.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -78,7 +92,9 @@ impl Kiosk {
     /// like `XDG_CONFIG_HOME=/etc/niri` is never mistaken for Niri itself.
     pub fn in_command(command: &str) -> Option<Kiosk> {
         let command = command.trim();
-        let inner = command.split_once(HANDOFF).map_or(command, |(_, inner)| inner);
+        let inner = command
+            .split_once(HANDOFF)
+            .map_or(command, |(_, inner)| inner);
         let mut words = inner.split_whitespace().peekable();
         while let Some(word) = words.peek().copied() {
             if word == "env" {
@@ -122,7 +138,10 @@ impl Kiosk {
             // monitor otherwise.
             Kiosk::Cage => format!("cage -s -m last -- {} greeter", exe.display()),
             Kiosk::Niri => "niri -c /etc/mandara/greeter-niri.kdl".to_string(),
-            Kiosk::Hyprland => format!("Hyprland --config {}", hyprland_greeter_config(hyprland_lua(), exe).0),
+            Kiosk::Hyprland => format!(
+                "Hyprland --config {}",
+                hyprland_greeter_config(hyprland_lua(), exe).0
+            ),
         }
     }
 
@@ -158,7 +177,9 @@ const HANDOFF: &str = " greeter handoff -- ";
 /// with blanks the command can't quote, Mandara's own admin copies) gets
 /// the copy.
 pub fn greeter_exe(root: &crate::manager::SysRoot, exe: &Path) -> PathBuf {
-    greeter_exe_with(root.path(INSTALLED_EXE).is_file(), exe, &|p| mandara_config::admin::trusted_root_file(p) && reachable_by_all(p))
+    greeter_exe_with(root.path(INSTALLED_EXE).is_file(), exe, &|p| {
+        mandara_config::admin::trusted_root_file(p) && reachable_by_all(p)
+    })
 }
 
 /// Whether every user (the greeter user among them) can run `path`: the
@@ -167,11 +188,15 @@ pub fn greeter_exe(root: &crate::manager::SysRoot, exe: &Path) -> PathBuf {
 /// home such as `/root` keeps the copy.
 fn reachable_by_all(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
-    reachable_with(path, &|p| std::fs::metadata(p).ok().map(|m| m.permissions().mode()))
+    reachable_with(path, &|p| {
+        std::fs::metadata(p).ok().map(|m| m.permissions().mode())
+    })
 }
 
 fn reachable_with(path: &Path, mode: &dyn Fn(&Path) -> Option<u32>) -> bool {
-    path.ancestors().filter(|p| !p.as_os_str().is_empty()).all(|p| mode(p).is_some_and(|m| m & 0o011 == 0o011))
+    path.ancestors()
+        .filter(|p| !p.as_os_str().is_empty())
+        .all(|p| mode(p).is_some_and(|m| m & 0o011 == 0o011))
 }
 
 /// Whether `c` reads literally in every format the path goes into (the
@@ -181,17 +206,31 @@ fn plain_path_char(c: char) -> bool {
 }
 
 fn greeter_exe_with(copy_installed: bool, exe: &Path, trusted: &dyn Fn(&Path) -> bool) -> PathBuf {
-    let own_copy = Path::new(INSTALLED_EXE).parent().is_some_and(|dir| exe.starts_with(dir));
-    let plain = exe.to_str().is_some_and(|p| p.chars().all(plain_path_char) && !p.starts_with(NIX_STORE));
-    if !copy_installed && exe.is_absolute() && plain && !own_copy && trusted(exe) { exe.to_path_buf() } else { PathBuf::from(INSTALLED_EXE) }
+    let own_copy = Path::new(INSTALLED_EXE)
+        .parent()
+        .is_some_and(|dir| exe.starts_with(dir));
+    let plain = exe
+        .to_str()
+        .is_some_and(|p| p.chars().all(plain_path_char) && !p.starts_with(NIX_STORE));
+    if !copy_installed && exe.is_absolute() && plain && !own_copy && trusted(exe) {
+        exe.to_path_buf()
+    } else {
+        PathBuf::from(INSTALLED_EXE)
+    }
 }
 
 /// The start lines Mandara writes into its login configs, around the
 /// binary's path: Niri's KDL, Hyprland's hyprlang and Hyprland's Lua.
 const START_LINES: [(&str, &str); 3] = [
-    ("spawn-at-startup \"sh\" \"-c\" \"", " greeter; niri msg action quit --skip-confirmation\""),
+    (
+        "spawn-at-startup \"sh\" \"-c\" \"",
+        " greeter; niri msg action quit --skip-confirmation\"",
+    ),
     ("exec-once = ", " greeter; hyprctl dispatch exit"),
-    ("hl.on(\"hyprland.start\", function() hl.exec_cmd(\"", " greeter; hyprctl dispatch 'hl.dsp.exit()'\") end)"),
+    (
+        "hl.on(\"hyprland.start\", function() hl.exec_cmd(\"",
+        " greeter; hyprctl dispatch 'hl.dsp.exit()'\") end)",
+    ),
 ];
 
 /// What a refresh does with an existing login config.
@@ -212,7 +251,9 @@ pub enum Retarget {
 /// the file stays as the person left it. Parsing a person's KDL or Lua to
 /// find a reworded start command would guess, so those are `Unknown`.
 pub fn retarget_greeter(path: &str, config: &str, greeter: &Path) -> Retarget {
-    let Some(new) = greeter.to_str() else { return Retarget::Unknown };
+    let Some(new) = greeter.to_str() else {
+        return Retarget::Unknown;
+    };
     let mut found = None;
     let mut at = 0;
     let inactive = inactive_lines(config, Syntax::of(path));
@@ -220,8 +261,12 @@ pub fn retarget_greeter(path: &str, config: &str, greeter: &Path) -> Retarget {
         let start = at;
         at += line.len();
         let trimmed = line.trim();
-        let old = START_LINES.iter().find_map(|(before, after)| trimmed.strip_prefix(before)?.strip_suffix(after));
-        let Some(old) = old.filter(|p| p.starts_with('/') && p.chars().all(plain_path_char)) else { continue };
+        let old = START_LINES
+            .iter()
+            .find_map(|(before, after)| trimmed.strip_prefix(before)?.strip_suffix(after));
+        let Some(old) = old.filter(|p| p.starts_with('/') && p.chars().all(plain_path_char)) else {
+            continue;
+        };
         if inactive.get(index).copied().unwrap_or(false) {
             continue;
         }
@@ -237,7 +282,9 @@ pub fn retarget_greeter(path: &str, config: &str, greeter: &Path) -> Retarget {
         // compositor runs, so the refresh warns instead of editing it.
         None => Retarget::Unknown,
         Some((_, _, old)) if old == new => Retarget::Current,
-        Some((from, to, _)) => Retarget::Changed(format!("{}{new}{}", &config[..from], &config[to..])),
+        Some((from, to, _)) => {
+            Retarget::Changed(format!("{}{new}{}", &config[..from], &config[to..]))
+        }
     }
 }
 
@@ -289,7 +336,10 @@ fn inactive_lines(config: &str, syntax: Syntax) -> Vec<bool> {
     let mut lines = Vec::new();
     for line in config.split_inclusive('\n') {
         let bytes = line.as_bytes();
-        let first = bytes.iter().position(|b| !b.is_ascii_whitespace() && *b != b'\n').unwrap_or(bytes.len());
+        let first = bytes
+            .iter()
+            .position(|b| !b.is_ascii_whitespace() && *b != b'\n')
+            .unwrap_or(bytes.len());
         let mut inactive = false;
         let mut i = 0;
         let mut quote: Option<u8> = None;
@@ -304,7 +354,11 @@ fn inactive_lines(config: &str, syntax: Syntax) -> Vec<bool> {
                         state = Lexical::KdlBlock(depth + 1);
                         i += 2;
                     } else if rest.starts_with(b"*/") {
-                        state = if depth <= 1 { Lexical::Code } else { Lexical::KdlBlock(depth - 1) };
+                        state = if depth <= 1 {
+                            Lexical::Code
+                        } else {
+                            Lexical::KdlBlock(depth - 1)
+                        };
                         i += 2;
                     } else {
                         i += 1;
@@ -321,7 +375,10 @@ fn inactive_lines(config: &str, syntax: Syntax) -> Vec<bool> {
                     continue;
                 }
                 Lexical::KdlRaw(level) => {
-                    if rest[0] == b'"' && rest.len() > level && rest[1..1 + level].iter().all(|&b| b == b'#') {
+                    if rest[0] == b'"'
+                        && rest.len() > level
+                        && rest[1..1 + level].iter().all(|&b| b == b'#')
+                    {
                         state = Lexical::Code;
                         i += level + 1;
                     } else {
@@ -365,7 +422,11 @@ fn inactive_lines(config: &str, syntax: Syntax) -> Vec<bool> {
             if syntax != Syntax::Lua && rest.starts_with(b"//") {
                 break;
             }
-            if syntax == Syntax::Kdl && rest[0] == b'r' && (i == 0 || !is_ident_byte(bytes[i - 1])) && let Some(level) = raw_open(&rest[1..]) {
+            if syntax == Syntax::Kdl
+                && rest[0] == b'r'
+                && (i == 0 || !is_ident_byte(bytes[i - 1]))
+                && let Some(level) = raw_open(&rest[1..])
+            {
                 state = Lexical::KdlRaw(level);
                 i += 1 + level + 1;
                 continue;
@@ -396,7 +457,10 @@ fn inactive_lines(config: &str, syntax: Syntax) -> Vec<bool> {
                 i += 1;
                 continue;
             }
-            if syntax == Syntax::Lua && rest[0] == b'[' && let Some(level) = long_open(rest) {
+            if syntax == Syntax::Lua
+                && rest[0] == b'['
+                && let Some(level) = long_open(rest)
+            {
                 state = Lexical::LuaString(level);
                 i += level + 2;
                 continue;
@@ -430,7 +494,10 @@ fn is_ident_byte(b: u8) -> bool {
 }
 
 fn closes_long(bytes: &[u8], level: usize) -> bool {
-    bytes.first() == Some(&b']') && bytes.len() >= level + 2 && bytes[1..1 + level].iter().all(|&b| b == b'=') && bytes[1 + level] == b']'
+    bytes.first() == Some(&b']')
+        && bytes.len() >= level + 2
+        && bytes[1..1 + level].iter().all(|&b| b == b'=')
+        && bytes[1 + level] == b']'
 }
 
 /// The Hyprland greeter configs: hyprlang (≤ 0.56) and Lua (0.57+, where
@@ -441,7 +508,8 @@ pub const NIRI_GREETER_KDL: &str = "/etc/mandara/greeter-niri.kdl";
 
 /// Whether the installed Hyprland only reads Lua configs.
 fn hyprland_lua() -> bool {
-    mandara_config::compositor::installed_version(mandara_config::compositor::Target::Hyprland).is_some_and(mandara_config::compositor::hyprland_reads_lua)
+    mandara_config::compositor::installed_version(mandara_config::compositor::Target::Hyprland)
+        .is_some_and(mandara_config::compositor::hyprland_reads_lua)
 }
 
 /// Path and text of Hyprland's greeter config in the dialect it reads.
@@ -468,14 +536,20 @@ pub fn hyprland_greeter_config(lua: bool, exe: &Path) -> (&'static str, String) 
 /// The display manager behind `display-manager.service` (`sddm`, `gdm`…).
 pub fn current_display_manager(link: &Path) -> Option<String> {
     let target = std::fs::read_link(link).ok()?;
-    let name = target.file_name()?.to_string_lossy().trim_end_matches(".service").to_string();
+    let name = target
+        .file_name()?
+        .to_string_lossy()
+        .trim_end_matches(".service")
+        .to_string();
     (!name.is_empty()).then_some(name)
 }
 
 /// Rewrites an existing greetd config: keeps `[terminal]` and any other
 /// tables (e.g. `initial_session`), replaces `[default_session]`.
 pub fn render_greetd_config(existing: Option<&str>, command: &str, user: &str) -> String {
-    let mut table: toml::Table = existing.and_then(|t| toml::from_str(t).ok()).unwrap_or_default();
+    let mut table: toml::Table = existing
+        .and_then(|t| toml::from_str(t).ok())
+        .unwrap_or_default();
     let mut session = toml::Table::new();
     session.insert("command".into(), toml::Value::String(command.into()));
     session.insert("user".into(), toml::Value::String(user.into()));
@@ -485,14 +559,22 @@ pub fn render_greetd_config(existing: Option<&str>, command: &str, user: &str) -
         terminal.insert("vt".into(), toml::Value::Integer(FRESH_VT));
         table.insert("terminal".into(), toml::Value::Table(terminal));
     }
-    format!("{MARKER}; previous file: {GREETD_CONFIG}.{BACKUP_SUFFIX}\n\n{}", toml::to_string(&table).unwrap_or_default())
+    format!(
+        "{MARKER}; previous file: {GREETD_CONFIG}.{BACKUP_SUFFIX}\n\n{}",
+        toml::to_string(&table).unwrap_or_default()
+    )
 }
 
 /// The greeter user from an existing config, else `greeter`.
 pub fn greeter_user(existing: Option<&str>) -> String {
     existing
         .and_then(|t| toml::from_str::<toml::Table>(t).ok())
-        .and_then(|t| t.get("default_session")?.get("user")?.as_str().map(str::to_string))
+        .and_then(|t| {
+            t.get("default_session")?
+                .get("user")?
+                .as_str()
+                .map(str::to_string)
+        })
         .unwrap_or_else(|| "greeter".into())
 }
 
@@ -508,7 +590,8 @@ pub(crate) fn passwd_ids_in(root: &Path, user: &str) -> Option<(u32, u32)> {
         let passwd = std::fs::read_to_string(root.join(file)).ok()?;
         passwd.lines().find_map(|l| {
             let f: Vec<&str> = l.split(':').collect();
-            (f.len() >= 4 && f[0] == user).then(|| Some((f[2].parse().ok()?, f[3].parse().ok()?)))?
+            (f.len() >= 4 && f[0] == user)
+                .then(|| Some((f[2].parse().ok()?, f[3].parse().ok()?)))?
         })
     })
 }
@@ -547,7 +630,11 @@ impl InstallPlan {
         let root = crate::manager::SysRoot::system();
         let greeter = greeter_exe(&root, &exe);
         let new_config = render_greetd_config(existing.as_deref(), &kiosk.command(&greeter), &user);
-        let current_dm = if root.freebsd() { crate::manager::display_manager(&root) } else { current_display_manager(Path::new("/etc/systemd/system/display-manager.service")) };
+        let current_dm = if root.freebsd() {
+            crate::manager::display_manager(&root)
+        } else {
+            current_display_manager(Path::new("/etc/systemd/system/display-manager.service"))
+        };
         let mut commands = Vec::new();
         let mut undo = Vec::new();
         let mut service = |verb: &str, unit: &str| {
@@ -562,13 +649,17 @@ impl InstallPlan {
         }
         let mut warnings = Vec::new();
         if !crate::sessions::program_exists("greetd") && !Path::new("/usr/bin/greetd").exists() {
-            warnings.push("greetd is not installed (package `greetd`); install it before rebooting.".into());
+            warnings.push(
+                "greetd is not installed (package `greetd`); install it before rebooting.".into(),
+            );
         }
         if !crate::sessions::program_exists(kiosk.program()) {
             warnings.push(format!("`{}` is not installed; install it (package `{}`) or pick another with --compositor.", kiosk.program(), kiosk.program().to_lowercase()));
         }
         if passwd_ids(&user).is_none() {
-            warnings.push(format!("user `{user}` does not exist yet (the greetd package normally creates it)."));
+            warnings.push(format!(
+                "user `{user}` does not exist yet (the greetd package normally creates it)."
+            ));
         }
         if let Some(dm) = current_dm.as_deref()
             && !KNOWN_DMS.contains(&dm)
@@ -576,7 +667,19 @@ impl InstallPlan {
             warnings.push(format!("display-manager.service points to `{dm}`, which isn't a display manager this installer knows; check before applying."));
         }
         let console = crate::console_unit::plan(&root, Some(&greeter));
-        InstallPlan { kiosk, exe, greeter, greeter_user: user, existing, new_config, current_dm, commands, undo, console, warnings }
+        InstallPlan {
+            kiosk,
+            exe,
+            greeter,
+            greeter_user: user,
+            existing,
+            new_config,
+            current_dm,
+            commands,
+            undo,
+            console,
+            warnings,
+        }
     }
 
     pub fn describe(&self) -> String {
@@ -585,24 +688,56 @@ impl InstallPlan {
         if self.greeter == Path::new(INSTALLED_EXE) {
             let _ = writeln!(s, "  1. Copy {} → {INSTALLED_EXE}", self.exe.display());
         } else {
-            let _ = writeln!(s, "  1. Run {} as the login screen (root-owned: nothing to copy)", self.greeter.display());
+            let _ = writeln!(
+                s,
+                "  1. Run {} as the login screen (root-owned: nothing to copy)",
+                self.greeter.display()
+            );
         }
-        let _ = writeln!(s, "  2. Create {} and {} (drop .webm/.mkv/.ivf clips and images there)", crate::config::SYSTEM_VIDEOS, crate::config::SYSTEM_IMAGES);
-        let _ = writeln!(s, "  3. Create {STATE_DIR} owned by `{}` (remembers the last user / session)", self.greeter_user);
-        let _ = writeln!(s, "  4. Create {} (sticky, like /tmp): sessions share each person's wallpaper there", mandara_config::paths::LOGIN_WALLPAPER_DIR);
-        let _ = writeln!(s, "  5. Write {} if missing (theme, language, video settings)", crate::config::SYSTEM_CONFIG);
+        let _ = writeln!(
+            s,
+            "  2. Create {} and {} (drop .webm/.mkv/.ivf clips and images there)",
+            crate::config::SYSTEM_VIDEOS,
+            crate::config::SYSTEM_IMAGES
+        );
+        let _ = writeln!(
+            s,
+            "  3. Create {STATE_DIR} owned by `{}` (remembers the last user / session)",
+            self.greeter_user
+        );
+        let _ = writeln!(
+            s,
+            "  4. Create {} (sticky, like /tmp): sessions share each person's wallpaper there",
+            mandara_config::paths::LOGIN_WALLPAPER_DIR
+        );
+        let _ = writeln!(
+            s,
+            "  5. Write {} if missing (theme, language, video settings)",
+            crate::config::SYSTEM_CONFIG
+        );
         let mut n = 6;
         if let Some((path, _)) = self.kiosk.config_file(&self.greeter) {
-            let _ = writeln!(s, "  {n}. Write {path} ({} as the greeter's compositor)", self.kiosk.program());
+            let _ = writeln!(
+                s,
+                "  {n}. Write {path} ({} as the greeter's compositor)",
+                self.kiosk.program()
+            );
             n += 1;
         }
         if self.console.is_some() {
-            let _ = writeln!(s, "  {n}. Write {} (greetd's console stays empty, without a cursor, in the login screen's colour)", crate::console_unit::DROPIN);
+            let _ = writeln!(
+                s,
+                "  {n}. Write {} (greetd's console stays empty, without a cursor, in the login screen's colour)",
+                crate::console_unit::DROPIN
+            );
             n += 1;
         }
         match &self.existing {
             Some(_) => {
-                let _ = writeln!(s, "  {n}. Back up {GREETD_CONFIG} → {GREETD_CONFIG}.{BACKUP_SUFFIX} and write:");
+                let _ = writeln!(
+                    s,
+                    "  {n}. Back up {GREETD_CONFIG} → {GREETD_CONFIG}.{BACKUP_SUFFIX} and write:"
+                );
             }
             None => {
                 let _ = writeln!(s, "  {n}. Write {GREETD_CONFIG}:");
@@ -614,17 +749,26 @@ impl InstallPlan {
         let _ = writeln!(s);
         match self.current_dm.as_deref() {
             Some("greetd") => {
-                let _ = writeln!(s, "  greetd is already the display manager; nothing to switch.");
+                let _ = writeln!(
+                    s,
+                    "  greetd is already the display manager; nothing to switch."
+                );
             }
             Some(dm) => {
                 let _ = writeln!(s, "  Current display manager: {dm}");
             }
             None => {
-                let _ = writeln!(s, "  No display manager is enabled (display-manager.service is not set).");
+                let _ = writeln!(
+                    s,
+                    "  No display manager is enabled (display-manager.service is not set)."
+                );
             }
         }
         if !self.commands.is_empty() {
-            let _ = writeln!(s, "  To switch at the next boot (run with --apply to do it now; nothing is stopped or started):");
+            let _ = writeln!(
+                s,
+                "  To switch at the next boot (run with --apply to do it now; nothing is stopped or started):"
+            );
             for c in &self.commands {
                 let _ = writeln!(s, "      sudo {}", c.join(" "));
             }
@@ -638,7 +782,9 @@ impl InstallPlan {
     /// Performs the plan (root only). Service commands run only with `apply`.
     pub fn execute(&self, apply: bool) -> Result<(), String> {
         if !is_root() {
-            return Err("not running as root: re-run with sudo to install (nothing was changed)".into());
+            return Err(
+                "not running as root: re-run with sudo to install (nothing was changed)".into(),
+            );
         }
         self.perform(Path::new("/"), apply, &mut SystemRunner)
     }
@@ -647,7 +793,12 @@ impl InstallPlan {
     /// fixture trees). A failing step puts back every file it wrote and
     /// undoes the service commands that already ran, so a failed switch
     /// never leaves the old display manager disabled and greetd not enabled.
-    pub(crate) fn perform(&self, root: &Path, apply: bool, runner: &mut dyn Runner) -> Result<(), String> {
+    pub(crate) fn perform(
+        &self,
+        root: &Path,
+        apply: bool,
+        runner: &mut dyn Runner,
+    ) -> Result<(), String> {
         for line in install_runtime(root, &self.exe, &self.greeter, &self.greeter_user)? {
             println!("✓ {line}");
         }
@@ -670,13 +821,24 @@ impl InstallPlan {
                 notes.push(err);
             }
         }
-        let tail = if notes.is_empty() { "everything was rolled back".to_string() } else { format!("rollback problems: {}", notes.join("; ")) };
+        let tail = if notes.is_empty() {
+            "everything was rolled back".to_string()
+        } else {
+            format!("rollback problems: {}", notes.join("; "))
+        };
         Err(format!("{e}\n({tail})"))
     }
 
     /// The writes and service commands of [`Self::perform`], recording what
     /// each one changed so a failure can undo it.
-    fn switch(&self, root: &Path, apply: bool, runner: &mut dyn Runner, written: &mut Vec<Written>, done: &mut usize) -> Result<(), String> {
+    fn switch(
+        &self,
+        root: &Path,
+        apply: bool,
+        runner: &mut dyn Runner,
+        written: &mut Vec<Written>,
+        done: &mut usize,
+    ) -> Result<(), String> {
         if let Some((path, text)) = self.kiosk.config_file(&self.greeter) {
             write_tracked(&under(root, path), &text, written)?;
             println!("✓ wrote {path}");
@@ -684,13 +846,15 @@ impl InstallPlan {
         // greetd config (backup first; an existing backup is kept).
         let config = under(root, GREETD_CONFIG);
         let greetd_dir = config.parent().unwrap_or(root);
-        std::fs::create_dir_all(greetd_dir).map_err(|e| format!("{}: {e}", greetd_dir.display()))?;
+        std::fs::create_dir_all(greetd_dir)
+            .map_err(|e| format!("{}: {e}", greetd_dir.display()))?;
         let backup = under(root, &format!("{GREETD_CONFIG}.{BACKUP_SUFFIX}"));
         if let Some(existing) = &self.existing
             && !existing.starts_with(MARKER)
             && !backup.exists()
         {
-            write_tracked(&backup, existing, written).map_err(|e| format!("backing up greetd config: {e}"))?;
+            write_tracked(&backup, existing, written)
+                .map_err(|e| format!("backing up greetd config: {e}"))?;
             println!("✓ backed up the previous greetd config to {GREETD_CONFIG}.{BACKUP_SUFFIX}");
         }
         write_tracked(&config, &self.new_config, written)?;
@@ -701,13 +865,17 @@ impl InstallPlan {
         }
         // Services.
         if self.commands.is_empty() {
-            println!("\ngreetd is already enabled; Mandara Login appears at the next greetd start (reboot).");
+            println!(
+                "\ngreetd is already enabled; Mandara Login appears at the next greetd start (reboot)."
+            );
         } else if apply {
             for c in &self.commands {
                 runner.run(c)?;
                 *done += 1;
             }
-            println!("\nDone. Mandara Login takes over at the next boot. Your current session was not touched.");
+            println!(
+                "\nDone. Mandara Login takes over at the next boot. Your current session was not touched."
+            );
         } else {
             println!("\nFiles are in place. To switch display managers at the next boot run:");
             for c in &self.commands {
@@ -731,7 +899,9 @@ impl Written {
     fn undo(self) -> Result<(), String> {
         match self {
             Written::Replaced(path, text) => write_atomic(&path, &text),
-            Written::Created(path) => std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display())),
+            Written::Created(path) => {
+                std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
+            }
         }
     }
 }
@@ -769,7 +939,9 @@ fn record_previous_dm(root: &Path, dm: &str) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
     match std::fs::DirBuilder::new().mode(BACKUP_DIR_MODE).create(dir) {
-        Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return Err(format!("{}: {e}", dir.display())),
+        Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => {
+            return Err(format!("{}: {e}", dir.display()));
+        }
         _ => {}
     }
     write_atomic(&path, &format!("{dm}\n"))
@@ -784,7 +956,11 @@ fn record_previous_dm(root: &Path, dm: &str) -> Result<(), String> {
 fn read_previous_dm(root: &Path) -> Option<String> {
     let current = previous_dm_path(root);
     let legacy = under(root, STATE_DIR).join(PREVIOUS_DM_FILE);
-    let text = read_small_file(&current).or_else(|| owned_by_us(&legacy).then(|| read_small_file(&legacy)).flatten())?;
+    let text = read_small_file(&current).or_else(|| {
+        owned_by_us(&legacy)
+            .then(|| read_small_file(&legacy))
+            .flatten()
+    })?;
     let dm = text.trim();
     plain_unit_stem(dm).then(|| dm.to_string())
 }
@@ -793,13 +969,19 @@ fn read_previous_dm(root: &Path) -> Option<String> {
 fn read_small_file(path: &Path) -> Option<String> {
     use std::io::Read as _;
     use std::os::unix::fs::OpenOptionsExt as _;
-    let file = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(path).ok()?;
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+        .ok()?;
     if !file.metadata().ok()?.is_file() {
         return None;
     }
     let mut text = String::new();
     // One byte more than allowed: a longer file is refused, not cut short.
-    file.take(PREVIOUS_DM_MAX_BYTES + 1).read_to_string(&mut text).ok()?;
+    file.take(PREVIOUS_DM_MAX_BYTES + 1)
+        .read_to_string(&mut text)
+        .ok()?;
     (text.len() as u64 <= PREVIOUS_DM_MAX_BYTES).then_some(text)
 }
 
@@ -814,7 +996,8 @@ fn put_exe(exe: &Path, dst: &Path) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt as _;
     let tmp = dst.with_extension("new");
     std::fs::copy(exe, &tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
-    std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(EXE_MODE)).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(EXE_MODE))
+        .map_err(|e| format!("{}: {e}", tmp.display()))?;
     std::fs::rename(&tmp, dst).map_err(|e| format!("{}: {e}", dst.display()))
 }
 
@@ -824,7 +1007,10 @@ fn put_exe(exe: &Path, dst: &Path) -> Result<(), String> {
 /// without Mandara Login alone. `Ok(true)` when it was replaced.
 pub fn refresh_installed_exe(root: &Path, exe: &Path) -> Result<bool, String> {
     let dst = under(root, INSTALLED_EXE);
-    if !dst.is_file() || std::fs::canonicalize(exe).ok() == std::fs::canonicalize(&dst).ok() || mandara_config::admin::same_contents(exe, &dst) {
+    if !dst.is_file()
+        || std::fs::canonicalize(exe).ok() == std::fs::canonicalize(&dst).ok()
+        || mandara_config::admin::same_contents(exe, &dst)
+    {
         return Ok(false);
     }
     put_exe(exe, &dst).map(|()| true)
@@ -836,7 +1022,12 @@ pub fn refresh_installed_exe(root: &Path, exe: &Path) -> Result<bool, String> {
 /// (owned by the greeter user) and a default system config if there is
 /// none. Returns one line per step done. Never touches greetd's config or
 /// any service.
-pub fn install_runtime(root: &Path, exe: &Path, greeter: &Path, greeter_user: &str) -> Result<Vec<String>, String> {
+pub fn install_runtime(
+    root: &Path,
+    exe: &Path,
+    greeter: &Path,
+    greeter_user: &str,
+) -> Result<Vec<String>, String> {
     use std::os::unix::fs::PermissionsExt as _;
     let err = |what: &Path, e: std::io::Error| format!("{}: {e}", what.display());
     let mut done = Vec::new();
@@ -854,7 +1045,10 @@ pub fn install_runtime(root: &Path, exe: &Path, greeter: &Path, greeter_user: &s
     // image (Fedora Atomic, openSUSE Aeon); the login screen looks there too.
     let mut media_parent = "/usr/share/mandara/login";
     let mut media_ready = false;
-    for (system, local) in [(crate::config::SYSTEM_VIDEOS, crate::config::LOCAL_VIDEOS), (crate::config::SYSTEM_IMAGES, crate::config::LOCAL_IMAGES)] {
+    for (system, local) in [
+        (crate::config::SYSTEM_VIDEOS, crate::config::LOCAL_VIDEOS),
+        (crate::config::SYSTEM_IMAGES, crate::config::LOCAL_IMAGES),
+    ] {
         let Some((d, fell_back)) = media_dir_if_writable(root, system, local)? else {
             continue;
         };
@@ -865,14 +1059,19 @@ pub fn install_runtime(root: &Path, exe: &Path, greeter: &Path, greeter_user: &s
         // image gave it: changing them would fail and stop the installation.
         match std::fs::set_permissions(&d, std::fs::Permissions::from_mode(MEDIA_DIR_MODE)) {
             Ok(()) => media_ready = true,
-            Err(e) if e.kind() == std::io::ErrorKind::ReadOnlyFilesystem && d.is_dir() => media_ready = true,
+            Err(e) if e.kind() == std::io::ErrorKind::ReadOnlyFilesystem && d.is_dir() => {
+                media_ready = true
+            }
             Err(e) => return Err(err(&d, e)),
         }
     }
     if media_ready {
         done.push(format!("media folders under {media_parent}"));
     } else {
-        done.push("media folders left as they are: /usr/share and /usr/local/share are read-only".to_string());
+        done.push(
+            "media folders left as they are: /usr/share and /usr/local/share are read-only"
+                .to_string(),
+        );
     }
     // 3. State dir.
     let state = under(root, STATE_DIR);
@@ -880,21 +1079,28 @@ pub fn install_runtime(root: &Path, exe: &Path, greeter: &Path, greeter_user: &s
     if let Some((uid, gid)) = passwd_ids_in(root, greeter_user) {
         std::os::unix::fs::chown(&state, Some(uid), Some(gid)).map_err(|e| err(&state, e))?;
     }
-    std::fs::set_permissions(&state, std::fs::Permissions::from_mode(STATE_DIR_MODE)).map_err(|e| err(&state, e))?;
+    std::fs::set_permissions(&state, std::fs::Permissions::from_mode(STATE_DIR_MODE))
+        .map_err(|e| err(&state, e))?;
     // 4. The shared folder sessions copy each person's wallpaper into.
-    let shared = mandara_config::paths::ensure_login_wallpaper_dir(root).map_err(|e| err(&under(root, mandara_config::paths::LOGIN_WALLPAPER_DIR), e))?;
+    let shared = mandara_config::paths::ensure_login_wallpaper_dir(root)
+        .map_err(|e| err(&under(root, mandara_config::paths::LOGIN_WALLPAPER_DIR), e))?;
     done.push(format!("shared wallpaper folder {}", shared.display()));
     // 5. Greeter config (only when missing).
     let sys = under(root, crate::config::SYSTEM_CONFIG);
     if !sys.exists() {
         let parent = sys.parent().unwrap_or(root).to_path_buf();
         std::fs::create_dir_all(&parent).map_err(|e| err(&parent, e))?;
-        let text = format!("{MARKER}\n{}", toml::to_string(&crate::config::GreeterConfig::default()).unwrap_or_default());
+        let text = format!(
+            "{MARKER}\n{}",
+            toml::to_string(&crate::config::GreeterConfig::default()).unwrap_or_default()
+        );
         std::fs::write(&sys, text).map_err(|e| err(&sys, e))?;
         done.push(format!("wrote {}", crate::config::SYSTEM_CONFIG));
     }
     // 6. The login screen's language pack, next to the copy.
-    let lang = crate::config::GreeterConfig::load_from(&sys).unwrap_or_default().lang();
+    let lang = crate::config::GreeterConfig::load_from(&sys)
+        .unwrap_or_default()
+        .lang();
     match install_language_pack(root, lang) {
         Ok(Some(line)) => done.push(line),
         Ok(None) => {}
@@ -913,7 +1119,10 @@ pub const SYSTEM_LOCALES: &str = "/usr/local/share";
 /// copied from a pack this binary can see (its own tarball or package, the
 /// user who ran the command), else downloaded from this version's signed
 /// release. `None` for English (no pack) or when it's already there.
-pub fn install_language_pack(root: &Path, lang: mandara_i18n::Lang) -> Result<Option<String>, String> {
+pub fn install_language_pack(
+    root: &Path,
+    lang: mandara_i18n::Lang,
+) -> Result<Option<String>, String> {
     use mandara_i18n::packs;
     if lang == mandara_i18n::Lang::En {
         return Ok(None);
@@ -925,28 +1134,55 @@ pub fn install_language_pack(root: &Path, lang: mandara_i18n::Lang) -> Result<Op
         return Ok(None);
     }
     // The person who ran `sudo` / `pkexec` keeps the packs in their home.
-    let invoker = std::env::var("SUDO_UID").or_else(|_| std::env::var("PKEXEC_UID")).ok().and_then(|uid| uid.parse::<u32>().ok()).and_then(home_of);
-    let candidates = invoker.map(|home| home.join(".local/share").join(packs::DIR).join(version).join(packs::file_name(lang))).into_iter().chain(packs::find(lang, version).map(|(p, _)| p));
+    let invoker = std::env::var("SUDO_UID")
+        .or_else(|_| std::env::var("PKEXEC_UID"))
+        .ok()
+        .and_then(|uid| uid.parse::<u32>().ok())
+        .and_then(home_of);
+    let candidates = invoker
+        .map(|home| {
+            home.join(".local/share")
+                .join(packs::DIR)
+                .join(version)
+                .join(packs::file_name(lang))
+        })
+        .into_iter()
+        .chain(packs::find(lang, version).map(|(p, _)| p));
     for path in candidates {
         if let Ok(bytes) = std::fs::read(&path)
             && packs::install(lang, version, &bytes, &dir).is_ok()
         {
-            return Ok(Some(format!("{} language pack for the login screen (from {})", lang.code(), path.display())));
+            return Ok(Some(format!(
+                "{} language pack for the login screen (from {})",
+                lang.code(),
+                path.display()
+            )));
         }
     }
     if root != Path::new("/") {
         // A fixture tree (tests): never the network.
         return Err(format!("no {} pack for {version} to copy", lang.code()));
     }
-    let langpacks = mandara_services::self_update::langpacks::published(&mandara_services::self_update::api_base(), version)?;
+    let langpacks = mandara_services::self_update::langpacks::published(
+        &mandara_services::self_update::api_base(),
+        version,
+    )?;
     mandara_services::self_update::langpacks::download(&langpacks, lang, &dir, &|_, _| {})?;
-    Ok(Some(format!("{} language pack for the login screen (downloaded for {version})", lang.code())))
+    Ok(Some(format!(
+        "{} language pack for the login screen (downloaded for {version})",
+        lang.code()
+    )))
 }
 
 /// Creates the media folder `system` under `root` with `mkdir`, or `local`
 /// when `system` is on a read-only file system (an image-based system's
 /// `/usr`). The folder made, and whether it is `local`.
-fn media_dir(root: &Path, system: &str, local: &str, mkdir: &dyn Fn(&Path) -> std::io::Result<()>) -> Result<(PathBuf, bool), String> {
+fn media_dir(
+    root: &Path,
+    system: &str,
+    local: &str,
+    mkdir: &dyn Fn(&Path) -> std::io::Result<()>,
+) -> Result<(PathBuf, bool), String> {
     let d = under(root, system);
     match mkdir(&d) {
         Ok(()) => Ok((d, false)),
@@ -962,7 +1198,11 @@ fn media_dir(root: &Path, system: &str, local: &str, mkdir: &dyn Fn(&Path) -> st
 /// [`media_dir`], except that a folder missing from both read-only
 /// locations is skipped (`None`) instead of failing the installation. The
 /// login screen uses its generated background when no media folder exists.
-fn media_dir_if_writable(root: &Path, system: &str, local: &str) -> Result<Option<(PathBuf, bool)>, String> {
+fn media_dir_if_writable(
+    root: &Path,
+    system: &str,
+    local: &str,
+) -> Result<Option<(PathBuf, bool)>, String> {
     let system_dir = under(root, system);
     if system_dir.is_dir() {
         return Ok(Some((system_dir, false)));
@@ -971,10 +1211,20 @@ fn media_dir_if_writable(root: &Path, system: &str, local: &str) -> Result<Optio
     let read_only = |e: &std::io::Error| e.kind() == std::io::ErrorKind::ReadOnlyFilesystem;
     match media_dir(root, system, local, &|d| {
         // A local folder that already exists is reused without creating it.
-        if d == local_dir && local_dir.is_dir() { Ok(()) } else { std::fs::create_dir_all(d) }
+        if d == local_dir && local_dir.is_dir() {
+            Ok(())
+        } else {
+            std::fs::create_dir_all(d)
+        }
     }) {
         Ok(found) => Ok(Some(found)),
-        Err(_) if !local_dir.is_dir() && std::fs::create_dir_all(&local_dir).is_err_and(|e| read_only(&e)) && std::fs::create_dir_all(&system_dir).is_err_and(|e| read_only(&e)) => Ok(None),
+        Err(_)
+            if !local_dir.is_dir()
+                && std::fs::create_dir_all(&local_dir).is_err_and(|e| read_only(&e))
+                && std::fs::create_dir_all(&system_dir).is_err_and(|e| read_only(&e)) =>
+        {
+            Ok(None)
+        }
         Err(e) => Err(e),
     }
 }
@@ -988,17 +1238,33 @@ fn home_of(uid: u32) -> Option<PathBuf> {
         if pw.is_null() || (*pw).pw_dir.is_null() {
             return None;
         }
-        Some(PathBuf::from(std::ffi::CStr::from_ptr((*pw).pw_dir).to_string_lossy().into_owned()))
+        Some(PathBuf::from(
+            std::ffi::CStr::from_ptr((*pw).pw_dir)
+                .to_string_lossy()
+                .into_owned(),
+        ))
     }
 }
 
 /// Runs `commands`; when one fails, runs the `undo` of those that already
 /// ran (newest first) so the system keeps the display manager it had.
-fn run_switch(commands: &[Vec<String>], undo: &[Vec<String>], runner: &mut dyn Runner) -> Result<(), String> {
+fn run_switch(
+    commands: &[Vec<String>],
+    undo: &[Vec<String>],
+    runner: &mut dyn Runner,
+) -> Result<(), String> {
     for (done, c) in commands.iter().enumerate() {
         if let Err(e) = runner.run(c) {
-            let notes: Vec<String> = undo[..done].iter().rev().filter_map(|u| runner.run(u).err()).collect();
-            let tail = if notes.is_empty() { "the services were put back as they were".to_string() } else { format!("rollback problems: {}", notes.join("; ")) };
+            let notes: Vec<String> = undo[..done]
+                .iter()
+                .rev()
+                .filter_map(|u| runner.run(u).err())
+                .collect();
+            let tail = if notes.is_empty() {
+                "the services were put back as they were".to_string()
+            } else {
+                format!("rollback problems: {}", notes.join("; "))
+            };
             return Err(format!("{e}\n({tail})"));
         }
     }
@@ -1033,7 +1299,14 @@ impl UninstallPlan {
             }
         }
         let console = crate::console_unit::plan(&SysRoot::system(), None);
-        UninstallPlan { backup, ours, previous_dm, commands, undo, console }
+        UninstallPlan {
+            backup,
+            ours,
+            previous_dm,
+            commands,
+            undo,
+            console,
+        }
     }
 
     pub fn describe(&self) -> String {
@@ -1043,26 +1316,49 @@ impl UninstallPlan {
                 let _ = writeln!(s, "  1. Restore {} → {GREETD_CONFIG}", b.display());
             }
             (None, true) => {
-                let _ = writeln!(s, "  1. Remove {GREETD_CONFIG} (written by Mandara; there was no previous file)");
+                let _ = writeln!(
+                    s,
+                    "  1. Remove {GREETD_CONFIG} (written by Mandara; there was no previous file)"
+                );
             }
             (None, false) => {
-                let _ = writeln!(s, "  1. Leave {GREETD_CONFIG} alone (not written by Mandara)");
+                let _ = writeln!(
+                    s,
+                    "  1. Leave {GREETD_CONFIG} alone (not written by Mandara)"
+                );
             }
         }
-        let _ = writeln!(s, "  2. Remove {INSTALLED_EXE}, {NIRI_GREETER_KDL}, {HYPRLAND_GREETER_CONF}, {HYPRLAND_GREETER_LUA} and the language packs in {SYSTEM_LOCALES}/mandara/locales");
+        let _ = writeln!(
+            s,
+            "  2. Remove {INSTALLED_EXE}, {NIRI_GREETER_KDL}, {HYPRLAND_GREETER_CONF}, {HYPRLAND_GREETER_LUA} and the language packs in {SYSTEM_LOCALES}/mandara/locales"
+        );
         if self.console.is_some() {
-            let _ = writeln!(s, "     and greetd's console drop-in {}", crate::console_unit::DROPIN);
+            let _ = writeln!(
+                s,
+                "     and greetd's console drop-in {}",
+                crate::console_unit::DROPIN
+            );
         }
-        let _ = writeln!(s, "     (kept: {}, /usr/share/mandara/login, {STATE_DIR})", crate::config::SYSTEM_CONFIG);
+        let _ = writeln!(
+            s,
+            "     (kept: {}, /usr/share/mandara/login, {STATE_DIR})",
+            crate::config::SYSTEM_CONFIG
+        );
         match &self.previous_dm {
             Some(dm) => {
-                let _ = writeln!(s, "\n  To go back to {dm} at the next boot (run with --apply to do it now):");
+                let _ = writeln!(
+                    s,
+                    "\n  To go back to {dm} at the next boot (run with --apply to do it now):"
+                );
                 for c in &self.commands {
                     let _ = writeln!(s, "      sudo {}", c.join(" "));
                 }
             }
             None => {
-                let _ = writeln!(s, "\n  No previous display manager was recorded. Re-enable yours with e.g.:\n      sudo systemctl disable greetd.service && sudo systemctl enable sddm.service");
+                let _ = writeln!(
+                    s,
+                    "\n  No previous display manager was recorded. Re-enable yours with e.g.:\n      sudo systemctl disable greetd.service && sudo systemctl enable sddm.service"
+                );
             }
         }
         s
@@ -1070,7 +1366,9 @@ impl UninstallPlan {
 
     pub fn execute(&self, apply: bool) -> Result<(), String> {
         if !is_root() {
-            return Err("not running as root: re-run with sudo to uninstall (nothing was changed)".into());
+            return Err(
+                "not running as root: re-run with sudo to uninstall (nothing was changed)".into(),
+            );
         }
         self.perform(&SysRoot::system(), apply, &mut SystemRunner)
     }
@@ -1078,7 +1376,12 @@ impl UninstallPlan {
     /// [`Self::execute`] under `root` (tests use fixture roots). The
     /// previous display manager comes back even when greetd's console
     /// drop-in can't be removed: that is reported at the end instead.
-    pub(crate) fn perform(&self, root: &SysRoot, apply: bool, runner: &mut dyn Runner) -> Result<(), String> {
+    pub(crate) fn perform(
+        &self,
+        root: &SysRoot,
+        apply: bool,
+        runner: &mut dyn Runner,
+    ) -> Result<(), String> {
         let config = root.path(GREETD_CONFIG);
         if let Some(b) = &self.backup {
             std::fs::rename(b, &config).map_err(|e| format!("restoring {}: {e}", b.display()))?;
@@ -1087,12 +1390,21 @@ impl UninstallPlan {
             std::fs::remove_file(&config).map_err(|e| format!("{GREETD_CONFIG}: {e}"))?;
             println!("✓ removed {GREETD_CONFIG}");
         }
-        for f in [INSTALLED_EXE, NIRI_GREETER_KDL, HYPRLAND_GREETER_CONF, HYPRLAND_GREETER_LUA] {
+        for f in [
+            INSTALLED_EXE,
+            NIRI_GREETER_KDL,
+            HYPRLAND_GREETER_CONF,
+            HYPRLAND_GREETER_LUA,
+        ] {
             if std::fs::remove_file(root.path(f)).is_ok() {
                 println!("✓ removed {f}");
             }
         }
-        let console_failed = match self.console.as_ref().map(|change| crate::console_unit::apply(root, change)) {
+        let console_failed = match self
+            .console
+            .as_ref()
+            .map(|change| crate::console_unit::apply(root, change))
+        {
             Some(Ok(line)) => {
                 println!("✓ {line}");
                 None
@@ -1106,7 +1418,12 @@ impl UninstallPlan {
         }
         if apply && !self.commands.is_empty() {
             run_switch(&self.commands, &self.undo, runner)?;
-            println!("\nDone; {} returns at the next boot.", self.previous_dm.as_deref().unwrap_or("your display manager"));
+            println!(
+                "\nDone; {} returns at the next boot.",
+                self.previous_dm
+                    .as_deref()
+                    .unwrap_or("your display manager")
+            );
         } else if !self.commands.is_empty() {
             println!("\nTo switch back at the next boot run:");
             for c in &self.commands {
@@ -1115,7 +1432,10 @@ impl UninstallPlan {
         }
         match console_failed {
             // Harmless where it stays: its `-` prefix never stops greetd.
-            Some(e) => Err(format!("everything else was done, but greetd's console drop-in is still there ({e}); remove {} yourself", crate::console_unit::DROPIN)),
+            Some(e) => Err(format!(
+                "everything else was done, but greetd's console drop-in is still there ({e}); remove {} yourself",
+                crate::console_unit::DROPIN
+            )),
             None => Ok(()),
         }
     }
@@ -1131,18 +1451,57 @@ mod tests {
         let root = dir.path();
         std::fs::create_dir_all(root.join("etc")).unwrap();
         std::fs::create_dir_all(root.join("usr/lib")).unwrap();
-        std::fs::write(root.join("etc/passwd"), "root:x:0:0:root:/root:/bin/bash\nu:x:1000:1000::/var/home/u:/bin/bash\n").unwrap();
-        std::fs::write(root.join("usr/lib/passwd"), "greeter:x:973:973:greetd greeter user:/var/lib/greetd:/sbin/nologin\n").unwrap();
+        std::fs::write(
+            root.join("etc/passwd"),
+            "root:x:0:0:root:/root:/bin/bash\nu:x:1000:1000::/var/home/u:/bin/bash\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("usr/lib/passwd"),
+            "greeter:x:973:973:greetd greeter user:/var/lib/greetd:/sbin/nologin\n",
+        )
+        .unwrap();
         assert_eq!(passwd_ids_in(root, "u"), Some((1000, 1000)));
-        assert_eq!(passwd_ids_in(root, "greeter"), Some((973, 973)), "from /usr/lib/passwd");
+        assert_eq!(
+            passwd_ids_in(root, "greeter"),
+            Some((973, 973)),
+            "from /usr/lib/passwd"
+        );
         assert_eq!(passwd_ids_in(root, "nobody-here"), None);
-        let read_only_usr_share = |d: &Path| if d.starts_with(root.join("usr/share")) { Err(std::io::Error::from(std::io::ErrorKind::ReadOnlyFilesystem)) } else { std::fs::create_dir_all(d) };
-        let (d, local) = media_dir(root, crate::config::SYSTEM_VIDEOS, crate::config::LOCAL_VIDEOS, &read_only_usr_share).unwrap();
+        let read_only_usr_share = |d: &Path| {
+            if d.starts_with(root.join("usr/share")) {
+                Err(std::io::Error::from(std::io::ErrorKind::ReadOnlyFilesystem))
+            } else {
+                std::fs::create_dir_all(d)
+            }
+        };
+        let (d, local) = media_dir(
+            root,
+            crate::config::SYSTEM_VIDEOS,
+            crate::config::LOCAL_VIDEOS,
+            &read_only_usr_share,
+        )
+        .unwrap();
         assert!(local && d == root.join("usr/local/share/mandara/login/videos") && d.is_dir());
-        let (d, local) = media_dir(root, crate::config::SYSTEM_IMAGES, crate::config::LOCAL_IMAGES, &|d| std::fs::create_dir_all(d)).unwrap();
+        let (d, local) = media_dir(
+            root,
+            crate::config::SYSTEM_IMAGES,
+            crate::config::LOCAL_IMAGES,
+            &|d| std::fs::create_dir_all(d),
+        )
+        .unwrap();
         assert!(!local && d == root.join("usr/share/mandara/login/backgrounds"));
         let denied = |_: &Path| Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
-        assert!(media_dir(root, crate::config::SYSTEM_IMAGES, crate::config::LOCAL_IMAGES, &denied).is_err(), "only a read-only file system falls back");
+        assert!(
+            media_dir(
+                root,
+                crate::config::SYSTEM_IMAGES,
+                crate::config::LOCAL_IMAGES,
+                &denied
+            )
+            .is_err(),
+            "only a read-only file system falls back"
+        );
     }
 
     use super::*;
@@ -1162,21 +1521,55 @@ mod tests {
         let packaged = Path::new("/usr/bin/mandara");
         let trusted = |_: &Path| true;
         assert_eq!(greeter_exe_with(false, packaged, &trusted), packaged);
-        assert_eq!(greeter_exe_with(true, packaged, &trusted), copy(), "an existing copy stays");
-        assert_eq!(greeter_exe_with(false, packaged, &|_: &Path| false), copy(), "not root-owned");
-        for exe in ["/nix/store/abc-mandara/bin/mandara", "/opt/my apps/mandara", "/opt/mandara$variant/mandara", "/opt/a\"b/mandara", "/opt/a'b/mandara", "/opt/a%b/mandara", "mandara", "/usr/local/lib/mandara/mandara-admin", INSTALLED_EXE] {
-            assert_eq!(greeter_exe_with(false, Path::new(exe), &trusted), copy(), "{exe}");
+        assert_eq!(
+            greeter_exe_with(true, packaged, &trusted),
+            copy(),
+            "an existing copy stays"
+        );
+        assert_eq!(
+            greeter_exe_with(false, packaged, &|_: &Path| false),
+            copy(),
+            "not root-owned"
+        );
+        for exe in [
+            "/nix/store/abc-mandara/bin/mandara",
+            "/opt/my apps/mandara",
+            "/opt/mandara$variant/mandara",
+            "/opt/a\"b/mandara",
+            "/opt/a'b/mandara",
+            "/opt/a%b/mandara",
+            "mandara",
+            "/usr/local/lib/mandara/mandara-admin",
+            INSTALLED_EXE,
+        ] {
+            assert_eq!(
+                greeter_exe_with(false, Path::new(exe), &trusted),
+                copy(),
+                "{exe}"
+            );
         }
         // Everything greetd runs names that binary, and nothing else is stale.
         for kiosk in [Kiosk::Cage, Kiosk::Niri, Kiosk::Hyprland] {
             let command = kiosk.command(packaged);
-            assert!(command.starts_with("/usr/bin/mandara greeter handoff -- "), "{command}");
+            assert!(
+                command.starts_with("/usr/bin/mandara greeter handoff -- "),
+                "{command}"
+            );
             assert!(!kiosk.outdated_command(packaged, &command), "{command}");
-            assert!(kiosk.outdated_command(copy(), &command), "{command} after a switch to the copy");
-            assert!(kiosk.outdated_command(packaged, &kiosk.command(copy())), "{command} from the copy");
+            assert!(
+                kiosk.outdated_command(copy(), &command),
+                "{command} after a switch to the copy"
+            );
+            assert!(
+                kiosk.outdated_command(packaged, &kiosk.command(copy())),
+                "{command} from the copy"
+            );
             assert_eq!(Kiosk::in_command(&command), Some(kiosk));
             if let Some((_, text)) = kiosk.config_file(packaged) {
-                assert!(text.contains("/usr/bin/mandara greeter;") && !text.contains(INSTALLED_EXE), "{text}");
+                assert!(
+                    text.contains("/usr/bin/mandara greeter;") && !text.contains(INSTALLED_EXE),
+                    "{text}"
+                );
             }
         }
         let dropin = crate::console_unit::contents(packaged);
@@ -1197,29 +1590,65 @@ mod tests {
         };
         let exe = Path::new("/root/mandara");
         assert!(reachable_with(exe, &modes(0o755, 0o755, 0o755)));
-        assert!(!reachable_with(exe, &modes(0o755, 0o700, 0o755)), "a root-only home");
-        assert!(!reachable_with(exe, &modes(0o755, 0o755, 0o750)), "a binary others can't run");
-        assert!(!reachable_with(exe, &modes(0o700, 0o755, 0o755)), "every ancestor counts");
-        assert!(!reachable_with(exe, &modes(0o755, 0o755, 0o741)), "a greeter user in the group can't run it");
-        assert!(!reachable_with(Path::new("/root/missing"), &modes(0o755, 0o755, 0o755)));
+        assert!(
+            !reachable_with(exe, &modes(0o755, 0o700, 0o755)),
+            "a root-only home"
+        );
+        assert!(
+            !reachable_with(exe, &modes(0o755, 0o755, 0o750)),
+            "a binary others can't run"
+        );
+        assert!(
+            !reachable_with(exe, &modes(0o700, 0o755, 0o755)),
+            "every ancestor counts"
+        );
+        assert!(
+            !reachable_with(exe, &modes(0o755, 0o755, 0o741)),
+            "a greeter user in the group can't run it"
+        );
+        assert!(!reachable_with(
+            Path::new("/root/missing"),
+            &modes(0o755, 0o755, 0o755)
+        ));
     }
 
     #[test]
     fn retargets_only_mandaras_own_start_line() {
         let old = Path::new("/usr/bin/mandara");
-        let configs = [Kiosk::Niri.config_file(old).unwrap().1, hyprland_greeter_config(false, old).1, hyprland_greeter_config(true, old).1];
-        let targets = [Kiosk::Niri.config_file(copy()).unwrap().1, hyprland_greeter_config(false, copy()).1, hyprland_greeter_config(true, copy()).1];
-        let paths = [NIRI_GREETER_KDL, HYPRLAND_GREETER_CONF, HYPRLAND_GREETER_LUA];
+        let configs = [
+            Kiosk::Niri.config_file(old).unwrap().1,
+            hyprland_greeter_config(false, old).1,
+            hyprland_greeter_config(true, old).1,
+        ];
+        let targets = [
+            Kiosk::Niri.config_file(copy()).unwrap().1,
+            hyprland_greeter_config(false, copy()).1,
+            hyprland_greeter_config(true, copy()).1,
+        ];
+        let paths = [
+            NIRI_GREETER_KDL,
+            HYPRLAND_GREETER_CONF,
+            HYPRLAND_GREETER_LUA,
+        ];
         for ((config, target), path) in configs.iter().zip(&targets).zip(paths) {
             // The person's other lines, comments included, stay as written.
             let mine = match path {
-                HYPRLAND_GREETER_LUA => format!("// mine: /usr/bin/mandara greeter;\n--[[\n{config}]]\n"),
+                HYPRLAND_GREETER_LUA => {
+                    format!("// mine: /usr/bin/mandara greeter;\n--[[\n{config}]]\n")
+                }
                 NIRI_GREETER_KDL => format!("// mine: /usr/bin/mandara greeter;\n/*\n{config}*/\n"),
                 _ => config.lines().map(|line| format!("# {line}\n")).collect(),
             };
-            assert_eq!(retarget_greeter(path, &format!("{config}{mine}"), copy()), Retarget::Changed(format!("{target}{mine}")), "a commented copy is left as written and doesn't hide the active line");
+            assert_eq!(
+                retarget_greeter(path, &format!("{config}{mine}"), copy()),
+                Retarget::Changed(format!("{target}{mine}")),
+                "a commented copy is left as written and doesn't hide the active line"
+            );
             let mine = "// mine: /usr/bin/mandara greeter;\n# x = 1\n";
-            assert_eq!(retarget_greeter(path, &format!("{mine}{config}"), copy()), Retarget::Changed(format!("{mine}{target}")));
+            assert_eq!(
+                retarget_greeter(path, &format!("{mine}{config}"), copy()),
+                Retarget::Changed(format!("{mine}{target}"))
+            );
             assert_eq!(retarget_greeter(path, target, copy()), Retarget::Current);
         }
         // Anything but Mandara's own line is never guessed at.
@@ -1232,39 +1661,82 @@ mod tests {
             "/*\nspawn-at-startup \"sh\" \"-c\" \"/usr/bin/mandara greeter; niri msg action quit --skip-confirmation\"\n*/\n",
             "--[[\nhl.on(\"hyprland.start\", function() hl.exec_cmd(\"/usr/bin/mandara greeter; hyprctl dispatch 'hl.dsp.exit()'\") end)\n]]\n",
         ] {
-            let path = if config.contains("hl.") || config.starts_with("--[[") { HYPRLAND_GREETER_LUA } else if config.starts_with("exec-once") { HYPRLAND_GREETER_CONF } else { NIRI_GREETER_KDL };
-            assert_eq!(retarget_greeter(path, config, copy()), Retarget::Unknown, "{config}");
+            let path = if config.contains("hl.") || config.starts_with("--[[") {
+                HYPRLAND_GREETER_LUA
+            } else if config.starts_with("exec-once") {
+                HYPRLAND_GREETER_CONF
+            } else {
+                NIRI_GREETER_KDL
+            };
+            assert_eq!(
+                retarget_greeter(path, config, copy()),
+                Retarget::Unknown,
+                "{config}"
+            );
         }
         // A commented-out start line doesn't hide the active one, even when
         // the active callback is spread over several lines.
         let lua = hyprland_greeter_config(true, old).1;
         let commented = format!("--[[\n{lua}]]\n");
         let multiline = "hl.on(\"hyprland.start\", function()\n    hl.exec_cmd(\"/opt/old/mandara greeter; hyprctl dispatch 'hl.dsp.exit()'\")\nend)\n";
-        assert_eq!(retarget_greeter(HYPRLAND_GREETER_LUA, &format!("{commented}{multiline}"), copy()), Retarget::Unknown);
+        assert_eq!(
+            retarget_greeter(
+                HYPRLAND_GREETER_LUA,
+                &format!("{commented}{multiline}"),
+                copy()
+            ),
+            Retarget::Unknown
+        );
         let active = hyprland_greeter_config(true, old).1;
         let updated = hyprland_greeter_config(true, copy()).1;
-        assert_eq!(retarget_greeter(HYPRLAND_GREETER_LUA, &format!("{commented}{active}"), copy()), Retarget::Changed(format!("{commented}{updated}")));
+        assert_eq!(
+            retarget_greeter(
+                HYPRLAND_GREETER_LUA,
+                &format!("{commented}{active}"),
+                copy()
+            ),
+            Retarget::Changed(format!("{commented}{updated}"))
+        );
         let niri = Kiosk::Niri.config_file(old).unwrap().1;
         let niri_updated = Kiosk::Niri.config_file(copy()).unwrap().1;
         let block = format!("/*\n{niri}*/\n");
-        assert_eq!(retarget_greeter(NIRI_GREETER_KDL, &format!("{block}{niri}"), copy()), Retarget::Changed(format!("{block}{niri_updated}")));
+        assert_eq!(
+            retarget_greeter(NIRI_GREETER_KDL, &format!("{block}{niri}"), copy()),
+            Retarget::Changed(format!("{block}{niri_updated}"))
+        );
         // A block-comment opener inside a line comment doesn't start a block.
         let note = "// Syntax note: /* starts a block\n";
-        assert_eq!(retarget_greeter(NIRI_GREETER_KDL, &format!("{note}{niri}"), copy()), Retarget::Changed(format!("{note}{niri_updated}")));
+        assert_eq!(
+            retarget_greeter(NIRI_GREETER_KDL, &format!("{note}{niri}"), copy()),
+            Retarget::Changed(format!("{note}{niri_updated}"))
+        );
 
         // Lua's `#` (length) and `//` (division) don't start comments, so a
         // long comment opened after them still hides its lines.
         for prefix in ["local n = #{} --[[\n", "local n = 4 // 2 --[[\n"] {
             let lua_comment = format!("{prefix}{active}]]\n");
-            assert_eq!(retarget_greeter(HYPRLAND_GREETER_LUA, &lua_comment, copy()), Retarget::Unknown, "{lua_comment}");
+            assert_eq!(
+                retarget_greeter(HYPRLAND_GREETER_LUA, &lua_comment, copy()),
+                Retarget::Unknown,
+                "{lua_comment}"
+            );
         }
         // A start line inside a KDL raw string is text, not a command.
         let reworded = "spawn-at-startup \"sh\" \"-c\" \"/opt/old/mandara greeter --quiet; niri msg action quit --skip-confirmation\"\n";
         for hashes in ["#", "##"] {
             let raw = format!("note r{hashes}\"\n{niri}\"{hashes}\n{reworded}");
-            assert_eq!(retarget_greeter(NIRI_GREETER_KDL, &raw, copy()), Retarget::Unknown, "{raw}");
+            assert_eq!(
+                retarget_greeter(NIRI_GREETER_KDL, &raw, copy()),
+                Retarget::Unknown,
+                "{raw}"
+            );
             let raw_then_active = format!("note r{hashes}\"\ntext\n\"{hashes}\n{niri}");
-            assert_eq!(retarget_greeter(NIRI_GREETER_KDL, &raw_then_active, copy()), Retarget::Changed(format!("note r{hashes}\"\ntext\n\"{hashes}\n{niri_updated}")));
+            assert_eq!(
+                retarget_greeter(NIRI_GREETER_KDL, &raw_then_active, copy()),
+                Retarget::Changed(format!(
+                    "note r{hashes}\"\ntext\n\"{hashes}\n{niri_updated}"
+                ))
+            );
         }
     }
 
@@ -1274,23 +1746,43 @@ mod tests {
         let root = dir.path();
         let videos = root.join(crate::config::SYSTEM_VIDEOS.trim_start_matches('/'));
         std::fs::create_dir_all(&videos).unwrap();
-        assert_eq!(media_dir_if_writable(root, crate::config::SYSTEM_VIDEOS, crate::config::LOCAL_VIDEOS).unwrap(), Some((videos, false)));
+        assert_eq!(
+            media_dir_if_writable(
+                root,
+                crate::config::SYSTEM_VIDEOS,
+                crate::config::LOCAL_VIDEOS
+            )
+            .unwrap(),
+            Some((videos, false))
+        );
         let local = root.join(crate::config::LOCAL_IMAGES.trim_start_matches('/'));
         std::fs::create_dir_all(&local).unwrap();
         // Missing system folder, existing local folder: creation of the
         // system folder is attempted; on a writable tree it succeeds.
-        let images = media_dir_if_writable(root, crate::config::SYSTEM_IMAGES, crate::config::LOCAL_IMAGES).unwrap();
+        let images = media_dir_if_writable(
+            root,
+            crate::config::SYSTEM_IMAGES,
+            crate::config::LOCAL_IMAGES,
+        )
+        .unwrap();
         assert!(images.is_some());
     }
 
     #[test]
     fn rewrites_greetd_config_keeping_other_tables() {
         let existing = "[terminal]\nvt = 2\n\n[default_session]\ncommand = \"agreety --cmd /bin/sh\"\nuser = \"greeter\"\n\n[initial_session]\ncommand = \"sway\"\nuser = \"me\"\n";
-        let out = render_greetd_config(Some(existing), &Kiosk::Cage.command(copy()), &greeter_user(Some(existing)));
+        let out = render_greetd_config(
+            Some(existing),
+            &Kiosk::Cage.command(copy()),
+            &greeter_user(Some(existing)),
+        );
         assert!(out.starts_with(MARKER));
         let t: toml::Table = toml::from_str(&out).unwrap();
         assert_eq!(t["terminal"]["vt"].as_integer(), Some(2));
-        assert_eq!(t["default_session"]["command"].as_str(), Some(Kiosk::Cage.command(copy()).as_str()));
+        assert_eq!(
+            t["default_session"]["command"].as_str(),
+            Some(Kiosk::Cage.command(copy()).as_str())
+        );
         assert_eq!(t["default_session"]["user"].as_str(), Some("greeter"));
         assert_eq!(t["initial_session"]["command"].as_str(), Some("sway"));
     }
@@ -1305,19 +1797,32 @@ mod tests {
             let command = kiosk.command(copy());
             assert!(command.starts_with(&handoff), "{command}");
             assert!(!kiosk.outdated_command(copy(), &command), "{command}");
-            assert!(kiosk.outdated_command(copy(), command.strip_prefix(&handoff).unwrap()), "{command} without the handoff");
+            assert!(
+                kiosk.outdated_command(copy(), command.strip_prefix(&handoff).unwrap()),
+                "{command} without the handoff"
+            );
             assert_eq!(Kiosk::in_command(&command), Some(kiosk));
         }
-        assert!(Kiosk::Cage.outdated_command(copy(), &format!("cage -s -- {INSTALLED_EXE} greeter")), "the October command");
+        assert!(
+            Kiosk::Cage.outdated_command(copy(), &format!("cage -s -- {INSTALLED_EXE} greeter")),
+            "the October command"
+        );
     }
 
     #[test]
     fn fresh_config_gets_vt1_and_default_user() {
         let out = render_greetd_config(None, "x", &greeter_user(None));
         let t: toml::Table = toml::from_str(&out).unwrap();
-        assert_eq!(t["terminal"]["vt"].as_integer(), Some(FRESH_VT), "1 on Linux, 8 on FreeBSD");
+        assert_eq!(
+            t["terminal"]["vt"].as_integer(),
+            Some(FRESH_VT),
+            "1 on Linux, 8 on FreeBSD"
+        );
         assert_eq!(t["default_session"]["user"].as_str(), Some("greeter"));
-        assert_eq!(greeter_user(Some("[default_session]\nuser = \"_greetd\"\n")), "_greetd");
+        assert_eq!(
+            greeter_user(Some("[default_session]\nuser = \"_greetd\"\n")),
+            "_greetd"
+        );
     }
 
     #[test]
@@ -1325,9 +1830,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let link = dir.path().join("display-manager.service");
         for manager in ["sddm", "plasmalogin"] {
-            std::os::unix::fs::symlink(format!("/usr/lib/systemd/system/{manager}.service"), &link).unwrap();
+            std::os::unix::fs::symlink(format!("/usr/lib/systemd/system/{manager}.service"), &link)
+                .unwrap();
             assert_eq!(current_display_manager(&link), Some(manager.into()));
-            assert!(KNOWN_DMS.contains(&manager), "a recognised manager must not get the unknown-manager warning");
+            assert!(
+                KNOWN_DMS.contains(&manager),
+                "a recognised manager must not get the unknown-manager warning"
+            );
             std::fs::remove_file(&link).unwrap();
         }
         assert_eq!(current_display_manager(&dir.path().join("missing")), None);
@@ -1338,35 +1847,62 @@ mod tests {
         assert_eq!(Kiosk::parse("Cage"), Some(Kiosk::Cage));
         assert_eq!(Kiosk::parse("hyprland"), Some(Kiosk::Hyprland));
         assert_eq!(Kiosk::parse("weston"), None);
-        assert_eq!(Kiosk::in_command(&Kiosk::Niri.command(copy())), Some(Kiosk::Niri));
-        assert_eq!(Kiosk::in_command("cage -s -- mandara greeter"), Some(Kiosk::Cage));
-        assert_eq!(Kiosk::in_command("Hyprland --config /etc/x.lua"), Some(Kiosk::Hyprland));
+        assert_eq!(
+            Kiosk::in_command(&Kiosk::Niri.command(copy())),
+            Some(Kiosk::Niri)
+        );
+        assert_eq!(
+            Kiosk::in_command("cage -s -- mandara greeter"),
+            Some(Kiosk::Cage)
+        );
+        assert_eq!(
+            Kiosk::in_command("Hyprland --config /etc/x.lua"),
+            Some(Kiosk::Hyprland)
+        );
         assert_eq!(Kiosk::in_command("some-other-greeter"), None);
         // An env assignment must not be read as the compositor: `/etc/niri`
         // is a config path, not Niri itself.
         assert_eq!(
-            Kiosk::in_command("env XDG_CONFIG_HOME=/etc/niri cage -s -m last -- /usr/local/lib/mandara/mandara-greeter greeter"),
+            Kiosk::in_command(
+                "env XDG_CONFIG_HOME=/etc/niri cage -s -m last -- /usr/local/lib/mandara/mandara-greeter greeter"
+            ),
             Some(Kiosk::Cage)
         );
         assert!(Kiosk::Cage.config_file(copy()).is_none());
         // The login screen shows on one monitor, and an update moves older
         // installs (stretched across every monitor) onto that command.
         assert!(Kiosk::Cage.command(copy()).contains(" -m last "));
-        assert!(Kiosk::Cage.outdated_command(copy(), &format!("cage -s -- {INSTALLED_EXE} greeter")));
+        assert!(
+            Kiosk::Cage.outdated_command(copy(), &format!("cage -s -- {INSTALLED_EXE} greeter"))
+        );
         assert!(!Kiosk::Cage.outdated_command(copy(), &Kiosk::Cage.command(copy())));
         // A Niri install with a cage command is stale whatever the kiosk.
-        assert!(Kiosk::Niri.outdated_command(copy(), &format!("cage -s -- {INSTALLED_EXE} greeter")));
+        assert!(
+            Kiosk::Niri.outdated_command(copy(), &format!("cage -s -- {INSTALLED_EXE} greeter"))
+        );
         // The same kiosk without the handoff prefix is stale too.
         assert!(Kiosk::Niri.outdated_command(copy(), "niri -c /etc/mandara/greeter-niri.kdl"));
-        assert!(Kiosk::Niri.config_file(copy()).unwrap().1.contains("spawn-at-startup"));
-        assert!(Kiosk::Hyprland.command(copy()).contains("--config /etc/mandara/greeter-hyprland."));
+        assert!(
+            Kiosk::Niri
+                .config_file(copy())
+                .unwrap()
+                .1
+                .contains("spawn-at-startup")
+        );
+        assert!(
+            Kiosk::Hyprland
+                .command(copy())
+                .contains("--config /etc/mandara/greeter-hyprland.")
+        );
         // hyprlang (≤ 0.56): current rule syntax (`windowrulev2` is an error).
         // `disable_watchdog_warning` keeps the greeter from showing Hyprland's
         // "started without start-hyprland" toast (greetd starts Hyprland directly).
         let (path, conf) = hyprland_greeter_config(false, copy());
         assert!(
             path.ends_with(".conf")
-                && conf.contains("windowrule = match:class ^(org\\.mandara\\.greeter)$, fullscreen on")
+                && conf.contains(
+                    "windowrule = match:class ^(org\\.mandara\\.greeter)$, fullscreen on"
+                )
                 && conf.contains("disable_watchdog_warning = true")
                 && !conf.contains("windowrulev2")
         );
@@ -1385,7 +1921,11 @@ mod tests {
     /// Hyprland's own checker accepts the greeter config dialect it reads, when Hyprland is installed.
     #[test]
     fn hyprland_validates_the_greeter_config() {
-        if !std::process::Command::new("Hyprland").arg("--version").output().is_ok_and(|o| o.status.success()) {
+        if !std::process::Command::new("Hyprland")
+            .arg("--version")
+            .output()
+            .is_ok_and(|o| o.status.success())
+        {
             return;
         }
         let dir = tempfile::tempdir().unwrap();
@@ -1411,14 +1951,28 @@ mod tests {
     /// Niri's own parser accepts the greeter config, when niri is installed.
     #[test]
     fn niri_validates_the_greeter_config() {
-        if !std::process::Command::new("niri").arg("--version").output().is_ok_and(|o| o.status.success()) {
+        if !std::process::Command::new("niri")
+            .arg("--version")
+            .output()
+            .is_ok_and(|o| o.status.success())
+        {
             return;
         }
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("greeter.kdl");
         std::fs::write(&file, Kiosk::Niri.config_file(copy()).unwrap().1).unwrap();
-        let out = std::process::Command::new("niri").arg("validate").arg("-c").arg(&file).output().unwrap();
-        assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        let out = std::process::Command::new("niri")
+            .arg("validate")
+            .arg("-c")
+            .arg(&file)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
     }
 
     /// Records the commands it is asked to run and fails on the one named.
@@ -1431,7 +1985,11 @@ mod tests {
         fn run(&mut self, argv: &[String]) -> Result<(), String> {
             let line = argv.join(" ");
             self.ran.push(line.clone());
-            if self.fail_on == Some(line.as_str()) { Err(format!("`{line}` failed")) } else { Ok(()) }
+            if self.fail_on == Some(line.as_str()) {
+                Err(format!("`{line}` failed"))
+            } else {
+                Ok(())
+            }
         }
     }
 
@@ -1441,7 +1999,9 @@ mod tests {
         let kiosk = Kiosk::Niri;
         let user = greeter_user(existing);
         let new_config = render_greetd_config(existing, &kiosk.command(copy()), &user);
-        let cmd = |verb: &str, unit: &str| vec!["systemctl".to_string(), verb.to_string(), unit.to_string()];
+        let cmd = |verb: &str, unit: &str| {
+            vec!["systemctl".to_string(), verb.to_string(), unit.to_string()]
+        };
         InstallPlan {
             kiosk,
             exe,
@@ -1450,9 +2010,18 @@ mod tests {
             existing: existing.map(str::to_string),
             new_config,
             current_dm: Some("sddm".into()),
-            commands: vec![cmd("disable", "sddm.service"), cmd("enable", "greetd.service")],
-            undo: vec![cmd("enable", "sddm.service"), cmd("disable", "greetd.service")],
-            console: Some(crate::console_unit::Change { contents: Some(crate::console_unit::contents(copy())), previous: None }),
+            commands: vec![
+                cmd("disable", "sddm.service"),
+                cmd("enable", "greetd.service"),
+            ],
+            undo: vec![
+                cmd("enable", "sddm.service"),
+                cmd("disable", "greetd.service"),
+            ],
+            console: Some(crate::console_unit::Change {
+                contents: Some(crate::console_unit::contents(copy())),
+                previous: None,
+            }),
             warnings: Vec::new(),
         }
     }
@@ -1464,19 +2033,48 @@ mod tests {
     fn a_failed_service_switch_rolls_back_services_and_files() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        let original = "[default_session]\ncommand = \"agreety --cmd /bin/sh\"\nuser = \"greeter\"\n";
+        let original =
+            "[default_session]\ncommand = \"agreety --cmd /bin/sh\"\nuser = \"greeter\"\n";
         let config = under(root, GREETD_CONFIG);
         std::fs::create_dir_all(config.parent().unwrap()).unwrap();
         std::fs::write(&config, original).unwrap();
         let plan = systemd_plan(root, Some(original));
-        let mut runner = ScriptedRunner { ran: Vec::new(), fail_on: Some("systemctl enable greetd.service") };
+        let mut runner = ScriptedRunner {
+            ran: Vec::new(),
+            fail_on: Some("systemctl enable greetd.service"),
+        };
         let err = plan.perform(root, true, &mut runner).unwrap_err();
-        assert!(err.contains("`systemctl enable greetd.service` failed") && err.contains("everything was rolled back"), "{err}");
-        assert_eq!(runner.ran, ["systemctl disable sddm.service", "systemctl enable greetd.service", "systemctl enable sddm.service"], "only the command that succeeded is undone");
-        assert_eq!(std::fs::read_to_string(&config).unwrap(), original, "the greetd config is back");
-        assert!(!under(root, &format!("{GREETD_CONFIG}.{BACKUP_SUFFIX}")).exists(), "the backup this run made is gone");
-        assert!(!under(root, NIRI_GREETER_KDL).exists(), "the kiosk file this run made is gone");
-        assert!(!under(root, crate::console_unit::DROPIN).exists(), "the console drop-in this run made is gone");
+        assert!(
+            err.contains("`systemctl enable greetd.service` failed")
+                && err.contains("everything was rolled back"),
+            "{err}"
+        );
+        assert_eq!(
+            runner.ran,
+            [
+                "systemctl disable sddm.service",
+                "systemctl enable greetd.service",
+                "systemctl enable sddm.service"
+            ],
+            "only the command that succeeded is undone"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&config).unwrap(),
+            original,
+            "the greetd config is back"
+        );
+        assert!(
+            !under(root, &format!("{GREETD_CONFIG}.{BACKUP_SUFFIX}")).exists(),
+            "the backup this run made is gone"
+        );
+        assert!(
+            !under(root, NIRI_GREETER_KDL).exists(),
+            "the kiosk file this run made is gone"
+        );
+        assert!(
+            !under(root, crate::console_unit::DROPIN).exists(),
+            "the console drop-in this run made is gone"
+        );
     }
 
     #[test]
@@ -1484,15 +2082,37 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let plan = systemd_plan(root, None);
-        let mut runner = ScriptedRunner { ran: Vec::new(), fail_on: None };
+        let mut runner = ScriptedRunner {
+            ran: Vec::new(),
+            fail_on: None,
+        };
         plan.perform(root, true, &mut runner).unwrap();
-        assert_eq!(runner.ran, ["systemctl disable sddm.service", "systemctl enable greetd.service"]);
-        assert_eq!(std::fs::read_to_string(under(root, GREETD_CONFIG)).unwrap(), plan.new_config);
+        assert_eq!(
+            runner.ran,
+            [
+                "systemctl disable sddm.service",
+                "systemctl enable greetd.service"
+            ]
+        );
+        assert_eq!(
+            std::fs::read_to_string(under(root, GREETD_CONFIG)).unwrap(),
+            plan.new_config
+        );
         assert!(under(root, NIRI_GREETER_KDL).is_file());
-        assert_eq!(std::fs::read_to_string(under(root, crate::console_unit::DROPIN)).unwrap(), crate::console_unit::contents(copy()), "greetd blanks its console");
+        assert_eq!(
+            std::fs::read_to_string(under(root, crate::console_unit::DROPIN)).unwrap(),
+            crate::console_unit::contents(copy()),
+            "greetd blanks its console"
+        );
         assert_eq!(read_previous_dm(root).as_deref(), Some("sddm"));
-        assert!(previous_dm_path(root).starts_with(under(root, BACKUP_DIR)), "recorded where only root writes");
-        assert!(!under(root, STATE_DIR).join(PREVIOUS_DM_FILE).exists(), "not in the greeter-owned folder");
+        assert!(
+            previous_dm_path(root).starts_with(under(root, BACKUP_DIR)),
+            "recorded where only root writes"
+        );
+        assert!(
+            !under(root, STATE_DIR).join(PREVIOUS_DM_FILE).exists(),
+            "not in the greeter-owned folder"
+        );
     }
 
     /// A drop-in that can't be removed never keeps the previous display
@@ -1503,29 +2123,88 @@ mod tests {
         let root = SysRoot::at(dir.path());
         // A non-empty folder where the drop-in is: removing it fails.
         std::fs::create_dir_all(root.path(crate::console_unit::DROPIN).join("stuck")).unwrap();
-        let commands = vec![vec!["systemctl".to_string(), "disable".into(), "greetd.service".into()], vec!["systemctl".to_string(), "enable".into(), "sddm.service".into()]];
+        let commands = vec![
+            vec![
+                "systemctl".to_string(),
+                "disable".into(),
+                "greetd.service".into(),
+            ],
+            vec![
+                "systemctl".to_string(),
+                "enable".into(),
+                "sddm.service".into(),
+            ],
+        ];
         let plan = UninstallPlan {
             backup: None,
             ours: false,
-            console: Some(crate::console_unit::Change { contents: None, previous: Some(crate::console_unit::contents(copy())) }),
+            console: Some(crate::console_unit::Change {
+                contents: None,
+                previous: Some(crate::console_unit::contents(copy())),
+            }),
             previous_dm: Some("sddm".into()),
             undo: commands.iter().rev().cloned().collect(),
             commands,
         };
-        let mut runner = ScriptedRunner { ran: Vec::new(), fail_on: None };
+        let mut runner = ScriptedRunner {
+            ran: Vec::new(),
+            fail_on: None,
+        };
         let err = plan.perform(&root, true, &mut runner).unwrap_err();
-        assert_eq!(runner.ran, ["systemctl disable greetd.service", "systemctl enable sddm.service"], "the old manager is back");
-        assert!(err.contains("everything else was done") && err.contains(crate::console_unit::DROPIN), "{err}");
+        assert_eq!(
+            runner.ran,
+            [
+                "systemctl disable greetd.service",
+                "systemctl enable sddm.service"
+            ],
+            "the old manager is back"
+        );
+        assert!(
+            err.contains("everything else was done") && err.contains(crate::console_unit::DROPIN),
+            "{err}"
+        );
     }
 
     #[test]
     fn uninstall_rolls_back_when_the_old_manager_cannot_be_enabled() {
-        let commands = vec![vec!["systemctl".to_string(), "disable".into(), "greetd.service".into()], vec!["systemctl".to_string(), "enable".into(), "sddm.service".into()]];
-        let undo = vec![vec!["systemctl".to_string(), "enable".into(), "greetd.service".into()], vec!["systemctl".to_string(), "disable".into(), "sddm.service".into()]];
-        let mut runner = ScriptedRunner { ran: Vec::new(), fail_on: Some("systemctl enable sddm.service") };
+        let commands = vec![
+            vec![
+                "systemctl".to_string(),
+                "disable".into(),
+                "greetd.service".into(),
+            ],
+            vec![
+                "systemctl".to_string(),
+                "enable".into(),
+                "sddm.service".into(),
+            ],
+        ];
+        let undo = vec![
+            vec![
+                "systemctl".to_string(),
+                "enable".into(),
+                "greetd.service".into(),
+            ],
+            vec![
+                "systemctl".to_string(),
+                "disable".into(),
+                "sddm.service".into(),
+            ],
+        ];
+        let mut runner = ScriptedRunner {
+            ran: Vec::new(),
+            fail_on: Some("systemctl enable sddm.service"),
+        };
         let err = run_switch(&commands, &undo, &mut runner).unwrap_err();
         assert!(err.contains("put back as they were"), "{err}");
-        assert_eq!(runner.ran, ["systemctl disable greetd.service", "systemctl enable sddm.service", "systemctl enable greetd.service"]);
+        assert_eq!(
+            runner.ran,
+            [
+                "systemctl disable greetd.service",
+                "systemctl enable sddm.service",
+                "systemctl enable greetd.service"
+            ]
+        );
     }
 
     /// `uninstall --apply` turns the recorded name into a root `systemctl`
@@ -1538,7 +2217,15 @@ mod tests {
         record_previous_dm(root, "sddm").unwrap();
         assert_eq!(read_previous_dm(root).as_deref(), Some("sddm"));
         let path = previous_dm_path(root);
-        for bad in ["/var/lib/mandara-greeter/evil", "../evil", "--root=/tmp/x", "-x", "a b", "sddm\nenable evil", ""] {
+        for bad in [
+            "/var/lib/mandara-greeter/evil",
+            "../evil",
+            "--root=/tmp/x",
+            "-x",
+            "a b",
+            "sddm\nenable evil",
+            "",
+        ] {
             std::fs::write(&path, format!("{bad}\n")).unwrap();
             assert_eq!(read_previous_dm(root), None, "{bad:?}");
         }
@@ -1556,9 +2243,11 @@ mod tests {
         let legacy = under(root, STATE_DIR).join(PREVIOUS_DM_FILE);
         std::fs::create_dir_all(legacy.parent().unwrap()).unwrap();
         std::fs::write(&legacy, "gdm\n").unwrap();
-        std::fs::set_permissions(&legacy, std::os::unix::fs::PermissionsExt::from_mode(0o644)).unwrap();
+        std::fs::set_permissions(&legacy, std::os::unix::fs::PermissionsExt::from_mode(0o644))
+            .unwrap();
         assert_eq!(read_previous_dm(root).as_deref(), Some("gdm"));
-        std::fs::set_permissions(&legacy, std::os::unix::fs::PermissionsExt::from_mode(0o666)).unwrap();
+        std::fs::set_permissions(&legacy, std::os::unix::fs::PermissionsExt::from_mode(0o666))
+            .unwrap();
         assert_eq!(read_previous_dm(root), None, "writable by others");
     }
 

@@ -80,13 +80,19 @@ pub fn plan(root: &SysRoot, mandara: Option<&Path>) -> Option<Change> {
         return None;
     }
     let Some(greeter) = mandara else {
-        return previous.map(|p| Change { contents: None, previous: Some(p) });
+        return previous.map(|p| Change {
+            contents: None,
+            previous: Some(p),
+        });
     };
     if root.freebsd() || !root.has_unit(GREETD_UNIT) {
         return None;
     }
     let want = contents(greeter);
-    (previous.as_deref() != Some(want.as_str())).then_some(Change { contents: Some(want), previous })
+    (previous.as_deref() != Some(want.as_str())).then_some(Change {
+        contents: Some(want),
+        previous,
+    })
 }
 
 /// Whether Mandara's drop-in is in place under `root`.
@@ -112,7 +118,9 @@ pub fn apply(root: &SysRoot, change: &Change) -> Result<String, String> {
         }
         None => match std::fs::remove_file(&path) {
             Ok(()) => Ok(format!("removed {DROPIN}")),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(format!("{DROPIN} was already gone")),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                Ok(format!("{DROPIN} was already gone"))
+            }
             Err(e) => Err(format!("{DROPIN}: {e}")),
         },
     }
@@ -146,7 +154,9 @@ mod tests {
         let text = contents(copy());
         assert!(ours(&text));
         assert!(text.contains("\n[Service]\n"));
-        assert!(text.ends_with(&format!("\nExecStartPre=-{INSTALLED_EXE} greeter prepare-console\n")));
+        assert!(text.ends_with(&format!(
+            "\nExecStartPre=-{INSTALLED_EXE} greeter prepare-console\n"
+        )));
         assert!(DROPIN.starts_with(DROPIN_DIR) && DROPIN.ends_with(".conf"));
     }
 
@@ -156,11 +166,18 @@ mod tests {
         let create = plan(&root, Some(copy())).expect("missing drop-in");
         assert_eq!(create.verb(), "create");
         apply(&root, &create).unwrap();
-        assert_eq!(std::fs::read_to_string(root.path(DROPIN)).unwrap(), contents(copy()));
+        assert_eq!(
+            std::fs::read_to_string(root.path(DROPIN)).unwrap(),
+            contents(copy())
+        );
         // In place: nothing to do.
         assert_eq!(plan(&root, Some(copy())), None);
         // An older text of ours is updated.
-        std::fs::write(root.path(DROPIN), format!("{MARKER}\n[Service]\nExecStartPre=-/old\n")).unwrap();
+        std::fs::write(
+            root.path(DROPIN),
+            format!("{MARKER}\n[Service]\nExecStartPre=-/old\n"),
+        )
+        .unwrap();
         assert_eq!(plan(&root, Some(copy())).map(|c| c.verb()), Some("update"));
         // Another login screen: ours goes.
         let remove = plan(&root, None).expect("ours is removed");
@@ -175,7 +192,11 @@ mod tests {
     fn someone_elses_file_is_never_touched() {
         let (_dir, root) = systemd_root();
         std::fs::create_dir_all(root.path(DROPIN_DIR)).unwrap();
-        std::fs::write(root.path(DROPIN), "[Service]\nExecStartPre=/usr/local/bin/mine\n").unwrap();
+        std::fs::write(
+            root.path(DROPIN),
+            "[Service]\nExecStartPre=/usr/local/bin/mine\n",
+        )
+        .unwrap();
         assert_eq!(plan(&root, Some(copy())), None);
         assert_eq!(plan(&root, None), None);
     }
@@ -184,7 +205,11 @@ mod tests {
     fn an_unreadable_file_is_never_touched() {
         let (_dir, root) = systemd_root();
         std::fs::create_dir_all(root.path(DROPIN_DIR)).unwrap();
-        std::fs::write(root.path(DROPIN), b"[Service]\nExecStartPre=/opt/\xff\xfe\n").unwrap();
+        std::fs::write(
+            root.path(DROPIN),
+            b"[Service]\nExecStartPre=/opt/\xff\xfe\n",
+        )
+        .unwrap();
         assert_eq!(plan(&root, Some(copy())), None);
         assert_eq!(plan(&root, None), None);
     }
@@ -202,7 +227,12 @@ mod tests {
     /// installed (skipped otherwise).
     #[test]
     fn systemd_analyze_accepts_the_drop_in() {
-        let Ok(probe) = std::process::Command::new("systemd-analyze").arg("--version").output() else { return };
+        let Ok(probe) = std::process::Command::new("systemd-analyze")
+            .arg("--version")
+            .output()
+        else {
+            return;
+        };
         if !probe.status.success() {
             return;
         }
@@ -218,9 +248,22 @@ mod tests {
         std::fs::create_dir_all(greetd.parent().unwrap()).unwrap();
         std::fs::write(&greetd, "#!/bin/sh\nexit 0\n").unwrap();
         std::fs::set_permissions(&greetd, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let out = std::process::Command::new("systemd-analyze").arg("verify").arg(format!("--root={}", dir.path().display())).arg("--man=no").arg("greetd.service").output().unwrap();
-        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        let out = std::process::Command::new("systemd-analyze")
+            .arg("verify")
+            .arg(format!("--root={}", dir.path().display()))
+            .arg("--man=no")
+            .arg("greetd.service")
+            .output()
+            .unwrap();
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
         assert!(out.status.success(), "systemd-analyze verify: {text}");
-        assert!(!text.contains("50-mandara-console.conf"), "systemd-analyze complained about the drop-in: {text}");
+        assert!(
+            !text.contains("50-mandara-console.conf"),
+            "systemd-analyze complained about the drop-in: {text}"
+        );
     }
 }

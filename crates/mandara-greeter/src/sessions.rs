@@ -35,20 +35,38 @@ impl Session {
             SessionKind::Wayland => self.exec.clone(),
             // X sessions need an X server; startx runs the session's Exec
             // as its client.
-            SessionKind::X11 => ["startx", "/usr/bin/env"].iter().map(|s| s.to_string()).chain(self.exec.iter().cloned()).collect(),
+            SessionKind::X11 => ["startx", "/usr/bin/env"]
+                .iter()
+                .map(|s| s.to_string())
+                .chain(self.exec.iter().cloned())
+                .collect(),
         };
         crate::handoff::wrap_command(&inner)
     }
 
     /// Environment for the session (`KEY=VALUE`).
     pub fn env(&self) -> Vec<String> {
-        let desktop = self.desktop_names.first().cloned().unwrap_or_else(|| self.id.clone());
+        let desktop = self
+            .desktop_names
+            .first()
+            .cloned()
+            .unwrap_or_else(|| self.id.clone());
         let mut env = vec![
-            format!("XDG_SESSION_TYPE={}", if self.kind == SessionKind::Wayland { "wayland" } else { "x11" }),
+            format!(
+                "XDG_SESSION_TYPE={}",
+                if self.kind == SessionKind::Wayland {
+                    "wayland"
+                } else {
+                    "x11"
+                }
+            ),
             format!("XDG_SESSION_DESKTOP={desktop}"),
         ];
         if !self.desktop_names.is_empty() {
-            env.push(format!("XDG_CURRENT_DESKTOP={}", self.desktop_names.join(":")));
+            env.push(format!(
+                "XDG_CURRENT_DESKTOP={}",
+                self.desktop_names.join(":")
+            ));
         }
         env
     }
@@ -98,7 +116,13 @@ pub fn split_exec(exec: &str) -> Vec<String> {
 /// Parses a session `.desktop` file. `lang` picks `Name[ar]`-style
 /// translations. Hidden / NoDisplay entries and entries whose `TryExec`
 /// is missing return `None`.
-pub fn parse_desktop(id: &str, text: &str, kind: SessionKind, lang: &str, exists: &dyn Fn(&str) -> bool) -> Option<Session> {
+pub fn parse_desktop(
+    id: &str,
+    text: &str,
+    kind: SessionKind,
+    lang: &str,
+    exists: &dyn Fn(&str) -> bool,
+) -> Option<Session> {
     let mut in_entry = false;
     let mut fields: BTreeMap<String, String> = BTreeMap::new();
     for line in text.lines() {
@@ -111,10 +135,16 @@ pub fn parse_desktop(id: &str, text: &str, kind: SessionKind, lang: &str, exists
             continue;
         }
         if let Some((k, v)) = line.split_once('=') {
-            fields.entry(k.trim().to_string()).or_insert_with(|| v.trim().to_string());
+            fields
+                .entry(k.trim().to_string())
+                .or_insert_with(|| v.trim().to_string());
         }
     }
-    let flag = |k: &str| fields.get(k).is_some_and(|v| v.eq_ignore_ascii_case("true"));
+    let flag = |k: &str| {
+        fields
+            .get(k)
+            .is_some_and(|v| v.eq_ignore_ascii_case("true"))
+    };
     if flag("Hidden") || flag("NoDisplay") {
         return None;
     }
@@ -140,7 +170,15 @@ pub fn parse_desktop(id: &str, text: &str, kind: SessionKind, lang: &str, exists
         name: localized("Name").unwrap_or_else(|| id.to_string()),
         exec,
         kind,
-        desktop_names: fields.get("DesktopNames").map(|v| v.split(';').filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default(),
+        desktop_names: fields
+            .get("DesktopNames")
+            .map(|v| {
+                v.split(';')
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default(),
         comment: localized("Comment").unwrap_or_default(),
     })
 }
@@ -161,7 +199,14 @@ pub fn session_dirs() -> Vec<(PathBuf, SessionKind)> {
     let mut out = Vec::new();
     for kind in [SessionKind::Wayland, SessionKind::X11] {
         for r in &roots {
-            out.push((r.join(if kind == SessionKind::Wayland { "wayland-sessions" } else { "xsessions" }), kind));
+            out.push((
+                r.join(if kind == SessionKind::Wayland {
+                    "wayland-sessions"
+                } else {
+                    "xsessions"
+                }),
+                kind,
+            ));
         }
     }
     out
@@ -172,7 +217,9 @@ pub fn session_dirs() -> Vec<(PathBuf, SessionKind)> {
 pub fn list_sessions(lang: &str) -> Vec<Session> {
     let mut out: Vec<Session> = Vec::new();
     for (dir, kind) in session_dirs() {
-        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
         let mut found: Vec<Session> = entries
             .flatten()
             .filter_map(|e| {
@@ -207,7 +254,10 @@ pub struct GreeterState {
 
 impl GreeterState {
     pub fn load(path: &Path) -> Self {
-        std::fs::read_to_string(path).ok().and_then(|t| toml::from_str(&t).ok()).unwrap_or_default()
+        std::fs::read_to_string(path)
+            .ok()
+            .and_then(|t| toml::from_str(&t).ok())
+            .unwrap_or_default()
     }
 
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
@@ -223,7 +273,10 @@ impl GreeterState {
     /// The session to preselect for `user`: their last one if it still
     /// exists, else the first session.
     pub fn session_for(&self, user: &str, sessions: &[Session]) -> usize {
-        self.sessions.get(user).and_then(|id| sessions.iter().position(|s| &s.id == id)).unwrap_or(0)
+        self.sessions
+            .get(user)
+            .and_then(|id| sessions.iter().position(|s| &s.id == id))
+            .unwrap_or(0)
     }
 }
 
@@ -248,7 +301,9 @@ pub fn state_path(demo: bool) -> PathBuf {
 
 fn writable(dir: &Path) -> bool {
     use std::os::unix::ffi::OsStrExt as _;
-    let Ok(c) = std::ffi::CString::new(dir.as_os_str().as_bytes()) else { return false };
+    let Ok(c) = std::ffi::CString::new(dir.as_os_str().as_bytes()) else {
+        return false;
+    };
     // SAFETY: valid NUL-terminated path.
     unsafe { libc::access(c.as_ptr(), libc::W_OK) == 0 }
 }
@@ -269,14 +324,24 @@ DesktopNames=niri
 
     #[test]
     fn parses_wayland_session() {
-        let s = parse_desktop("niri", NIRI, SessionKind::Wayland, "en_US.UTF-8", &|_| true).unwrap();
+        let s =
+            parse_desktop("niri", NIRI, SessionKind::Wayland, "en_US.UTF-8", &|_| true).unwrap();
         assert_eq!(s.name, "Niri");
         assert_eq!(s.exec, vec!["niri-session"]);
         let cmd = s.command();
-        assert!(cmd.ends_with(&["greeter".into(), "handoff".into(), "--".into(), "niri-session".into()]), "{cmd:?}");
+        assert!(
+            cmd.ends_with(&[
+                "greeter".into(),
+                "handoff".into(),
+                "--".into(),
+                "niri-session".into()
+            ]),
+            "{cmd:?}"
+        );
         assert!(s.env().contains(&"XDG_SESSION_TYPE=wayland".to_string()));
         assert!(s.env().contains(&"XDG_CURRENT_DESKTOP=niri".to_string()));
-        let ar = parse_desktop("niri", NIRI, SessionKind::Wayland, "ar_EG.UTF-8", &|_| true).unwrap();
+        let ar =
+            parse_desktop("niri", NIRI, SessionKind::Wayland, "ar_EG.UTF-8", &|_| true).unwrap();
         assert_eq!(ar.name, "نيري");
     }
 
@@ -284,7 +349,18 @@ DesktopNames=niri
     fn x11_sessions_go_through_handoff_and_startx() {
         let text = "[Desktop Entry]\nName=Xfce Session\nExec=startxfce4\nDesktopNames=XFCE\n";
         let s = parse_desktop("xfce", text, SessionKind::X11, "en", &|_| true).unwrap();
-        assert!(s.command().ends_with(&["greeter".into(), "handoff".into(), "--".into(), "startx".into(), "/usr/bin/env".into(), "startxfce4".into()]), "{:?}", s.command());
+        assert!(
+            s.command().ends_with(&[
+                "greeter".into(),
+                "handoff".into(),
+                "--".into(),
+                "startx".into(),
+                "/usr/bin/env".into(),
+                "startxfce4".into()
+            ]),
+            "{:?}",
+            s.command()
+        );
         assert!(s.env().contains(&"XDG_SESSION_TYPE=x11".to_string()));
     }
 
@@ -307,14 +383,35 @@ DesktopNames=niri
             ("custom", "Exec=env WLR_RENDERER=vulkan /opt/wm/start %U"),
         ];
         for (id, exec) in wayland {
-            let s = parse_desktop(id, &format!("[Desktop Entry]\nName={id}\n{exec}\n"), SessionKind::Wayland, "en", &|_| true).unwrap();
+            let s = parse_desktop(
+                id,
+                &format!("[Desktop Entry]\nName={id}\n{exec}\n"),
+                SessionKind::Wayland,
+                "en",
+                &|_| true,
+            )
+            .unwrap();
             let cmd = s.command();
             assert_eq!(cmd[1..4], ["greeter", "handoff", "--"], "{id}: {cmd:?}");
-            assert_eq!(cmd[4..], s.exec[..], "{id}: the session runs unchanged after the handoff");
+            assert_eq!(
+                cmd[4..],
+                s.exec[..],
+                "{id}: the session runs unchanged after the handoff"
+            );
             assert_eq!(s.env()[1], format!("XDG_SESSION_DESKTOP={id}"));
         }
-        let x = parse_desktop("i3", "[Desktop Entry]\nName=i3\nExec=i3\n", SessionKind::X11, "en", &|_| true).unwrap();
-        assert_eq!(x.command()[1..], ["greeter", "handoff", "--", "startx", "/usr/bin/env", "i3"]);
+        let x = parse_desktop(
+            "i3",
+            "[Desktop Entry]\nName=i3\nExec=i3\n",
+            SessionKind::X11,
+            "en",
+            &|_| true,
+        )
+        .unwrap();
+        assert_eq!(
+            x.command()[1..],
+            ["greeter", "handoff", "--", "startx", "/usr/bin/env", "i3"]
+        );
     }
 
     #[test]
@@ -322,18 +419,42 @@ DesktopNames=niri
         let hidden = "[Desktop Entry]\nName=A\nExec=a\nNoDisplay=true\n";
         assert!(parse_desktop("a", hidden, SessionKind::Wayland, "en", &|_| true).is_none());
         let tryexec = "[Desktop Entry]\nName=B\nExec=b --flag\nTryExec=/nonexistent/b\n";
-        assert!(parse_desktop("b", tryexec, SessionKind::Wayland, "en", &|p| p != "/nonexistent/b").is_none());
+        assert!(
+            parse_desktop("b", tryexec, SessionKind::Wayland, "en", &|p| p
+                != "/nonexistent/b")
+            .is_none()
+        );
         assert!(parse_desktop("b", tryexec, SessionKind::Wayland, "en", &|_| true).is_some());
         let other_group = "[Desktop Action x]\nExec=nope\n[Desktop Entry]\nName=C\nExec=c\n";
-        assert_eq!(parse_desktop("c", other_group, SessionKind::Wayland, "en", &|_| true).unwrap().exec, vec!["c"]);
-        assert!(parse_desktop("d", "[Desktop Entry]\nName=D\n", SessionKind::Wayland, "en", &|_| true).is_none());
+        assert_eq!(
+            parse_desktop("c", other_group, SessionKind::Wayland, "en", &|_| true)
+                .unwrap()
+                .exec,
+            vec!["c"]
+        );
+        assert!(
+            parse_desktop(
+                "d",
+                "[Desktop Entry]\nName=D\n",
+                SessionKind::Wayland,
+                "en",
+                &|_| true
+            )
+            .is_none()
+        );
     }
 
     #[test]
     fn exec_splitting() {
         assert_eq!(split_exec("Hyprland"), vec!["Hyprland"]);
-        assert_eq!(split_exec("env FOO=1 mango -s %U"), vec!["env", "FOO=1", "mango", "-s"]);
-        assert_eq!(split_exec(r#""/opt/My WM/start" --name "a \"b\"" 100%%"#), vec!["/opt/My WM/start", "--name", "a \"b\"", "100%"]);
+        assert_eq!(
+            split_exec("env FOO=1 mango -s %U"),
+            vec!["env", "FOO=1", "mango", "-s"]
+        );
+        assert_eq!(
+            split_exec(r#""/opt/My WM/start" --name "a \"b\"" 100%%"#),
+            vec!["/opt/My WM/start", "--name", "a \"b\"", "100%"]
+        );
         assert_eq!(split_exec("  "), Vec::<String>::new());
     }
 
@@ -341,17 +462,30 @@ DesktopNames=niri
     fn state_round_trip_and_session_choice() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("sub/state.toml");
-        let mut st = GreeterState { last_user: Some("layla".into()), ..Default::default() };
+        let mut st = GreeterState {
+            last_user: Some("layla".into()),
+            ..Default::default()
+        };
         st.sessions.insert("layla".into(), "niri".into());
         st.save(&path).unwrap();
         let back = GreeterState::load(&path);
         assert_eq!(back, st);
         let sessions = vec![
-            parse_desktop("mango", "[Desktop Entry]\nName=Mango\nExec=mango\n", SessionKind::Wayland, "en", &|_| true).unwrap(),
+            parse_desktop(
+                "mango",
+                "[Desktop Entry]\nName=Mango\nExec=mango\n",
+                SessionKind::Wayland,
+                "en",
+                &|_| true,
+            )
+            .unwrap(),
             parse_desktop("niri", NIRI, SessionKind::Wayland, "en", &|_| true).unwrap(),
         ];
         assert_eq!(back.session_for("layla", &sessions), 1);
         assert_eq!(back.session_for("someone", &sessions), 0);
-        assert_eq!(GreeterState::load(&dir.path().join("missing.toml")), GreeterState::default());
+        assert_eq!(
+            GreeterState::load(&dir.path().join("missing.toml")),
+            GreeterState::default()
+        );
     }
 }

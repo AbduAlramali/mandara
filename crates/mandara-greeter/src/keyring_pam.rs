@@ -88,7 +88,15 @@ pub const STATUS_NOTHING: &str = "Status: no keyring PAM module is installed";
 /// Includes followed at most this deep (PAM itself refuses deeper ones).
 const MAX_INCLUDE_DEPTH: usize = 8;
 /// Modules that check the password (the auth line goes after their stack).
-const PASSWORD_MODULES: &[&str] = &["pam_unix.so", "pam_unix2.so", "pam_sss.so", "pam_systemd_home.so", "pam_ldap.so", "pam_krb5.so", "pam_winbind.so"];
+const PASSWORD_MODULES: &[&str] = &[
+    "pam_unix.so",
+    "pam_unix2.so",
+    "pam_sss.so",
+    "pam_systemd_home.so",
+    "pam_ldap.so",
+    "pam_krb5.so",
+    "pam_winbind.so",
+];
 /// Column widths of the lines Mandara writes (`-auth      optional     …`).
 const TYPE_COLUMN: usize = 10;
 const CONTROL_COLUMN: usize = 12;
@@ -245,7 +253,11 @@ impl Rule {
             return None;
         }
         if let Some(rest) = t.strip_prefix("@include") {
-            return Some(Rule { ty: None, control: "@include".into(), target: rest.trim().to_string() });
+            return Some(Rule {
+                ty: None,
+                control: "@include".into(),
+                target: rest.trim().to_string(),
+            });
         }
         let mut words = t.split_whitespace();
         let ty = words.next()?.trim_start_matches('-').to_ascii_lowercase();
@@ -259,7 +271,11 @@ impl Rule {
             }
         }
         let target = words.next()?.to_string();
-        Some(Rule { ty: Some(ty), control, target })
+        Some(Rule {
+            ty: Some(ty),
+            control,
+            target,
+        })
     }
 
     fn is_include(&self) -> bool {
@@ -297,17 +313,31 @@ fn resolve(root: &SysRoot, name: &str) -> Option<(String, String)> {
 
 /// Every module the `ty` stage of `text` runs, following includes.
 /// `skip(line)` hides lines of the top file (Mandara's own blocks).
-fn collect(root: &SysRoot, text: &str, file: &str, ty: &str, depth: usize, skip: &dyn Fn(usize) -> bool, out: &mut Vec<ModuleRef>) {
+fn collect(
+    root: &SysRoot,
+    text: &str,
+    file: &str,
+    ty: &str,
+    depth: usize,
+    skip: &dyn Fn(usize) -> bool,
+    out: &mut Vec<ModuleRef>,
+) {
     for (i, line) in text.lines().enumerate() {
         if skip(i) {
             continue;
         }
-        let Some(rule) = Rule::parse(line) else { continue };
+        let Some(rule) = Rule::parse(line) else {
+            continue;
+        };
         if !rule.may_be(ty) {
             continue;
         }
         match rule.module() {
-            Some(m) => out.push(ModuleRef { module: m.to_string(), file: file.to_string(), control: rule.control.clone() }),
+            Some(m) => out.push(ModuleRef {
+                module: m.to_string(),
+                file: file.to_string(),
+                control: rule.control.clone(),
+            }),
             None => {
                 if depth < MAX_INCLUDE_DEPTH
                     && let Some((path, inc)) = resolve(root, &rule.target)
@@ -331,7 +361,9 @@ fn blocks(text: &str) -> Result<Vec<(usize, usize)>, String> {
             }
             open = Some(i);
         } else if t.starts_with(END) {
-            let Some(start) = open.take() else { return Err(format!("line {}: `{END}` without `{BEGIN}`", i + 1)) };
+            let Some(start) = open.take() else {
+                return Err(format!("line {}: `{END}` without `{BEGIN}`", i + 1));
+            };
             out.push((start, i));
         }
     }
@@ -347,7 +379,12 @@ fn in_blocks(ranges: &[(usize, usize)], i: usize) -> bool {
 
 /// `text` without Mandara's blocks (every other byte kept).
 fn strip_blocks(text: &str, ranges: &[(usize, usize)]) -> String {
-    let mut out: String = text.lines().enumerate().filter(|(i, _)| !in_blocks(ranges, *i)).map(|(_, l)| format!("{l}\n")).collect();
+    let mut out: String = text
+        .lines()
+        .enumerate()
+        .filter(|(i, _)| !in_blocks(ranges, *i))
+        .map(|(_, l)| format!("{l}\n"))
+        .collect();
     if !text.ends_with('\n') && out.ends_with('\n') {
         out.pop();
     }
@@ -356,30 +393,54 @@ fn strip_blocks(text: &str, ranges: &[(usize, usize)]) -> String {
 
 /// The rule lines inside Mandara's blocks.
 fn block_rules(text: &str) -> Vec<String> {
-    let Ok(ranges) = blocks(text) else { return Vec::new() };
-    text.lines().enumerate().filter(|(i, l)| in_blocks(&ranges, *i) && Rule::parse(l).is_some()).map(|(_, l)| l.trim().to_string()).collect()
+    let Ok(ranges) = blocks(text) else {
+        return Vec::new();
+    };
+    text.lines()
+        .enumerate()
+        .filter(|(i, l)| in_blocks(&ranges, *i) && Rule::parse(l).is_some())
+        .map(|(_, l)| l.trim().to_string())
+        .collect()
 }
 
 /// Where PAM service files are looked up on `root`, first wins.
 fn pam_dirs(root: &SysRoot) -> &'static [&'static str] {
-    if root.freebsd() { &FREEBSD_PAM_DIRS } else { &PAM_DIRS }
+    if root.freebsd() {
+        &FREEBSD_PAM_DIRS
+    } else {
+        &PAM_DIRS
+    }
 }
 
 /// The directory `root`'s packages put service files in.
 fn vendor_dir(root: &SysRoot) -> &'static str {
-    if root.freebsd() { FREEBSD_VENDOR_PAM_DIR } else { VENDOR_PAM_DIR }
+    if root.freebsd() {
+        FREEBSD_VENDOR_PAM_DIR
+    } else {
+        VENDOR_PAM_DIR
+    }
 }
 
 /// Where `root`'s PAM modules are.
 fn module_dirs(root: &SysRoot) -> &'static [&'static str] {
-    if root.freebsd() { &FREEBSD_MODULE_DIRS } else { &MODULE_DIRS }
+    if root.freebsd() {
+        &FREEBSD_MODULE_DIRS
+    } else {
+        &MODULE_DIRS
+    }
 }
 
 /// A rule line as Mandara writes it: `-auth` (skipped silently if the
 /// module goes away) where PAM knows the prefix (`nonfatal`), else plain.
 fn rule_line(ty: &str, module: &str, args: &str, nonfatal: bool) -> String {
-    let ty = if nonfatal { format!("-{ty}") } else { ty.to_string() };
-    format!("{ty:<TYPE_COLUMN$} {CONTROL:<CONTROL_COLUMN$} {module} {args}").trim_end().to_string()
+    let ty = if nonfatal {
+        format!("-{ty}")
+    } else {
+        ty.to_string()
+    };
+    format!("{ty:<TYPE_COLUMN$} {CONTROL:<CONTROL_COLUMN$} {module} {args}")
+        .trim_end()
+        .to_string()
 }
 
 fn block(note: &str, rules: &[String]) -> Vec<String> {
@@ -396,7 +457,8 @@ fn runs_password_module(root: &SysRoot, rule: &Rule, ty: &str) -> bool {
         None => resolve(root, &rule.target).is_some_and(|(path, inc)| {
             let mut refs = Vec::new();
             collect(root, &inc, &path, ty, 1, &|_| false, &mut refs);
-            refs.iter().any(|r| PASSWORD_MODULES.contains(&r.module.as_str()))
+            refs.iter()
+                .any(|r| PASSWORD_MODULES.contains(&r.module.as_str()))
         }),
     }
 }
@@ -406,27 +468,59 @@ fn runs_password_module(root: &SysRoot, rule: &Rule, ty: &str) -> bool {
 fn has_stage(root: &SysRoot, rule: &Rule, ty: &str) -> bool {
     match &rule.ty {
         Some(t) => t == ty,
-        None => resolve(root, &rule.target).is_some_and(|(_, inc)| inc.lines().filter_map(Rule::parse).any(|r| r.may_be(ty))),
+        None => resolve(root, &rule.target)
+            .is_some_and(|(_, inc)| inc.lines().filter_map(Rule::parse).any(|r| r.may_be(ty))),
     }
 }
 
 /// Where the auth block goes (after this line index) and the rule there.
 fn auth_anchor(root: &SysRoot, lines: &[&str]) -> Option<(usize, Rule)> {
-    let rules: Vec<(usize, Rule)> = lines.iter().enumerate().filter_map(|(i, l)| Rule::parse(l).map(|r| (i, r))).filter(|(_, r)| has_stage(root, r, AUTH)).collect();
-    rules.iter().rev().find(|(_, r)| runs_password_module(root, r, AUTH)).or(rules.last()).cloned()
+    let rules: Vec<(usize, Rule)> = lines
+        .iter()
+        .enumerate()
+        .filter_map(|(i, l)| Rule::parse(l).map(|r| (i, r)))
+        .filter(|(_, r)| has_stage(root, r, AUTH))
+        .collect();
+    rules
+        .iter()
+        .rev()
+        .find(|(_, r)| runs_password_module(root, r, AUTH))
+        .or(rules.last())
+        .cloned()
 }
 
 /// Where the session block goes (after this line; None: the end).
 fn session_anchor(root: &SysRoot, lines: &[&str]) -> Option<usize> {
-    lines.iter().enumerate().rev().find(|(_, l)| Rule::parse(l).is_some_and(|r| has_stage(root, &r, SESSION))).map(|(i, _)| i)
+    lines
+        .iter()
+        .enumerate()
+        .rev()
+        .find(|(_, l)| Rule::parse(l).is_some_and(|r| has_stage(root, &r, SESSION)))
+        .map(|(i, _)| i)
 }
 
 /// `base` with the two blocks inserted.
-fn compose(root: &SysRoot, base: &str, auth: &[String], session: &[String], note: &str) -> Result<String, String> {
+fn compose(
+    root: &SysRoot,
+    base: &str,
+    auth: &[String],
+    session: &[String],
+    note: &str,
+) -> Result<String, String> {
     let lines: Vec<&str> = base.lines().collect();
     let mut out: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
-    let auth_at = if auth.is_empty() { None } else { Some(auth_anchor(root, &lines).ok_or("the file has no auth lines; it doesn't look like a PAM service file")?.0 + 1) };
-    let session_at = (!session.is_empty()).then(|| session_anchor(root, &lines).map_or(out.len(), |i| i + 1));
+    let auth_at = if auth.is_empty() {
+        None
+    } else {
+        Some(
+            auth_anchor(root, &lines)
+                .ok_or("the file has no auth lines; it doesn't look like a PAM service file")?
+                .0
+                + 1,
+        )
+    };
+    let session_at =
+        (!session.is_empty()).then(|| session_anchor(root, &lines).map_or(out.len(), |i| i + 1));
     // Insert the later one first so the other index stays valid.
     let mut inserts: Vec<(usize, Vec<String>)> = Vec::new();
     if let Some(at) = auth_at {
@@ -446,7 +540,12 @@ fn compose(root: &SysRoot, base: &str, auth: &[String], session: &[String], note
 
 /// Adds the "copied from the vendor file" header block (after `#%PAM-1.0`).
 fn with_copy_header(text: &str, vendor_path: &str) -> String {
-    let header = block(&format!("copied from {vendor_path} by `mandara greeter keyring-unlock`; --remove deletes this copy"), &[]);
+    let header = block(
+        &format!(
+            "copied from {vendor_path} by `mandara greeter keyring-unlock`; --remove deletes this copy"
+        ),
+        &[],
+    );
     let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
     let at = usize::from(lines.first().is_some_and(|l| l.starts_with(PAM_HEADER)));
     lines.splice(at..at, header);
@@ -465,7 +564,12 @@ fn pam_conf_policy(text: &str, service: &str) -> Option<String> {
         if t.starts_with('#') {
             continue;
         }
-        let Some(rest) = t.strip_prefix(service).filter(|r| r.starts_with([' ', '\t'])) else { continue };
+        let Some(rest) = t
+            .strip_prefix(service)
+            .filter(|r| r.starts_with([' ', '\t']))
+        else {
+            continue;
+        };
         out.push_str(rest.trim_start());
         out.push('\n');
     }
@@ -474,7 +578,8 @@ fn pam_conf_policy(text: &str, service: &str) -> Option<String> {
 
 /// True when `text` carries the copy header.
 fn is_vendor_copy(text: &str, vendor_dir: &str) -> bool {
-    text.lines().any(|l| l.trim().starts_with(BEGIN) && l.contains(vendor_dir) && l.contains("copied from"))
+    text.lines()
+        .any(|l| l.trim().starts_with(BEGIN) && l.contains(vendor_dir) && l.contains("copied from"))
 }
 
 /// The PAM service greetd authenticates user sessions with
@@ -489,21 +594,51 @@ pub fn greetd_service(root: &SysRoot) -> String {
 
 /// greetd logs someone in without a password (`[initial_session]`).
 pub fn autologin(root: &SysRoot) -> bool {
-    root.read(GREETD_CONFIG).and_then(|t| toml::from_str::<toml::Table>(&t).ok()).is_some_and(|t| t.contains_key("initial_session"))
+    root.read(GREETD_CONFIG)
+        .and_then(|t| toml::from_str::<toml::Table>(&t).ok())
+        .is_some_and(|t| t.contains_key("initial_session"))
 }
 
 /// The installed module of `k` (file name, absolute path).
 fn installed_module(root: &SysRoot, k: Keyring) -> Option<(String, String)> {
-    k.modules().iter().find_map(|m| module_dirs(root).iter().map(|d| format!("{d}/{m}")).find(|p| root.path(p).is_file()).map(|p| (m.to_string(), p)))
+    k.modules().iter().find_map(|m| {
+        module_dirs(root)
+            .iter()
+            .map(|d| format!("{d}/{m}"))
+            .find(|p| root.path(p).is_file())
+            .map(|p| (m.to_string(), p))
+    })
 }
 
 /// Each keyring's state in `text` (the service file at `file`).
-fn statuses(root: &SysRoot, text: &str, file: &str, ranges: &[(usize, usize)], family: Family) -> Vec<ModuleStatus> {
+fn statuses(
+    root: &SysRoot,
+    text: &str,
+    file: &str,
+    ranges: &[(usize, usize)],
+    family: Family,
+) -> Vec<ModuleStatus> {
     let hook = |ty: &str, k: Keyring| {
         let mut ours = Vec::new();
-        collect(root, text, file, ty, 0, &|i| !in_blocks(ranges, i), &mut ours);
+        collect(
+            root,
+            text,
+            file,
+            ty,
+            0,
+            &|i| !in_blocks(ranges, i),
+            &mut ours,
+        );
         let mut theirs = Vec::new();
-        collect(root, text, file, ty, 0, &|i| in_blocks(ranges, i), &mut theirs);
+        collect(
+            root,
+            text,
+            file,
+            ty,
+            0,
+            &|i| in_blocks(ranges, i),
+            &mut theirs,
+        );
         let is_k = |r: &ModuleRef| k.modules().contains(&r.module.as_str());
         match (ours.iter().any(is_k), theirs.iter().find(|r| is_k(r))) {
             (_, Some(r)) => Hook::Elsewhere(r.file.clone()),
@@ -570,7 +705,10 @@ impl KeyringPlan {
             action,
             service,
             path: path.clone(),
-            vendor: previous.is_none().then(|| vendor_text.as_ref().map(|_| vendor_path.clone())).flatten(),
+            vendor: previous
+                .is_none()
+                .then(|| vendor_text.as_ref().map(|_| vendor_path.clone()))
+                .flatten(),
             previous: previous.clone(),
             contents: previous.clone(),
             modules: Vec::new(),
@@ -588,11 +726,18 @@ impl KeyringPlan {
         // remove.
         if previous.is_none()
             && root.freebsd()
-            && let Some(policy) = root.read(PAM_CONF).and_then(|t| pam_conf_policy(&t, &plan.service))
+            && let Some(policy) = root
+                .read(PAM_CONF)
+                .and_then(|t| pam_conf_policy(&t, &plan.service))
         {
             plan.vendor = None;
             plan.modules = statuses(root, &policy, PAM_CONF, &[], family);
-            if action == Action::Add && plan.modules.iter().any(|s| s.installed() && !s.unlocks_at_login()) {
+            if action == Action::Add
+                && plan
+                    .modules
+                    .iter()
+                    .any(|s| s.installed() && !s.unlocks_at_login())
+            {
                 plan.errors.push(format!(
                     "{PAM_CONF} holds the `{svc}` PAM policy, which OpenPAM uses because {path} doesn't exist; creating {path} would replace it. Add the keyring lines to {PAM_CONF} by hand (each starting with `{svc}`), or move the `{svc}` lines into {path} first, then run this again.",
                     svc = plan.service
@@ -600,7 +745,11 @@ impl KeyringPlan {
             }
             return plan;
         }
-        let Some((file, text)) = previous.clone().map(|t| (path.clone(), t)).or_else(|| vendor_text.clone().map(|t| (vendor_path.clone(), t))) else {
+        let Some((file, text)) = previous
+            .clone()
+            .map(|t| (path.clone(), t))
+            .or_else(|| vendor_text.clone().map(|t| (vendor_path.clone(), t)))
+        else {
             plan.errors.push(format!("greetd's PAM service `{}` wasn't found ({path} or {vendor_path}); is greetd installed?", plan.service));
             plan.modules = statuses(root, "", &path, &[], family);
             return plan;
@@ -608,7 +757,9 @@ impl KeyringPlan {
         let ranges = match blocks(&text) {
             Ok(r) => r,
             Err(e) => {
-                plan.errors.push(format!("{file}: unbalanced Mandara markers ({e}); fix the file by hand first"));
+                plan.errors.push(format!(
+                    "{file}: unbalanced Mandara markers ({e}); fix the file by hand first"
+                ));
                 Vec::new()
             }
         };
@@ -619,7 +770,10 @@ impl KeyringPlan {
         let base = strip_blocks(&text, &ranges);
         // Mandara's own copy of the vendor file keeps its header (and goes
         // away once nothing of Mandara's is left in it).
-        let own_copy = previous.as_deref().is_some_and(|p| is_vendor_copy(p, vendor_dir)) && vendor_text.as_deref().is_some_and(|v| same_text(v, &base));
+        let own_copy = previous
+            .as_deref()
+            .is_some_and(|p| is_vendor_copy(p, vendor_dir))
+            && vendor_text.as_deref().is_some_and(|v| same_text(v, &base));
         let note = "added by `mandara greeter keyring-unlock`; --remove takes it out";
         plan.contents = match action {
             Action::Add => {
@@ -628,18 +782,33 @@ impl KeyringPlan {
                 for s in &fresh {
                     let Some(module) = &s.module else { continue };
                     if !s.auth.present() {
-                        auth.push(rule_line(AUTH, module, s.keyring.auth_args(), !root.freebsd()));
+                        auth.push(rule_line(
+                            AUTH,
+                            module,
+                            s.keyring.auth_args(),
+                            !root.freebsd(),
+                        ));
                     }
                     if !s.session.present() {
-                        session.push(rule_line(SESSION, module, s.keyring.session_args(), !root.freebsd()));
+                        session.push(rule_line(
+                            SESSION,
+                            module,
+                            s.keyring.session_args(),
+                            !root.freebsd(),
+                        ));
                     }
                 }
                 if auth.is_empty() && session.is_empty() {
                     // Nothing (left) to add: drop a stale block, keep the rest.
-                    previous.as_ref().filter(|_| !own_copy).map(|_| base.clone())
+                    previous
+                        .as_ref()
+                        .filter(|_| !own_copy)
+                        .map(|_| base.clone())
                 } else {
                     match compose(root, &base, &auth, &session, note) {
-                        Ok(new) if previous.is_none() || own_copy => Some(with_copy_header(&new, &vendor_path)),
+                        Ok(new) if previous.is_none() || own_copy => {
+                            Some(with_copy_header(&new, &vendor_path))
+                        }
                         Ok(new) => Some(new),
                         Err(e) => {
                             plan.errors.push(format!("{file}: {e}"));
@@ -675,13 +844,21 @@ impl KeyringPlan {
         if action == Action::Add && root.freebsd() {
             for s in &plan.modules {
                 if let Some(module) = &s.module
-                    && plan.adding.iter().any(|l| l.split_whitespace().nth(2) == Some(module.as_str()))
+                    && plan
+                        .adding
+                        .iter()
+                        .any(|l| l.split_whitespace().nth(2) == Some(module.as_str()))
                 {
                     plan.warnings.push(format!("FreeBSD's PAM can't skip a missing module: if {module} is uninstalled (package {}), every greetd login fails. Run `mandara greeter keyring-unlock --remove` before removing that package.", s.package));
                 }
             }
         }
-        if action == Action::Add && plan.adding.iter().any(|l| l.trim_start_matches('-').starts_with(AUTH)) {
+        if action == Action::Add
+            && plan
+                .adding
+                .iter()
+                .any(|l| l.trim_start_matches('-').starts_with(AUTH))
+        {
             let lines: Vec<&str> = base.lines().collect();
             // FreeBSD's sample greetd file: `auth sufficient pam_unix.so`.
             if let Some((_, rule)) = auth_anchor(root, &lines)
@@ -696,7 +873,10 @@ impl KeyringPlan {
             {
                 let mut refs = Vec::new();
                 collect(root, &inc, &inc_path, AUTH, 1, &|_| false, &mut refs);
-                if refs.iter().any(|r| r.control == "sufficient" || r.control.contains("=done")) {
+                if refs
+                    .iter()
+                    .any(|r| r.control == "sufficient" || r.control.contains("=done"))
+                {
                     plan.warnings.push(format!("`auth include {}` can end the auth stack early, so the keyring auth line may not run; changing it to `auth substack {}` fixes that (not done automatically).", rule.target, rule.target));
                 }
             }
@@ -721,16 +901,26 @@ impl KeyringPlan {
         let Some(new) = &self.contents else {
             return Ok(());
         };
-        let ranges = blocks(new).map_err(|e| format!("internal error: the new file has unbalanced markers ({e})"))?;
+        let ranges = blocks(new)
+            .map_err(|e| format!("internal error: the new file has unbalanced markers ({e})"))?;
         let stripped = strip_blocks(new, &ranges);
         if !same_text(&stripped, base) {
-            return Err(format!("internal error: the rewrite of {} would change lines outside Mandara's blocks (nothing was changed)", self.path));
+            return Err(format!(
+                "internal error: the rewrite of {} would change lines outside Mandara's blocks (nothing was changed)",
+                self.path
+            ));
         }
         for line in block_rules(new) {
             let rule = Rule::parse(&line).ok_or("internal error: unparsable rule")?;
-            let ok = matches!(rule.ty.as_deref(), Some(AUTH | SESSION)) && rule.control == CONTROL && rule.module().is_some_and(|m| Keyring::ALL.iter().any(|k| k.modules().contains(&m)));
+            let ok = matches!(rule.ty.as_deref(), Some(AUTH | SESSION))
+                && rule.control == CONTROL
+                && rule
+                    .module()
+                    .is_some_and(|m| Keyring::ALL.iter().any(|k| k.modules().contains(&m)));
             if !ok {
-                return Err(format!("internal error: unexpected rule `{line}` in a Mandara block"));
+                return Err(format!(
+                    "internal error: unexpected rule `{line}` in a Mandara block"
+                ));
             }
         }
         Ok(())
@@ -742,10 +932,18 @@ impl KeyringPlan {
             Action::Add => "unlock at login",
             Action::Remove => "remove the login unlock",
         };
-        let _ = writeln!(s, "Keyrings — {verb} plan (greetd PAM service `{}`)\n", self.service);
+        let _ = writeln!(
+            s,
+            "Keyrings — {verb} plan (greetd PAM service `{}`)\n",
+            self.service
+        );
         match &self.vendor {
             Some(v) => {
-                let _ = writeln!(s, "  File:   {} (not there yet; starts from the distribution's {v})", self.path);
+                let _ = writeln!(
+                    s,
+                    "  File:   {} (not there yet; starts from the distribution's {v})",
+                    self.path
+                );
             }
             None => {
                 let _ = writeln!(s, "  File:   {}", self.path);
@@ -754,17 +952,30 @@ impl KeyringPlan {
         for m in &self.modules {
             let state = match (&m.module, m.unlocks_at_login()) {
                 (None, _) => format!("module not installed (package {})", m.package),
-                (Some(module), true) if m.by_mandara() => format!("{module}: unlocks at login (Mandara's lines)"),
-                (Some(module), true) => format!("{module}: unlocks at login (already set up{})", elsewhere_note(m)),
+                (Some(module), true) if m.by_mandara() => {
+                    format!("{module}: unlocks at login (Mandara's lines)")
+                }
+                (Some(module), true) => format!(
+                    "{module}: unlocks at login (already set up{})",
+                    elsewhere_note(m)
+                ),
                 (Some(module), false) => format!("{module}: installed, not unlocked at login"),
             };
             let _ = writeln!(s, "  {:<14} {state}", m.keyring.name());
         }
         if self.changes() {
-            let _ = writeln!(s, "\n  Changes (backed up first to {BACKUP_DIR}/<timestamp>/):");
+            let _ = writeln!(
+                s,
+                "\n  Changes (backed up first to {BACKUP_DIR}/<timestamp>/):"
+            );
             match &self.contents {
                 None => {
-                    let _ = writeln!(s, "    delete {} (Mandara's copy; {} applies again)", self.path, self.vendor_path());
+                    let _ = writeln!(
+                        s,
+                        "    delete {} (Mandara's copy; {} applies again)",
+                        self.path,
+                        self.vendor_path()
+                    );
                 }
                 Some(new) => {
                     let ranges = blocks(new).unwrap_or_default();
@@ -781,9 +992,18 @@ impl KeyringPlan {
             let _ = writeln!(s, "\n  Nothing to change.");
         }
         if self.action == Action::Add && self.errors.is_empty() {
-            let _ = writeln!(s, "\n  Works when you log in with your password through Mandara Login (not autologin),");
-            let _ = writeln!(s, "  and only for keyrings whose password is your login password.");
-            let _ = writeln!(s, "  Undo: sudo mandara greeter keyring-unlock --remove  (or: sudo mandara greeter restore latest)");
+            let _ = writeln!(
+                s,
+                "\n  Works when you log in with your password through Mandara Login (not autologin),"
+            );
+            let _ = writeln!(
+                s,
+                "  and only for keyrings whose password is your login password."
+            );
+            let _ = writeln!(
+                s,
+                "  Undo: sudo mandara greeter keyring-unlock --remove  (or: sudo mandara greeter restore latest)"
+            );
         }
         for e in &self.errors {
             let _ = writeln!(s, "\n  error: {e}");
@@ -832,10 +1052,27 @@ impl KeyringPlan {
         }
         // The file must still be what the plan was built from.
         if root.read(&self.path) != self.previous {
-            return Err(format!("{} changed since the plan was made; run it again (nothing was changed)", self.path));
+            return Err(format!(
+                "{} changed since the plan was made; run it again (nothing was changed)",
+                self.path
+            ));
         }
-        let manifest = Manifest { created: chrono::Local::now().to_rfc3339(), target: BACKUP_TARGET.into(), previous_unit: None, new_unit: None, units_switched: false, undo: Vec::new(), files: Vec::new(), left_groups: Vec::new(), refresh: false };
-        let write = FileWrite { path: self.path.clone(), contents: self.contents.clone().unwrap_or_default(), previous: self.previous.clone() };
+        let manifest = Manifest {
+            created: chrono::Local::now().to_rfc3339(),
+            target: BACKUP_TARGET.into(),
+            previous_unit: None,
+            new_unit: None,
+            units_switched: false,
+            undo: Vec::new(),
+            files: Vec::new(),
+            left_groups: Vec::new(),
+            refresh: false,
+        };
+        let write = FileWrite {
+            path: self.path.clone(),
+            contents: self.contents.clone().unwrap_or_default(),
+            previous: self.previous.clone(),
+        };
         let backup = Backup::create(root, manifest, std::slice::from_ref(&write))?;
         let mut log = vec![format!("backed up to {}", backup.logical_dir())];
         let p = root.path(&self.path);
@@ -844,11 +1081,13 @@ impl KeyringPlan {
             match &self.contents {
                 Some(text) => {
                     if let Some(parent) = p.parent() {
-                        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+                        std::fs::create_dir_all(parent)
+                            .map_err(|e| format!("{}: {e}", parent.display()))?;
                     }
                     write_atomic(&p, text)?;
                     if let Some(mode) = &mode {
-                        std::fs::set_permissions(&p, mode.clone()).map_err(|e| format!("{}: {e}", self.path))?;
+                        std::fs::set_permissions(&p, mode.clone())
+                            .map_err(|e| format!("{}: {e}", self.path))?;
                     }
                     if root.read(&self.path).as_deref() != Some(text.as_str()) {
                         return Err(format!("{} doesn't read back as written", self.path));
@@ -872,12 +1111,24 @@ impl KeyringPlan {
         let mut s: String = log.iter().map(|l| format!("✓ {l}\n")).collect();
         match self.action {
             Action::Add => {
-                let names: Vec<&str> = self.modules.iter().filter(|m| m.installed()).map(|m| m.keyring.name()).collect();
-                let _ = writeln!(s, "\n{} unlock at your next password login through Mandara Login.", names.join(" and "));
+                let names: Vec<&str> = self
+                    .modules
+                    .iter()
+                    .filter(|m| m.installed())
+                    .map(|m| m.keyring.name())
+                    .collect();
+                let _ = writeln!(
+                    s,
+                    "\n{} unlock at your next password login through Mandara Login.",
+                    names.join(" and ")
+                );
                 let _ = write!(s, "Undo: sudo mandara greeter keyring-unlock --remove");
             }
             Action::Remove => {
-                let _ = write!(s, "\nKeyrings are no longer unlocked at login by Mandara's lines.");
+                let _ = write!(
+                    s,
+                    "\nKeyrings are no longer unlocked at login by Mandara's lines."
+                );
             }
         }
         Ok(s)

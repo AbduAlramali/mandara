@@ -200,14 +200,13 @@ in
       services.greetd = {
         enable = true;
         settings.default_session = {
-          # One output (`-m last`), like `mandara greeter install`; the
-          # sessions come from the display-manager session data, which is
-          # where NixOS puts every enabled compositor's session file.
+          # Layer-shell mode so Mandara can place one greeter surface per
+          # output (or a selected subset) instead of one fullscreen window.
           command = lib.concatStringsSep " " [
-            "${lib.getExe' pkgs.cage "cage"} -s -m last --"
+            "${lib.getExe' pkgs.cage "cage"} -s --"
             "${lib.getExe' pkgs.coreutils "env"}"
             "XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share:/run/current-system/sw/share"
-            "${lib.getExe cfg.package} greeter --display-mode ${cfg.greeter.displayMode} --display-outputs ${lib.concatStringsSep "," cfg.greeter.displayOutputs}"
+            "${lib.getExe cfg.package} greeter --layer-shell --display-mode ${cfg.greeter.displayMode} --display-outputs ${lib.concatStringsSep "," cfg.greeter.displayOutputs}"
           ];
           user = mkDefault "greeter";
         };

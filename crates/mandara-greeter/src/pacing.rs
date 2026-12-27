@@ -51,7 +51,13 @@ impl std::fmt::Display for PacingSummary {
         write!(
             f,
             "{} frames, interval p50 {:.2} ms / p95 {:.2} / p99 {:.2} / max {:.2}, {} late (> {LATE_FACTOR}× median), build p99 {:.2} ms",
-            self.frames, self.interval_p50_ms, self.interval_p95_ms, self.interval_p99_ms, self.interval_max_ms, self.late, self.build_p99_ms
+            self.frames,
+            self.interval_p50_ms,
+            self.interval_p95_ms,
+            self.interval_p99_ms,
+            self.interval_max_ms,
+            self.late,
+            self.build_p99_ms
         )?;
         for (i, at) in self.late_at_s.iter().flatten().enumerate() {
             write!(f, "{}{at:.2}s", if i == 0 { "; late at " } else { ", " })?;
@@ -79,7 +85,12 @@ fn quantile(sorted: &[f32], q: f32) -> f32 {
 
 impl Pacing {
     pub fn new() -> Self {
-        Self { first_start: None, last_start: None, intervals_ms: Vec::with_capacity(CAPACITY), build_ms: Vec::with_capacity(CAPACITY) }
+        Self {
+            first_start: None,
+            last_start: None,
+            intervals_ms: Vec::with_capacity(CAPACITY),
+            build_ms: Vec::with_capacity(CAPACITY),
+        }
     }
 
     /// Records a render that started at `start` and took `build`.
@@ -94,7 +105,10 @@ impl Pacing {
         if let Some(prev) = self.last_start.replace(start) {
             let gap = start.saturating_duration_since(prev);
             if gap <= CONTINUOUS {
-                self.intervals_ms.push((start.saturating_duration_since(first).as_secs_f32(), gap.as_secs_f32() * MS_PER_S));
+                self.intervals_ms.push((
+                    start.saturating_duration_since(first).as_secs_f32(),
+                    gap.as_secs_f32() * MS_PER_S,
+                ));
             }
         }
         self.build_ms.push(build.as_secs_f32() * MS_PER_S);
@@ -107,7 +121,11 @@ impl Pacing {
         build.sort_by(f32::total_cmp);
         let p50 = quantile(&iv, P50);
         let mut late_at_s = [None; LATE_LISTED];
-        for (slot, (at, _)) in late_at_s.iter_mut().zip(self.intervals_ms.iter().filter(|(_, ms)| *ms > p50 * LATE_FACTOR)) {
+        for (slot, (at, _)) in late_at_s.iter_mut().zip(
+            self.intervals_ms
+                .iter()
+                .filter(|(_, ms)| *ms > p50 * LATE_FACTOR),
+        ) {
             *slot = Some(*at);
         }
         PacingSummary {
@@ -135,7 +153,13 @@ mod tests {
         let mut t = t0;
         for i in 0..100 {
             // One 3× frame; one idle gap.
-            t += if i == 50 { step * 3 } else if i == 70 { Duration::from_millis(500) } else { step };
+            t += if i == 50 {
+                step * 3
+            } else if i == 70 {
+                Duration::from_millis(500)
+            } else {
+                step
+            };
             p.record(t, Duration::from_millis(1));
         }
         let s = p.summary();
