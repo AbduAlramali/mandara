@@ -2305,6 +2305,10 @@ Detect automatically
 Detected compositor and drop-in state
 Detected package sources, their checkers and update commands
 Detecting login managers…
+Detecting displays…
+No displays detected
+Selected displays
+Show login screen on
 Detection, theme downloads, your image and every change to how this machine boots are handled by mandara-boot-look, a separate program beside Mandara that is always the same version. Updates to Mandara update it too.
 Devanagari
 Develop
