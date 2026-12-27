@@ -197,17 +197,18 @@ in
     })
 
     (mkIf cfg.greeter.enable {
+      environment.etc."mandara/greeter-niri.kdl".text = ''
+        // Niri as the login screen compositor (supports layer-shell per output).
+        hotkey-overlay { skip-at-startup; }
+        prefer-no-csd
+        animations { off; }
+        spawn-at-startup "sh" "-c" "${lib.getExe' pkgs.coreutils "env"} XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share:/run/current-system/sw/share ${lib.getExe cfg.package} greeter --layer-shell --display-mode ${cfg.greeter.displayMode} --display-outputs ${lib.concatStringsSep "," cfg.greeter.displayOutputs}; ${lib.getExe' pkgs.niri "niri"} msg action quit --skip-confirmation"
+      '';
+
       services.greetd = {
         enable = true;
         settings.default_session = {
-          # Layer-shell mode so Mandara can place one greeter surface per
-          # output (or a selected subset) instead of one fullscreen window.
-          command = lib.concatStringsSep " " [
-            "${lib.getExe' pkgs.cage "cage"} -s --"
-            "${lib.getExe' pkgs.coreutils "env"}"
-            "XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share:/run/current-system/sw/share"
-            "${lib.getExe cfg.package} greeter --layer-shell --display-mode ${cfg.greeter.displayMode} --display-outputs ${lib.concatStringsSep "," cfg.greeter.displayOutputs}"
-          ];
+          command = "${lib.getExe' pkgs.niri "niri"} -c /etc/mandara/greeter-niri.kdl";
           user = mkDefault "greeter";
         };
       };
