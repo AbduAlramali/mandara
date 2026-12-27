@@ -221,7 +221,7 @@ impl GreeterPage {
                                     else { c.display.outputs.push(name2.clone()); }
                                 });
                             }))
-                            .child(div().size(px(DIM_18_PX)).rounded(px(4.0)).border_1().border_color(if on { p.primary.hsla() } else { p.outline.with_alpha(ALPHA_40).hsla() }).bg(if on { p.primary.with_alpha(ALPHA_16).hsla() } else { gpui::transparent_black() }).row().items_center().justify_center()
+                            .child(div().size(px(DIM_18_PX)).rounded(px(RADIUS_4_PX)).border_1().border_color(if on { p.primary.hsla() } else { p.outline.with_alpha(ALPHA_40).hsla() }).bg(if on { p.primary.with_alpha(ALPHA_16).hsla() } else { gpui::transparent_black() }).row().items_center().justify_center()
                                 .when(on, |el| el.child(icon("check", ICON_12_PX, p.primary))))
                             .child(div().flex_1().text_size(px(TEXT_13_PX)).text_color(p.on_surface.hsla()).child(name.clone()))
                             .into_any_element();
