@@ -177,12 +177,19 @@ impl GreeterPage {
         let mut out = Vec::new();
         self.load_display_outputs(cx);
         if super::is_nixos() {
+            let cmd = "sudo mandara greeter apply-config --from ~/.config/mandara/greeter.toml";
             out.push(div()
                 .px(px(SPACE_14_PX)).py(px(SPACE_10_PX)).rounded(px(RADIUS_14_PX))
                 .bg(p.warning_amber.with_alpha(ALPHA_14).hsla())
-                .row().items_center().gap(px(SPACE_10_PX))
-                .child(icon("alert", ICON_16_PX, p.warning_amber))
-                .child(div().flex_1().text_size(px(TEXT_12_PX)).text_color(p.on_surface.hsla()).child(mandara_ui::bidi::paragraph(t("This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild."))))
+                .row().flex_col().gap(px(SPACE_8_PX))
+                .child(div().row().items_center().gap(px(SPACE_10_PX))
+                    .child(icon("alert", ICON_16_PX, p.warning_amber))
+                    .child(div().flex_1().text_size(px(TEXT_12_PX)).text_color(p.on_surface.hsla()).child(mandara_ui::bidi::paragraph(t("NixOS detected. Edit settings here, then apply system-wide with the command below.")))))
+                .child(div().row().items_center().gap(px(SPACE_8_PX))
+                    .child(div().flex_1().min_w(px(0.0)).px(px(SPACE_10_PX)).py(px(SPACE_6_PX)).rounded(px(RADIUS_8_PX)).bg(p.surface_container.hsla()).text_size(px(TEXT_12_PX)).font_family("monospace").text_color(p.on_surface.hsla()).child(cmd.to_string()))
+                    .child(Self::button(p, "nixos-copy-apply", t("Copy").to_string(), "copy", false).on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string("sudo mandara greeter apply-config --from ~/.config/mandara/greeter.toml".to_string()));
+                    }))))
                 .into_any_element());
         }
         // Display selection (greeter surfaces).

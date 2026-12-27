@@ -410,7 +410,7 @@ impl GreeterPage {
             return;
         }
         if is_nixos() {
-            self.message = Some((false, "NixOS detected. The greeter service is managed declaratively. Update your NixOS configuration with the generated settings, then run `sudo nixos-rebuild switch`.".to_string()));
+            self.message = Some((false, t("NixOS detected. Edit settings here, then apply system-wide with: sudo mandara greeter apply-config --from ~/.config/mandara/greeter.toml").to_string()));
             cx.notify();
             return;
         }

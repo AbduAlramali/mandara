@@ -1,0 +1,7 @@
+[advisories]
+# Temporary ignore: RUSTSEC-2026-0724 (zbus 5.19.0, fix requires >=6.9.0).
+# zbus is a transitive dep (gpui_linux/atspi/notify-rust/oo7/mandara-services);
+# major upgrade is tracked separately. Remove after zbus is upgraded.
+ignore = [
+  "RUSTSEC-2026-0724",
+]
