@@ -2534,6 +2534,8 @@
 "No displays detected" = "Ekran algılanmadı"
 "Selected displays" = "Seçili ekranlar"
 "Show login screen on" = "Giriş ekranını şurada göster"
+"This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild." = "Bu sistem NixOS tarafından yönetiliyor. Giriş ekranı ayarlarını NixOS yapılandırmanızda değiştirin ve yeniden derleyin."
+"NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "Giriş ekranını NixOS yönetiyor. Güncellemek için NixOS yapılandırmanızı yeniden derleyin."
 "All displays" = "Tüm ekranlar"
 "All good" = "Her şey yolunda"
 "All {count}" = "Tümü ({count})"

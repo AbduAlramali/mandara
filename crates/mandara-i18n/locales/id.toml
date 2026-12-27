@@ -373,6 +373,8 @@
 "No displays detected" = "Tidak ada layar terdeteksi"
 "Selected displays" = "Layar terpilih"
 "Show login screen on" = "Tampilkan layar masuk di"
+"This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild." = "Sistem ini dikelola oleh NixOS. Ubah pengaturan layar masuk di konfigurasi NixOS Anda lalu bangun ulang."
+"NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS mengelola layar masuk. Bangun ulang konfigurasi NixOS Anda untuk memperbaruinya."
 "All displays" = "Semua layar"
 "All done" = "Semua selesai"
 "All good" = "Semua baik"

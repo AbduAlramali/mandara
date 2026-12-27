@@ -2526,6 +2526,8 @@
 "No displays detected" = "Hakuna skrini zilizogunduliwa"
 "Selected displays" = "Skrini zilizochaguliwa"
 "Show login screen on" = "Onyesha skrini ya kuingia kwenye"
+"This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild." = "Mfumo huu unasimamiwa na NixOS. Badilisha mipangilio ya skrini ya kuingia katika usanidi wako wa NixOS kisha ujenge upya."
+"NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS inasimamia skrini ya kuingia. Jenga upya usanidi wako wa NixOS ili kuisasisha."
 "All displays" = "Vionyesho vyote"
 "All good" = "Vyote vizuri"
 "All {count}" = "Zote {count}"

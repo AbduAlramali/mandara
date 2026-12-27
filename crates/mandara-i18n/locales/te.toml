@@ -2526,6 +2526,8 @@
 "No displays detected" = "డిస్‌ప్లేలు ఏవీ కనబడలేదు"
 "Selected displays" = "ఎంచుకున్న డిస్‌ప్లేలు"
 "Show login screen on" = "లాగిన్ స్క్రీన్‌ను ఇక్కడ చూపించు"
+"This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild." = "ఈ సిస్టమ్ NixOS ద్వారా నిర్వహించబడుతుంది. మీ NixOS కాన్ఫిగరేషన్‌లో లాగిన్ స్క్రీన్ సెట్టింగ్‌లను మార్చి మళ్లీ నిర్మించండి."
+"NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS లాగిన్ స్క్రీన్‌ను నిర్వహిస్తుంది. దీన్ని నవీకరించడానికి మీ NixOS కాన్ఫిగరేషన్‌ను మళ్లీ నిర్మించండి."
 "All displays" = "అన్ని డిస్‌ప్లేలు"
 "All good" = "అంతా బాగుంది"
 "All {count}" = "అన్నీ {count}"

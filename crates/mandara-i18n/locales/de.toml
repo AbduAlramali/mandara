@@ -2533,6 +2533,8 @@
 "No displays detected" = "Keine Displays erkannt"
 "Selected displays" = "Ausgewählte Displays"
 "Show login screen on" = "Anmeldebildschirm anzeigen auf"
+"This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild." = "Dieses System wird von NixOS verwaltet. Ändere die Einstellungen des Anmeldebildschirms in deiner NixOS-Konfiguration und baue neu."
+"NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS verwaltet den Anmeldebildschirm. Baue deine NixOS-Konfiguration neu, um ihn zu aktualisieren."
 "All displays" = "Alle Bildschirme"
 "All good" = "Alles in Ordnung"
 "All {count}" = "Alle {count}"

@@ -2558,6 +2558,8 @@
 "No displays detected" = "لم يتم اكتشاف أي شاشات"
 "Selected displays" = "شاشات محددة"
 "Show login screen on" = "إظهار شاشة تسجيل الدخول على"
+"This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild." = "هذا النظام يُدار بواسطة NixOS. غيّر إعدادات شاشة تسجيل الدخول في إعدادات NixOS ثم أعد البناء."
+"NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "يدير NixOS شاشة تسجيل الدخول. أعد بناء إعدادات NixOS لتحديثها."
 "All displays" = "كل الشاشات"
 "All good" = "كل شيء سليم"
 "All {count}" = "الكل ({count})"

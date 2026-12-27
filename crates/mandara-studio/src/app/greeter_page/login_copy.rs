@@ -76,6 +76,11 @@ impl GreeterPage {
         if self.login_copy.busy {
             return;
         }
+        if super::is_nixos() {
+            self.message = Some((true, t("NixOS manages the login screen. Rebuild your NixOS configuration to update it.").to_string()));
+            cx.notify();
+            return;
+        }
         self.login_copy.busy = true;
         self.message = Some((true, super::super::admin_run::waiting_message()));
         let version = mandara_services::self_update::running_version();

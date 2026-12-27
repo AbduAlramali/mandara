@@ -176,6 +176,15 @@ impl GreeterPage {
     pub(super) fn manager_group(&mut self, p: &MandaraPalette, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out = Vec::new();
         self.load_display_outputs(cx);
+        if super::is_nixos() {
+            out.push(div()
+                .px(px(SPACE_14_PX)).py(px(SPACE_10_PX)).rounded(px(RADIUS_14_PX))
+                .bg(p.warning_amber.with_alpha(ALPHA_14).hsla())
+                .row().items_center().gap(px(SPACE_10_PX))
+                .child(icon("alert", ICON_16_PX, p.warning_amber))
+                .child(div().flex_1().text_size(px(TEXT_12_PX)).text_color(p.on_surface.hsla()).child(mandara_ui::bidi::paragraph(t("This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild."))))
+                .into_any_element());
+        }
         // Display selection (greeter surfaces).
         let mode_all = self.draft.display.mode == mandara_greeter::config::DisplayMode::All;
         let mut disp_rows: Vec<AnyElement> = Vec::new();

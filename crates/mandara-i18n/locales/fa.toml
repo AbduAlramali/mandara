@@ -373,6 +373,8 @@
 "No displays detected" = "هیچ نمایشگری شناسایی نشد"
 "Selected displays" = "نمایشگرهای انتخاب‌شده"
 "Show login screen on" = "نمایش صفحه ورود در"
+"This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild." = "این سیستم توسط NixOS مدیریت می‌شود. تنظیمات صفحه ورود را در پیکربندی NixOS تغییر دهید و دوباره بسازید."
+"NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS صفحه ورود را مدیریت می‌کند. برای به‌روزرسانی، پیکربندی NixOS خود را دوباره بسازید."
 "All displays" = "همهٔ نمایشگرها"
 "All done" = "همه‌چیز انجام شد"
 "All good" = "همه‌چیز خوب است"

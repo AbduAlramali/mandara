@@ -2526,6 +2526,8 @@
 "No displays detected" = "Nessuno schermo rilevato"
 "Selected displays" = "Schermi selezionati"
 "Show login screen on" = "Mostra schermata di accesso su"
+"This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild." = "Questo sistema è gestito da NixOS. Modifica le impostazioni della schermata di accesso nella configurazione NixOS e ricostruisci."
+"NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS gestisce la schermata di accesso. Ricostruisci la configurazione NixOS per aggiornarla."
 "All displays" = "Tutti gli schermi"
 "All good" = "Tutto a posto"
 "All {count}" = "Tutti ({count})"

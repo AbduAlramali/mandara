@@ -2305,6 +2305,8 @@ Detect automatically
 Detected compositor and drop-in state
 Detected package sources, their checkers and update commands
 Detecting login managers…
+This system is managed by NixOS. Change login screen settings in your NixOS configuration and rebuild.
+NixOS manages the login screen. Rebuild your NixOS configuration to update it.
 Detecting displays…
 No displays detected
 Selected displays
