@@ -410,7 +410,7 @@ impl GreeterPage {
             return;
         }
         if is_nixos() {
-            self.message = Some((false, mandara_i18n::t("NixOS detected. Edit settings here, then apply system-wide with: sudo mandara greeter apply-config --from ~/.config/mandara/greeter.toml").to_string()));
+            self.message = Some((false, mandara_i18n::t("NixOS detected. Edit settings here, then apply system-wide with the command below.").to_string()));
             cx.notify();
             return;
         }
