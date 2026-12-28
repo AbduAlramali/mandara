@@ -2662,6 +2662,7 @@
 "Show login screen on" = "लॉगिन स्क्रीन यहाँ दिखाएँ"
 "NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS लॉगिन स्क्रीन प्रबंधित करता है। इसे अपडेट करने के लिए अपना NixOS कॉन्फ़िगरेशन फिर से बनाएं।"
 "NixOS detected. Edit settings here, then apply system-wide with the command below." = "NixOS का पता चला। यहाँ सेटिंग संपादित करें, फिर नीचे दिए गए कमांड से सिस्टम-व्यापी लागू करें।"
+"NixOS detected. \"Apply to login screen\" asks for your password and installs these settings." = "NixOS का पता चला। \"लॉगिन स्क्रीन पर लागू करें\" आपका पासवर्ड मांगेगा और ये सेटिंग्स इंस्टॉल करेगा।"
 "All displays" = "सभी डिस्प्ले"
 "All {count}" = "सभी {count}"
 "Allow" = "अनुमति दें"

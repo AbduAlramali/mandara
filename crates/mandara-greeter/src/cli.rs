@@ -100,6 +100,12 @@ pub enum GreeterAction {
         #[arg(long)]
         from: Option<std::path::PathBuf>,
     },
+    /// Install the Niri output arrangement for the login screen compositor
+    /// (default: ~/.config/mandara/generated/outputs-niri.kdl). Needs root.
+    ApplyOutputs {
+        #[arg(long)]
+        from: Option<std::path::PathBuf>,
+    },
     /// Restore the previous greetd config and print how to re-enable the
     /// previous display manager (--apply runs it).
     Uninstall {
@@ -243,6 +249,12 @@ pub fn main(args: GreeterArgs) -> Result<()> {
         Some(GreeterAction::ApplyConfig { from }) => {
             let from = from.unwrap_or_else(crate::config::user_draft_path);
             let msg = crate::config::apply_config(&from).map_err(anyhow::Error::msg)?;
+            println!("{msg}");
+            Ok(())
+        }
+        Some(GreeterAction::ApplyOutputs { from }) => {
+            let from = from.unwrap_or_else(crate::config::user_outputs_niri_path);
+            let msg = crate::config::apply_outputs(&from).map_err(anyhow::Error::msg)?;
             println!("{msg}");
             Ok(())
         }

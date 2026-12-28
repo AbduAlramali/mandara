@@ -29,7 +29,10 @@ use mandara_config::outputs::{
 use mandara_core::ToGpui;
 use mandara_i18n::{t, tf, tk, tr};
 use mandara_services::gamma::GammaSupport;
-use mandara_services::{ddc, outputs::{self, TestState}};
+use mandara_services::{
+    ddc,
+    outputs::{self, TestState},
+};
 use mandara_theme::MandaraPalette;
 use mandara_ui::icons::icon;
 use mandara_ui::plugins::{displays, lifecycle::is_on};
@@ -111,7 +114,9 @@ const PROFILE_CARD_H_PX: f32 = 2.0 * (PROFILE_PAD_PX + BORDER_2_PX)
     + DIM_34_PX;
 const DISPLAYS_GATE: super::plugin_gate::Gate = super::plugin_gate::Gate {
     will: &[
-        tk("Lets you arrange your screens and set resolution, scale and rotation, with an automatic undo"),
+        tk(
+            "Lets you arrange your screens and set resolution, scale and rotation, with an automatic undo",
+        ),
         tk("Saves arrangements as profiles and applies them when the same monitors connect"),
         tk("Shows and sets the brightness of external monitors"),
     ],
@@ -216,7 +221,9 @@ impl DisplaysStudio {
     }
     fn applied(&mut self, submitted: Vec<OutputConfig>, seconds: u32) {
         self.baseline = submitted;
-        self.testing = Some(Testing::Until(Instant::now() + Duration::from_secs(seconds.into())));
+        self.testing = Some(Testing::Until(
+            Instant::now() + Duration::from_secs(seconds.into()),
+        ));
     }
     /// Time is up. Whether the change is undone is asked, not assumed.
     fn tick(&mut self, now: Instant) {
@@ -227,14 +234,21 @@ impl DisplaysStudio {
         }
     }
     fn heads_due(&self, now: Instant) -> bool {
-        let every = if self.testing == Some(Testing::Reverting) { UNDO_REFRESH } else { HEADS_REFRESH };
-        self.heads_at.is_none_or(|at| now.saturating_duration_since(at) >= every)
+        let every = if self.testing == Some(Testing::Reverting) {
+            UNDO_REFRESH
+        } else {
+            HEADS_REFRESH
+        };
+        self.heads_at
+            .is_none_or(|at| now.saturating_duration_since(at) >= every)
     }
     /// How the change stands, by the one who undoes it.
     fn heard(&mut self, state: TestState, remaining: Option<Duration>) {
         let was = self.testing.take();
         self.testing = match state {
-            TestState::Counting => Some(Testing::Until(Instant::now() + remaining.unwrap_or_default())),
+            TestState::Counting => Some(Testing::Until(
+                Instant::now() + remaining.unwrap_or_default(),
+            )),
             TestState::Reverting => Some(Testing::Reverting),
             TestState::Failed => Some(Testing::Failed),
             TestState::Idle | TestState::Reverted => None,
@@ -292,7 +306,10 @@ fn st(cx: &mut gpui::App) -> &mut DisplaysStudio {
 }
 
 /// Saves the arrangement on the screens with `into`, or says why not.
-fn save_arrangement(cx: &mut gpui::App, into: impl FnOnce(&mut ShellConfig, Vec<OutputConfig>) + 'static) {
+fn save_arrangement(
+    cx: &mut gpui::App,
+    into: impl FnOnce(&mut ShellConfig, Vec<OutputConfig>) + 'static,
+) {
     let now = super::display_control::to_save(cx);
     cx.spawn(async move |cx| {
         let now = now.await;
@@ -469,11 +486,9 @@ fn surface_label(k: SurfaceKind) -> &'static str {
 
 /// The bar a displays edit targets: the one the Bars page sent here (an
 /// extra bar's own `[bars.<id>.displays]`), or the primary bar.
-fn target_bar<'a>(
-    cfg: &'a ShellConfig,
-    bar: Option<&str>,
-) -> &'a mandara_config::BarConfig {
-    bar.and_then(|id| cfg.bars.get(id)).unwrap_or_else(|| cfg.bar())
+fn target_bar<'a>(cfg: &'a ShellConfig, bar: Option<&str>) -> &'a mandara_config::BarConfig {
+    bar.and_then(|id| cfg.bars.get(id))
+        .unwrap_or_else(|| cfg.bar())
 }
 
 /// [`target_bar`], mutably. `None` as the target means the primary bar.
@@ -631,10 +646,19 @@ fn test_banner(testing: Testing, p: &MandaraPalette, cx: &mut Context<StudioView
     let (symbol, text) = match testing {
         Testing::Until(at) => {
             let left = at.saturating_duration_since(Instant::now()).as_secs() + 1;
-            ("timer", tf("Keep these display settings? Reverting in {seconds} s", &[("seconds", &left)]))
+            (
+                "timer",
+                tf(
+                    "Keep these display settings? Reverting in {seconds} s",
+                    &[("seconds", &left)],
+                ),
+            )
         }
         Testing::Reverting => ("timer", t("Reverting…").into()),
-        Testing::Failed => ("alert", t("The previous arrangement couldn't be restored").into()),
+        Testing::Failed => (
+            "alert",
+            t("The previous arrangement couldn't be restored").into(),
+        ),
     };
     div()
         .row()
@@ -653,7 +677,7 @@ fn test_banner(testing: Testing, p: &MandaraPalette, cx: &mut Context<StudioView
                 .font_features(mandara_ui::fonts::tabular_nums())
                 .child(mandara_ui::bidi::paragraph(text)),
         )
-        .children(matches!(testing, Testing::Until(_)).then(||
+        .children(matches!(testing, Testing::Until(_)).then(|| {
             button("display-keep", "check", t("Keep"), true, p).on_click(cx.listener(
                 |_, _: &ClickEvent, _, cx| {
                     if st(cx).busy {
@@ -671,9 +695,9 @@ fn test_banner(testing: Testing, p: &MandaraPalette, cx: &mut Context<StudioView
                     .detach();
                     cx.notify();
                 },
-            )),
-        ))
-        .children((testing != Testing::Reverting).then(||
+            ))
+        }))
+        .children((testing != Testing::Reverting).then(|| {
             button("display-revert", "undo", t("Revert"), false, p).on_click(cx.listener(
                 |_, _: &ClickEvent, _, cx| {
                     if st(cx).busy {
@@ -693,9 +717,9 @@ fn test_banner(testing: Testing, p: &MandaraPalette, cx: &mut Context<StudioView
                     .detach();
                     cx.notify();
                 },
-            )),
-        ))
-        .children((testing == Testing::Failed).then(||
+            ))
+        }))
+        .children((testing == Testing::Failed).then(|| {
             button("display-dismiss", "check", t("Dismiss"), false, p).on_click(cx.listener(
                 |_, _: &ClickEvent, _, cx| {
                     if st(cx).busy {
@@ -713,8 +737,8 @@ fn test_banner(testing: Testing, p: &MandaraPalette, cx: &mut Context<StudioView
                     .detach();
                     cx.notify();
                 },
-            )),
-        ))
+            ))
+        }))
 }
 
 impl StudioView {
@@ -725,7 +749,10 @@ impl StudioView {
         let task = super::display_control::heads(cx);
         cx.spawn(async move |this, cx| {
             let snapshot = task.await;
-            let (state, remaining) = snapshot.as_ref().map(|snapshot| (snapshot.state, snapshot.remaining)).unwrap_or_default();
+            let (state, remaining) = snapshot
+                .as_ref()
+                .map(|snapshot| (snapshot.state, snapshot.remaining))
+                .unwrap_or_default();
             let result = snapshot.map(|snapshot| snapshot.heads);
             let fallback = if result.is_err() {
                 mandara_services::runtime::unblock(|| {
@@ -766,7 +793,8 @@ impl StudioView {
     /// their brightness only while the plugin is `on`.
     fn load_once(on: bool, cx: &mut Context<Self>) {
         let s = st(cx);
-        let (need_support, need_ddc, epoch) = (s.support.is_none(), on && s.ddc.is_none(), s.ddc_epoch);
+        let (need_support, need_ddc, epoch) =
+            (s.support.is_none(), on && s.ddc.is_none(), s.ddc_epoch);
         if need_support {
             s.support = Some(GammaSupport::Unknown);
         }
@@ -924,7 +952,9 @@ impl StudioView {
             section_head(
                 t("Shell on each display"),
                 if on {
-                    t("Pick the displays each part of the shell appears on. Main display follows the one marked as main above.")
+                    t(
+                        "Pick the displays each part of the shell appears on. Main display follows the one marked as main above.",
+                    )
                 } else {
                     t("Pick the displays each part of the shell appears on.")
                 },
@@ -948,8 +978,19 @@ impl StudioView {
             // change still being tested can always be kept or undone first.
             let pending = self.pending_change(p, cx);
             let gate = self.plugin_gate(displays::ID, &DISPLAYS_GATE, p, window, cx);
-            let offer = div().row().flex_col().gap(px(SPACE_14_PX)).children(pending).child(gate).into_any_element();
-            vec![("arrangement", offer), ("screens", screens), ("brightness", self.brightness_keys(cfg, p, &display, cx)), ("night", night)]
+            let offer = div()
+                .row()
+                .flex_col()
+                .gap(px(SPACE_14_PX))
+                .children(pending)
+                .child(gate)
+                .into_any_element();
+            vec![
+                ("arrangement", offer),
+                ("screens", screens),
+                ("brightness", self.brightness_keys(cfg, p, &display, cx)),
+                ("night", night),
+            ]
         };
         if let Some(i) = groups.iter().position(|(name, _)| *name == first_group()) {
             let g = groups.remove(i);
@@ -985,9 +1026,19 @@ impl StudioView {
     fn pending_change(&mut self, p: &MandaraPalette, cx: &mut Context<Self>) -> Option<AnyElement> {
         let s = st(cx);
         let message = s.message.clone();
-        let banner = s.testing.map(|testing| test_banner(testing, p, cx).into_any_element());
+        let banner = s
+            .testing
+            .map(|testing| test_banner(testing, p, cx).into_any_element());
         let note = message.map(|(text, error)| super::form::note(&text, error, p));
-        (banner.is_some() || note.is_some()).then(|| div().row().flex_col().gap(px(SPACE_10_PX)).children(banner).children(note).into_any_element())
+        (banner.is_some() || note.is_some()).then(|| {
+            div()
+                .row()
+                .flex_col()
+                .gap(px(SPACE_10_PX))
+                .children(banner)
+                .children(note)
+                .into_any_element()
+        })
     }
 
     // ── Arrangement ─────────────────────────────────────────────────────────
@@ -1006,15 +1057,7 @@ impl StudioView {
             ),
             _ => "",
         };
-        let head = || {
-            section_head(
-                t("Arrangement"),
-                help,
-                vec![],
-                display.clone(),
-                p,
-            )
-        };
+        let head = || section_head(t("Arrangement"), help, vec![], display.clone(), p);
         let heads = match st(cx).heads.clone() {
             None => {
                 return page_section(
@@ -1246,83 +1289,108 @@ impl StudioView {
         // it couldn't be undone, as another arrangement may help.
         let banner = testing.map(|testing| test_banner(testing, p, cx));
         let actions = if matches!(testing, Some(Testing::Until(_) | Testing::Reverting)) {
-            message.filter(|(_, error)| *error).map(|(text, _)| div().row().child(badge(text, p.urgent_coral)))
+            message
+                .filter(|(_, error)| *error)
+                .map(|(text, _)| div().row().child(badge(text, p.urgent_coral)))
         } else {
             let secs = cfg.displays.revert_secs();
-            Some(div()
-                .row()
-                .flex_wrap()
-                .items_center()
-                .gap(px(SPACE_10_PX))
-                .child(
-                    button(
-                        "display-apply",
-                        "check",
-                        if busy { t("Applying…") } else { t("Apply") },
-                        dirty && !busy,
-                        p,
-                    )
-                    .when(!dirty || busy, |el| el.opacity(ALPHA_50))
-                    .tooltip(tip(
-                        tf(
-                            "Applies now; reverts after {seconds} s unless you keep it",
-                            &[("seconds", &secs)],
-                        ),
-                        p,
-                    ))
-                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                        let s = st(cx);
-                        if s.busy || !dirty {
-                            return;
-                        }
-                        s.begin_change();
-                        s.message = None;
-                        let draft = s.draft.clone();
-                        let before = s.baseline.clone();
-                        let task =
-                            super::display_control::test(Some(before), draft.clone(), secs, cx);
-                        cx.spawn(async move |this, cx| {
-                            let r = task.await;
-                            let _ = this.update(cx, |_, cx| {
+            Some(
+                div()
+                    .row()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(px(SPACE_10_PX))
+                    .child(
+                        button(
+                            "display-apply",
+                            "check",
+                            if busy { t("Applying…") } else { t("Apply") },
+                            dirty && !busy,
+                            p,
+                        )
+                        .when(!dirty || busy, |el| el.opacity(ALPHA_50))
+                        .tooltip(tip(
+                            tf(
+                                "Applies now; reverts after {seconds} s unless you keep it",
+                                &[("seconds", &secs)],
+                            ),
+                            p,
+                        ))
+                        .on_click(cx.listener(
+                            move |_, _: &ClickEvent, _, cx| {
                                 let s = st(cx);
-                                s.finish_change();
-                                match r {
-                                    Ok(secs) => {
-                                        s.applied(draft, secs);
-                                    }
-                                    Err(e) => s.message = Some((e, true)),
+                                if s.busy || !dirty {
+                                    return;
                                 }
-                                s.heads_at = None;
+                                s.begin_change();
+                                s.message = None;
+                                let draft = s.draft.clone();
+                                let before = s.baseline.clone();
+                                let task = super::display_control::test(
+                                    Some(before),
+                                    draft.clone(),
+                                    secs,
+                                    cx,
+                                );
+                                // Also install the arrangement for the login screen compositor.
+                                let outputs = mandara_greeter::config::user_outputs_niri_path();
+                                let outputs_task = cx.background_executor().spawn(async move {
+                                    super::admin_run::as_root(
+                                        ["greeter", "apply-outputs", "--from"]
+                                            .map(std::ffi::OsString::from)
+                                            .into_iter()
+                                            .chain([outputs.into_os_string()])
+                                            .collect(),
+                                    )
+                                });
+                                cx.spawn(async move |this, cx| {
+                                    let r = task.await;
+                                    let out_r = outputs_task.await;
+                                    let _ = this.update(cx, |_, cx| {
+                                        let s = st(cx);
+                                        s.finish_change();
+                                        match r {
+                                            Ok(secs) => {
+                                                s.applied(draft, secs);
+                                                if let Err(e) = out_r {
+                                                    s.message = Some((e, true));
+                                                }
+                                            }
+                                            Err(e) => s.message = Some((e, true)),
+                                        }
+                                        s.heads_at = None;
+                                        cx.notify();
+                                    });
+                                })
+                                .detach();
+                            },
+                        )),
+                    )
+                    .child(
+                        button("display-reset", "refresh", t("Reset"), false, p)
+                            .when(!dirty, |el| el.opacity(ALPHA_50))
+                            .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                                let s = st(cx);
+                                if let Some(Ok(h)) = &s.heads {
+                                    s.draft = h.iter().map(outputs::Head::to_config).collect();
+                                    s.baseline = s.draft.clone();
+                                }
+                                s.message = None;
                                 cx.notify();
-                            });
-                        })
-                        .detach();
-                    })),
-                )
-                .child(
-                    button("display-reset", "refresh", t("Reset"), false, p)
-                        .when(!dirty, |el| el.opacity(ALPHA_50))
-                        .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
-                            let s = st(cx);
-                            if let Some(Ok(h)) = &s.heads {
-                                s.draft = h.iter().map(outputs::Head::to_config).collect();
-                                s.baseline = s.draft.clone();
-                            }
-                            s.message = None;
-                            cx.notify();
-                        })),
-                )
-                .child(div().flex_1())
-                .when_some(message, |el, (text, error)| {
-                    el.child(badge(
-                        text,
-                        if error {
-                            p.urgent_coral
-                        } else {
-                            p.success_emerald
-                        },
-                    ))
-                }))
+                            })),
+                    )
+                    .child(div().flex_1())
+                    .when_some(message, |el, (text, error)| {
+                        el.child(badge(
+                            text,
+                            if error {
+                                p.urgent_coral
+                            } else {
+                                p.success_emerald
+                            },
+                        ))
+                    }),
+            )
         };
 
         // A card per display under the canvas: picks the one edited below
@@ -1528,11 +1596,7 @@ impl StudioView {
         // A display inside another desktop's window reports no modes.
         let any_resolution = !resolutions.is_empty();
         let mut res = chips();
-        for (n, (w, hgt)) in resolutions
-            .into_iter()
-            .take(MAX_RESOLUTIONS)
-            .enumerate()
-        {
+        for (n, (w, hgt)) in resolutions.into_iter().take(MAX_RESOLUTIONS).enumerate() {
             let active = c.width == Some(w as u32) && c.height == Some(hgt as u32);
             let best = h.refresh_rates(w, hgt).first().copied();
             res = res.child(
@@ -1678,13 +1742,17 @@ impl StudioView {
             )
             .child(row(tk("Power"), power.into_any_element()))
             .when(c.enabled, |el| {
-                el.when(any_resolution, |el| el.child(row(tk("Resolution"), res.into_any_element())))
-                    .when(any_rate, |el| el.child(row(tk("Refresh rate"), rates.into_any_element())))
-                    .child(row(tk("Scale"), scale_row.into_any_element()))
-                    .child(row(tk("Rotation"), rot.into_any_element()))
-                    .when_some(vrr, |el, v| {
-                        el.child(row(tk("Adaptive sync"), v.into_any_element()))
-                    })
+                el.when(any_resolution, |el| {
+                    el.child(row(tk("Resolution"), res.into_any_element()))
+                })
+                .when(any_rate, |el| {
+                    el.child(row(tk("Refresh rate"), rates.into_any_element()))
+                })
+                .child(row(tk("Scale"), scale_row.into_any_element()))
+                .child(row(tk("Rotation"), rot.into_any_element()))
+                .when_some(vrr, |el, v| {
+                    el.child(row(tk("Adaptive sync"), v.into_any_element()))
+                })
             })
             .into_any_element()
     }
@@ -1942,7 +2010,9 @@ impl StudioView {
                 p,
             )
             .on_click(move |_, _, cx| {
-                save_arrangement(cx, |c, outputs| mandara_config::outputs::remember(&mut c.compositor.outputs, outputs));
+                save_arrangement(cx, |c, outputs| {
+                    mandara_config::outputs::remember(&mut c.compositor.outputs, outputs)
+                });
             })
             .into_any_element()
         };
@@ -2122,7 +2192,11 @@ impl StudioView {
                                             .truncate()
                                             .text_size(px(TEXT_11_5_PX))
                                             .text_color(p.on_surface_variant.hsla())
-                                            .child(assignment_summary(cfg, kind, target.as_deref())),
+                                            .child(assignment_summary(
+                                                cfg,
+                                                kind,
+                                                target.as_deref(),
+                                            )),
                                     ),
                             ),
                     )
@@ -2192,11 +2266,9 @@ impl StudioView {
             }
         };
         let rows = self.display_rows(BRIGHTNESS_GROUPS, cfg, p, cx);
-        let soft_note = card(p).child(
-            div()
-                .text_color(p.on_surface_variant.hsla())
-                .child(mandara_ui::bidi::paragraph(t("Below the hardware floor, dimming is software-based"))),
-        );
+        let soft_note = card(p).child(div().text_color(p.on_surface_variant.hsla()).child(
+            mandara_ui::bidi::paragraph(t("Below the hardware floor, dimming is software-based")),
+        ));
         page_section(
             section_head(
                 t("Monitor brightness"),
@@ -2212,9 +2284,24 @@ impl StudioView {
     /// Monitor brightness while the plugin is off: the brightness keys,
     /// their writes to external monitors and software dimming carry on, so
     /// their settings stay.
-    fn brightness_keys(&mut self, cfg: &ShellConfig, p: &MandaraPalette, display: &SharedString, cx: &mut Context<Self>) -> AnyElement {
+    fn brightness_keys(
+        &mut self,
+        cfg: &ShellConfig,
+        p: &MandaraPalette,
+        display: &SharedString,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let rows = self.display_rows(BRIGHTNESS_GROUPS, cfg, p, cx);
-        page_section(section_head(t("Monitor brightness"), t("External monitors over DDC/CI, and how the brightness keys move them"), vec![], display.clone(), p), [rows])
+        page_section(
+            section_head(
+                t("Monitor brightness"),
+                t("External monitors over DDC/CI, and how the brightness keys move them"),
+                vec![],
+                display.clone(),
+                p,
+            ),
+            [rows],
+        )
     }
 
     // ── Night light ─────────────────────────────────────────────────────────
@@ -2377,7 +2464,9 @@ impl StudioView {
                 div()
                     .text_size(px(TEXT_12_PX))
                     .text_color(p.on_surface_variant.hsla())
-                    .child(mandara_ui::bidi::paragraph(t("Open the app you want to exclude, then come back here"))),
+                    .child(mandara_ui::bidi::paragraph(t(
+                        "Open the app you want to exclude, then come back here",
+                    ))),
             );
         }
         let exclusions = card(p)
@@ -2516,7 +2605,9 @@ mod tests {
 
 #[cfg(test)]
 mod persistence_tests {
-    use super::{DisplaysStudio, Instant, OutputConfig, ShellConfig, TestState, Testing, UNDO_REFRESH, t};
+    use super::{
+        DisplaysStudio, Instant, OutputConfig, ShellConfig, TestState, Testing, UNDO_REFRESH, t,
+    };
     #[test]
     fn saved_arrangements_do_not_require_compositor_management() {
         let mut config = mandara_config::ShellConfig::default();
@@ -2539,10 +2630,19 @@ mod persistence_tests {
     #[test]
     fn leaving_the_page_forgets_how_the_last_change_went_but_not_a_pending_one() {
         let at = std::time::Instant::now();
-        let mut state = DisplaysStudio { message: Some(("Kept".into(), false)), testing: Some(Testing::Until(at)), alive: true, ..Default::default() };
+        let mut state = DisplaysStudio {
+            message: Some(("Kept".into(), false)),
+            testing: Some(Testing::Until(at)),
+            alive: true,
+            ..Default::default()
+        };
         state.left();
         assert!(state.message.is_none() && !state.alive);
-        assert_eq!(state.testing, Some(Testing::Until(at)), "a change still being tested can be kept on the next visit");
+        assert_eq!(
+            state.testing,
+            Some(Testing::Until(at)),
+            "a change still being tested can be kept on the next visit"
+        );
     }
     #[test]
     fn live_refresh_retains_the_original_baseline_for_only_the_users_edits() {
@@ -2583,37 +2683,68 @@ mod persistence_tests {
         asked(&mut state);
         let generation = state.generation;
         state.tick(Instant::now());
-        assert_eq!((state.testing, state.message.clone()), (Some(Testing::Reverting), None), "time is up, no more");
-        assert!(state.heads_due(Instant::now()) && !state.accepts(generation), "asked again, and nothing older counts");
+        assert_eq!(
+            (state.testing, state.message.clone()),
+            (Some(Testing::Reverting), None),
+            "time is up, no more"
+        );
+        assert!(
+            state.heads_due(Instant::now()) && !state.accepts(generation),
+            "asked again, and nothing older counts"
+        );
         asked(&mut state);
         assert!(!state.heads_due(Instant::now()) && state.heads_due(Instant::now() + UNDO_REFRESH));
         state.heard(TestState::Reverting, None);
-        assert_eq!((state.testing, state.message.clone()), (Some(Testing::Reverting), None));
+        assert_eq!(
+            (state.testing, state.message.clone()),
+            (Some(Testing::Reverting), None)
+        );
         state.heard(TestState::Reverted, None);
-        assert_eq!((state.testing, state.message.take()), (None, undone.clone()));
+        assert_eq!(
+            (state.testing, state.message.take()),
+            (None, undone.clone())
+        );
         state.heard(TestState::Reverted, None);
         assert_eq!(state.message, None, "said once");
-        assert!(!state.heads_due(Instant::now() + UNDO_REFRESH), "and asked no more often than usual");
+        assert!(
+            !state.heads_due(Instant::now() + UNDO_REFRESH),
+            "and asked no more often than usual"
+        );
 
         // It gave up: Revert stays, and says so if it fails again.
         state.testing = Some(Testing::Reverting);
         state.heard(TestState::Failed, None);
-        assert_eq!((state.testing, state.message.clone()), (Some(Testing::Failed), None));
+        assert_eq!(
+            (state.testing, state.message.clone()),
+            (Some(Testing::Failed), None)
+        );
         state.reverted(Err("no".into()), Some(Testing::Failed));
-        assert_eq!((state.testing, state.message.take()), (Some(Testing::Failed), Some(("no".into(), true))));
+        assert_eq!(
+            (state.testing, state.message.take()),
+            (Some(Testing::Failed), Some(("no".into(), true)))
+        );
         state.reverted(Ok(true), Some(Testing::Failed));
-        assert_eq!((state.testing, state.message.take()), (None, Some((t("Reverted").into(), false))));
+        assert_eq!(
+            (state.testing, state.message.take()),
+            (None, Some((t("Reverted").into(), false)))
+        );
         // Or what is on the screens will do.
         state.testing = Some(Testing::Failed);
         state.dismissed(Err("no".into()));
-        assert_eq!((state.testing, state.message.clone()), (Some(Testing::Failed), Some(("no".into(), true))));
+        assert_eq!(
+            (state.testing, state.message.clone()),
+            (Some(Testing::Failed), Some(("no".into(), true)))
+        );
         state.dismissed(Ok(()));
         assert_eq!((state.testing, state.message.take()), (None, None));
 
         // Kept a moment too late.
         state.applied(Vec::new(), 1);
         state.kept(Ok(false));
-        assert_eq!((state.testing, state.message.clone()), (Some(Testing::Reverting), None));
+        assert_eq!(
+            (state.testing, state.message.clone()),
+            (Some(Testing::Reverting), None)
+        );
         state.heard(TestState::Reverted, None);
         assert_eq!(state.message, undone);
         // Something else took its place.
@@ -2628,20 +2759,42 @@ mod persistence_tests {
     /// be kept or undone.
     #[test]
     fn switching_the_plugin_off_keeps_only_what_other_sections_and_the_undo_need() {
-        let mut state = DisplaysStudio { output_names: vec!["DP-1".into()], alive: true, ..Default::default() };
-        state.refresh_draft(vec![OutputConfig { name: "DP-1".into(), ..Default::default() }]);
+        let mut state = DisplaysStudio {
+            output_names: vec!["DP-1".into()],
+            alive: true,
+            ..Default::default()
+        };
+        state.refresh_draft(vec![OutputConfig {
+            name: "DP-1".into(),
+            ..Default::default()
+        }]);
         state.applied(state.draft.clone(), 15);
         state.ddc_shown.insert("DP-1".into(), 40);
         let (asked, epoch) = (state.generation, state.ddc_epoch);
         assert!(state.accepts(asked));
         let state = state.released();
-        assert!(!state.accepts(asked), "an arrangement read before the switch-off is dropped");
+        assert!(
+            !state.accepts(asked),
+            "an arrangement read before the switch-off is dropped"
+        );
         assert_ne!(state.ddc_epoch, epoch, "and so is a monitor's late answer");
-        assert!(state.draft.is_empty() && state.heads.is_none() && state.ddc.is_none() && state.ddc_shown.is_empty());
+        assert!(
+            state.draft.is_empty()
+                && state.heads.is_none()
+                && state.ddc.is_none()
+                && state.ddc_shown.is_empty()
+        );
         assert!(state.testing.is_some(), "the countdown and its Revert stay");
-        assert_eq!(state.output_names, ["DP-1"], "the shell's placement still lists the displays");
+        assert_eq!(
+            state.output_names,
+            ["DP-1"],
+            "the shell's placement still lists the displays"
+        );
         assert!(state.alive, "the page's one loop is not started twice");
-        assert!(state.heads_at.is_none(), "on again, the displays are read afresh");
+        assert!(
+            state.heads_at.is_none(),
+            "on again, the displays are read afresh"
+        );
     }
 
     #[test]

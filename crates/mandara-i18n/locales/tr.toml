@@ -2536,6 +2536,7 @@
 "Show login screen on" = "Giriş ekranını şurada göster"
 "NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "Giriş ekranını NixOS yönetiyor. Güncellemek için NixOS yapılandırmanızı yeniden derleyin."
 "NixOS detected. Edit settings here, then apply system-wide with the command below." = "NixOS algılandı. Ayarları burada düzenleyin, sonra aşağıdaki komutla sistem genelinde uygulayın."
+"NixOS detected. \"Apply to login screen\" asks for your password and installs these settings." = "NixOS algılandı. \"Giriş ekranına uygula\" parolanızı isteyecek ve bu ayarları yükleyecektir."
 "All displays" = "Tüm ekranlar"
 "All good" = "Her şey yolunda"
 "All {count}" = "Tümü ({count})"

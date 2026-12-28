@@ -2662,6 +2662,7 @@
 "Show login screen on" = "在以下位置显示登录屏幕"
 "NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS 管理登录屏幕。请重新构建 NixOS 配置以更新它。"
 "NixOS detected. Edit settings here, then apply system-wide with the command below." = "检测到 NixOS。请在此编辑设置，然后使用下面的命令应用到系统。"
+"NixOS detected. \"Apply to login screen\" asks for your password and installs these settings." = "检测到 NixOS。“应用到登录屏幕”将询问密码并安装这些设置。"
 "All displays" = "所有显示器"
 "All {count}" = "全部 {count} 个"
 "Allow" = "允许"

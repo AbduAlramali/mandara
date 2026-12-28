@@ -39,6 +39,15 @@ pub fn user_draft_path() -> PathBuf {
         .join("mandara/greeter.toml")
 }
 
+/// `~/.config/mandara/generated/outputs-niri.kdl`: Niri output arrangement
+/// (Studio → Displays). Installed for the greeter compositor by
+/// `mandara greeter apply-outputs`.
+pub fn user_outputs_niri_path() -> PathBuf {
+    dirs::config_dir()
+        .unwrap_or_else(|| PathBuf::from("~/.config"))
+        .join("mandara/generated/outputs-niri.kdl")
+}
+
 // ── Background ──────────────────────────────────────────────────────────
 
 /// Which backdrop to use.
@@ -1803,6 +1812,32 @@ pub fn apply_config(from: &Path) -> Result<String, String> {
         ));
     }
     Ok(msg)
+}
+
+/// `mandara greeter apply-outputs`: installs the Niri output arrangement
+/// for the login screen compositor (root only). Reads the source with the
+/// same ownership rules as `apply-config`.
+pub fn apply_outputs(from: &Path) -> Result<String, String> {
+    // SAFETY: geteuid has no preconditions.
+    if unsafe { libc::geteuid() } != 0 {
+        return Err("not running as root: run `sudo mandara greeter apply-outputs` (or `pkexec`); nothing was changed".into());
+    }
+    let text = read_draft(from, invoking_uid())?;
+    if text.trim().is_empty() {
+        return Err(format!("{} is empty; nothing was changed", from.display()));
+    }
+    let dst = Path::new("/etc/mandara/outputs-niri.kdl");
+    std::fs::create_dir_all(dst.parent().unwrap_or(Path::new("/etc")))
+        .map_err(|e| e.to_string())?;
+    let tmp = dst.with_extension("kdl.new");
+    std::fs::write(&tmp, text.as_bytes()).map_err(|e| e.to_string())?;
+    use std::os::unix::fs::PermissionsExt as _;
+    let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644));
+    std::fs::rename(&tmp, dst).map_err(|e| e.to_string())?;
+    Ok(
+        "Installed /etc/mandara/outputs-niri.kdl; it takes effect at the next login screen."
+            .to_string(),
+    )
 }
 
 /// The most a draft may be: a real one is a few KiB.

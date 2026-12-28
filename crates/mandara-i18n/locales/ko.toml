@@ -375,6 +375,7 @@
 "Show login screen on" = "로그인 화면 표시 위치"
 "NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS가 로그인 화면을 관리합니다. 업데이트하려면 NixOS 구성을 다시 빌드하세요."
 "NixOS detected. Edit settings here, then apply system-wide with the command below." = "NixOS가 감지되었습니다. 여기서 설정을 편집한 다음 아래 명령으로 시스템 전체에 적용하세요."
+"NixOS detected. \"Apply to login screen\" asks for your password and installs these settings." = "NixOS가 감지되었습니다. \"로그인 화면에 적용\"을 누르면 비밀번호를 요청하고 이 설정을 설치합니다."
 "All displays" = "모든 디스플레이"
 "All done" = "모두 완료"
 "All good" = "모두 정상"

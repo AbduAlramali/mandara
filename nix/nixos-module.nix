@@ -117,9 +117,9 @@ in
       };
 
       displayMode = mkOption {
-        type = types.enum [ "all" "selected" ];
-        default = "all";
-        description = "Which outputs Mandara Login is shown on.";
+        type = types.nullOr (types.enum [ "all" "selected" ]);
+        default = null;
+        description = "Which outputs Mandara Login is shown on. Null means read from /etc/mandara/greeter.toml (managed by Studio / apply-config).";
       };
 
       displayOutputs = mkOption {
@@ -202,7 +202,9 @@ in
         hotkey-overlay { skip-at-startup; }
         prefer-no-csd
         animations { off; }
-        spawn-at-startup "sh" "-c" "${lib.getExe' pkgs.coreutils "env"} XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share:/run/current-system/sw/share ${lib.getExe cfg.package} greeter --layer-shell --display-mode ${cfg.greeter.displayMode} --display-outputs ${lib.concatStringsSep "," cfg.greeter.displayOutputs}; ${lib.getExe' pkgs.niri "niri"} msg action quit --skip-confirmation"
+        // Output arrangement (Studio -> Displays), installed by `mandara greeter apply-config`.
+        include optional=true "/etc/mandara/outputs-niri.kdl"
+        spawn-at-startup "sh" "-c" "${lib.getExe' pkgs.coreutils "env"} XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share:/run/current-system/sw/share ${lib.getExe cfg.package} greeter --layer-shell${lib.optionalString (cfg.greeter.displayMode != null) " --display-mode ${cfg.greeter.displayMode} --display-outputs ${lib.concatStringsSep "," cfg.greeter.displayOutputs}"}; ${lib.getExe' pkgs.niri "niri"} msg action quit --skip-confirmation"
       '';
 
       services.greetd = {

@@ -375,6 +375,7 @@
 "Show login screen on" = "Tampilkan layar masuk di"
 "NixOS manages the login screen. Rebuild your NixOS configuration to update it." = "NixOS mengelola layar masuk. Bangun ulang konfigurasi NixOS Anda untuk memperbaruinya."
 "NixOS detected. Edit settings here, then apply system-wide with the command below." = "NixOS terdeteksi. Edit pengaturan di sini, lalu terapkan ke seluruh sistem dengan perintah di bawah ini."
+"NixOS detected. \"Apply to login screen\" asks for your password and installs these settings." = "NixOS terdeteksi. \"Terapkan ke layar masuk\" akan meminta kata sandi Anda dan memasang pengaturan ini."
 "All displays" = "Semua layar"
 "All done" = "Semua selesai"
 "All good" = "Semua baik"
