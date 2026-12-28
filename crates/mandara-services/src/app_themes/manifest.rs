@@ -98,10 +98,13 @@ impl Manifest {
             let folder = templates
                 .values()
                 .find_map(|template| {
-                    template.input_path.components().find_map(|part| match part {
-                        std::path::Component::Normal(name) => name.to_str().map(str::to_string),
-                        _ => None,
-                    })
+                    template
+                        .input_path
+                        .components()
+                        .find_map(|part| match part {
+                            std::path::Component::Normal(name) => name.to_str().map(str::to_string),
+                            _ => None,
+                        })
                 })
                 .unwrap_or_else(|| id.clone());
             App {

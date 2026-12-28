@@ -367,7 +367,10 @@ fn homepage_links_resolve_and_pictures_reserve_their_space() {
                 // A donation link opens the visitor's wallet on one address.
                 let address = &value[wallet.len()..];
                 assert!(
-                    !address.is_empty() && address.chars().all(|c| c.is_ascii_alphanumeric() || c == '@'),
+                    !address.is_empty()
+                        && address
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || c == '@'),
                     "{value}: a bare wallet address"
                 );
             } else if value.contains("://") {

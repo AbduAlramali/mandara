@@ -54,7 +54,15 @@ struct Layout {
 
 pub fn mosaic(args: &[String]) -> Result<()> {
     let out = args.first().filter(|a| !a.starts_with("--")).ok_or(USAGE)?;
-    let num = |name: &str, default: u32| -> Result<u32> { opt(args, name).map(|v| v.parse::<u32>().map_err(|_| format!("{name}: want a number"))).transpose().map(|v| v.unwrap_or(default)) };
+    let num = |name: &str, default: u32| -> Result<u32> {
+        opt(args, name)
+            .map(|v| {
+                v.parse::<u32>()
+                    .map_err(|_| format!("{name}: want a number"))
+            })
+            .transpose()
+            .map(|v| v.unwrap_or(default))
+    };
     let layout = Layout {
         cols: num("--cols", 2)?.max(1),
         width: num("--width", WIDTH)?.max(16),
@@ -73,13 +81,27 @@ pub fn mosaic(args: &[String]) -> Result<()> {
     }
     let mut images = Vec::new();
     for (path, label) in &tiles {
-        let img = image::open(path).map_err(|e| format!("{path}: {e}"))?.to_rgba8();
+        let img = image::open(path)
+            .map_err(|e| format!("{path}: {e}"))?
+            .to_rgba8();
         images.push((img, label.clone()));
     }
     let font_path = std::env::var(FONT_ENV).unwrap_or_else(|_| FONT.into());
     let needs_font = images.iter().any(|(_, l)| l.is_some());
-    let font_data = if needs_font { std::fs::read(&font_path).map_err(|e| format!("{font_path}: {e} (set {FONT_ENV} to a font file)"))? } else { Vec::new() };
-    let font = if needs_font { Some(FontRef::try_from_slice_and_index(&font_data, FONT_FACE).map_err(|e| format!("{font_path}: {e}"))?) } else { None };
+    let font_data = if needs_font {
+        std::fs::read(&font_path)
+            .map_err(|e| format!("{font_path}: {e} (set {FONT_ENV} to a font file)"))?
+    } else {
+        Vec::new()
+    };
+    let font = if needs_font {
+        Some(
+            FontRef::try_from_slice_and_index(&font_data, FONT_FACE)
+                .map_err(|e| format!("{font_path}: {e}"))?,
+        )
+    } else {
+        None
+    };
     let canvas = compose(&images, layout, font.as_ref());
     canvas.save(out).map_err(|e| format!("{out}: {e}"))?;
     println!("{out} {}x{}", canvas.width(), canvas.height());
@@ -88,7 +110,14 @@ pub fn mosaic(args: &[String]) -> Result<()> {
 
 /// The `TILE` arguments (everything that is not an option or its value).
 fn tile_args(args: &[String]) -> Vec<(String, Option<String>)> {
-    const VALUED: [&str; 6] = ["--cols", "--width", "--gap", "--radius", "--theme", "--label-size"];
+    const VALUED: [&str; 6] = [
+        "--cols",
+        "--width",
+        "--gap",
+        "--radius",
+        "--theme",
+        "--label-size",
+    ];
     let mut tiles = Vec::new();
     let mut skip = false;
     for a in args {
@@ -112,7 +141,11 @@ fn compose(images: &[(RgbaImage, Option<String>)], l: Layout, font: Option<&Font
     let (fw, fh) = images.first().map_or((16, 9), |(i, _)| i.dimensions());
     let tile_h = (l.width as f32 * fh as f32 / fw.max(1) as f32).round() as u32;
     let labelled = font.is_some() && images.iter().any(|(_, label)| label.is_some());
-    let label_row = if labelled { (l.label_size * LABEL_ROW).round() as u32 } else { 0 };
+    let label_row = if labelled {
+        (l.label_size * LABEL_ROW).round() as u32
+    } else {
+        0
+    };
     let rows = (images.len() as u32).div_ceil(l.cols);
     let cols = l.cols.min(images.len() as u32).max(1);
     // Room around the grid for the shadow.
@@ -132,13 +165,29 @@ fn compose(images: &[(RgbaImage, Option<String>)], l: Layout, font: Option<&Font
     }
     // Shadows first, so a tile's shadow never falls over its neighbour.
     for (tile, x, y, _) in &tiles {
-        shadow(&mut canvas, tile, (*x as i64, *y as i64), shadow_rgb, shadow_alpha);
+        shadow(
+            &mut canvas,
+            tile,
+            (*x as i64, *y as i64),
+            shadow_rgb,
+            shadow_alpha,
+        );
     }
     for (tile, x, y, label) in &tiles {
         over(&mut canvas, tile, *x as i64, *y as i64);
         if let (Some(font), Some(label)) = (font, label) {
             let color = if l.dark { LABEL_DARK } else { LABEL_LIGHT };
-            draw_text(&mut canvas, font, label, l.label_size, (*x as f32 + l.width as f32 / 2.0, (*y + tile_h) as f32 + l.label_size * 1.35), color);
+            draw_text(
+                &mut canvas,
+                font,
+                label,
+                l.label_size,
+                (
+                    *x as f32 + l.width as f32 / 2.0,
+                    (*y + tile_h) as f32 + l.label_size * 1.35,
+                ),
+                color,
+            );
         }
     }
     canvas
@@ -148,7 +197,10 @@ fn compose(images: &[(RgbaImage, Option<String>)], l: Layout, font: Option<&Font
 fn cover(img: &RgbaImage, w: u32, h: u32) -> RgbaImage {
     let (iw, ih) = img.dimensions();
     let scale = (w as f32 / iw as f32).max(h as f32 / ih as f32);
-    let (sw, sh) = (((iw as f32 * scale).round() as u32).max(w), ((ih as f32 * scale).round() as u32).max(h));
+    let (sw, sh) = (
+        ((iw as f32 * scale).round() as u32).max(w),
+        ((ih as f32 * scale).round() as u32).max(h),
+    );
     let scaled = imageops::resize(img, sw, sh, imageops::FilterType::Lanczos3);
     imageops::crop_imm(&scaled, (sw - w) / 2, (sh - h) / 2, w, h).to_image()
 }
@@ -179,14 +231,23 @@ fn shadow(canvas: &mut RgbaImage, tile: &RgbaImage, at: (i64, i64), rgb: [u8; 3]
     let pad = (SHADOW_SIGMA * 3.0).ceil() as u32;
     let mut mask = image::GrayImage::new(tile.width() + pad * 2, tile.height() + pad * 2);
     for (x, y, p) in tile.enumerate_pixels() {
-        mask.put_pixel(x + pad, y + pad, image::Luma([(f32::from(p[3]) * alpha).round() as u8]));
+        mask.put_pixel(
+            x + pad,
+            y + pad,
+            image::Luma([(f32::from(p[3]) * alpha).round() as u8]),
+        );
     }
     let blurred = imageops::blur(&mask, SHADOW_SIGMA);
     let mut layer = RgbaImage::new(blurred.width(), blurred.height());
     for (px, a) in layer.pixels_mut().zip(blurred.pixels()) {
         *px = Rgba([rgb[0], rgb[1], rgb[2], a[0]]);
     }
-    over(canvas, &layer, at.0 + SHADOW_OFFSET.0 - pad as i64, at.1 + SHADOW_OFFSET.1 - pad as i64);
+    over(
+        canvas,
+        &layer,
+        at.0 + SHADOW_OFFSET.0 - pad as i64,
+        at.1 + SHADOW_OFFSET.1 - pad as i64,
+    );
 }
 
 /// Source-over of `top` onto `canvas` at `(x, y)` (straight alpha).
@@ -208,12 +269,23 @@ fn blend(dst: Rgba<u8>, src: Rgba<u8>) -> Rgba<u8> {
     if oa <= 0.0 {
         return Rgba([0, 0, 0, 0]);
     }
-    let ch = |i: usize| ((f32::from(src[i]) * sa + f32::from(dst[i]) * da * (1.0 - sa)) / oa).round().clamp(0.0, 255.0) as u8;
+    let ch = |i: usize| {
+        ((f32::from(src[i]) * sa + f32::from(dst[i]) * da * (1.0 - sa)) / oa)
+            .round()
+            .clamp(0.0, 255.0) as u8
+    };
     Rgba([ch(0), ch(1), ch(2), (oa * 255.0).round() as u8])
 }
 
 /// `text` centred on `center` (x) with its baseline at `center.1`.
-fn draw_text(canvas: &mut RgbaImage, font: &FontRef, text: &str, size: f32, center: (f32, f32), rgb: [u8; 3]) {
+fn draw_text(
+    canvas: &mut RgbaImage,
+    font: &FontRef,
+    text: &str,
+    size: f32,
+    center: (f32, f32),
+    rgb: [u8; 3],
+) {
     let scale = PxScale::from(size);
     let scaled = font.as_scaled(scale);
     let mut glyphs = Vec::new();
@@ -230,7 +302,9 @@ fn draw_text(canvas: &mut RgbaImage, font: &FontRef, text: &str, size: f32, cent
     }
     let x0 = center.0 - caret / 2.0;
     for g in glyphs {
-        let Some(outline) = font.outline_glyph(g) else { continue };
+        let Some(outline) = font.outline_glyph(g) else {
+            continue;
+        };
         let b = outline.px_bounds();
         outline.draw(|gx, gy, c| {
             let (x, y) = (x0 + b.min.x + gx as f32, center.1 + b.min.y + gy as f32);
@@ -238,7 +312,15 @@ fn draw_text(canvas: &mut RgbaImage, font: &FontRef, text: &str, size: f32, cent
                 return;
             }
             let dst = canvas.get_pixel_mut(x as u32, y as u32);
-            *dst = blend(*dst, Rgba([rgb[0], rgb[1], rgb[2], (c.clamp(0.0, 1.0) * 255.0).round() as u8]));
+            *dst = blend(
+                *dst,
+                Rgba([
+                    rgb[0],
+                    rgb[1],
+                    rgb[2],
+                    (c.clamp(0.0, 1.0) * 255.0).round() as u8,
+                ]),
+            );
         });
     }
 }
@@ -248,13 +330,35 @@ mod tests {
     use super::*;
 
     fn layout(cols: u32) -> Layout {
-        Layout { cols, width: 64, gap: 8, radius: 8.0, dark: true, label_size: LABEL_SIZE }
+        Layout {
+            cols,
+            width: 64,
+            gap: 8,
+            radius: 8.0,
+            dark: true,
+            label_size: LABEL_SIZE,
+        }
     }
 
     #[test]
     fn tiles_are_parsed_with_and_without_labels() {
-        let args: Vec<String> = ["--cols", "2", "a.png=Corniche Dusk", "--theme", "light", "b.png"].map(String::from).to_vec();
-        assert_eq!(tile_args(&args), vec![("a.png".into(), Some("Corniche Dusk".into())), ("b.png".into(), None)]);
+        let args: Vec<String> = [
+            "--cols",
+            "2",
+            "a.png=Corniche Dusk",
+            "--theme",
+            "light",
+            "b.png",
+        ]
+        .map(String::from)
+        .to_vec();
+        assert_eq!(
+            tile_args(&args),
+            vec![
+                ("a.png".into(), Some("Corniche Dusk".into())),
+                ("b.png".into(), None)
+            ]
+        );
     }
 
     #[test]
@@ -272,7 +376,10 @@ mod tests {
 
     #[test]
     fn corners_are_cut_smoothly() {
-        let tile = rounded(&RgbaImage::from_pixel(40, 40, Rgba([255, 255, 255, 255])), 10.0);
+        let tile = rounded(
+            &RgbaImage::from_pixel(40, 40, Rgba([255, 255, 255, 255])),
+            10.0,
+        );
         assert_eq!(tile.get_pixel(0, 0)[3], 0);
         assert_eq!(tile.get_pixel(20, 20)[3], 255);
         assert_eq!(tile.get_pixel(20, 0)[3], 255);

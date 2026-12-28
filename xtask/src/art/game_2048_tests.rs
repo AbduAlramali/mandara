@@ -6,7 +6,11 @@ const MAX_TILE_RGB_ERROR: u32 = 45;
 const MAX_OUTLIER_FRACTION: f64 = 0.01;
 
 fn icon_overlay() -> (Record, RgbaImage) {
-    let record = catalog().unwrap().into_iter().find(|record| record.id == "2048").unwrap();
+    let record = catalog()
+        .unwrap()
+        .into_iter()
+        .find(|record| record.id == "2048")
+        .unwrap();
     let source = std::fs::read(assets().join("plugins/2048/icon.svg")).unwrap();
     let icon = render_svg(&source, ICON_ALONE, ICON_ALONE).unwrap();
     let mut expected = RgbaImage::new(COVER_SIZE.0, COVER_SIZE.1);
@@ -28,13 +32,20 @@ fn assert_clean_tile(expected: &RgbaImage, cover: &RgbaImage) {
                 let original = expected.get_pixel(x, y);
                 assert_eq!(original[3], u8::MAX, "{name}: the tile body must be opaque");
                 let saved = cover.get_pixel(x, y);
-                let error: u32 = original.0[..3].iter().zip(&saved.0[..3])
-                    .map(|(a, b)| u32::from(a.abs_diff(*b))).sum();
+                let error: u32 = original.0[..3]
+                    .iter()
+                    .zip(&saved.0[..3])
+                    .map(|(a, b)| u32::from(a.abs_diff(*b)))
+                    .sum();
                 outliers += usize::from(error > MAX_TILE_RGB_ERROR);
             }
         }
         let fraction = outliers as f64 / f64::from(width * height);
-        assert!(fraction <= MAX_OUTLIER_FRACTION, "{name}: {outliers} discolored pixels ({:.1}%)", fraction * 100.0);
+        assert!(
+            fraction <= MAX_OUTLIER_FRACTION,
+            "{name}: {outliers} discolored pixels ({:.1}%)",
+            fraction * 100.0
+        );
     }
 }
 
@@ -48,8 +59,20 @@ fn cover_2048_keeps_the_tile_interiors_free_of_quantization_smudges() {
 #[test]
 fn quantization_does_not_spread_dark_contours_across_the_2048_tile() {
     let (record, expected) = icon_overlay();
-    let mut cover = load_rgba(&assets().join("artwork").join(format!("{}.png", record.palette))).unwrap();
-    let motif = render_svg(motif_svg(&record.motif, &record.palette).unwrap().as_bytes(), COVER_SIZE.0, COVER_SIZE.1).unwrap();
+    let mut cover = load_rgba(
+        &assets()
+            .join("artwork")
+            .join(format!("{}.png", record.palette)),
+    )
+    .unwrap();
+    let motif = render_svg(
+        motif_svg(&record.motif, &record.palette)
+            .unwrap()
+            .as_bytes(),
+        COVER_SIZE.0,
+        COVER_SIZE.1,
+    )
+    .unwrap();
     over(&mut cover, &motif, 0, 0);
     over(&mut cover, &expected, 0, 0);
     let dir = tempfile::tempdir().unwrap();

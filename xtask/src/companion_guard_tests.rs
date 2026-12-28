@@ -14,7 +14,15 @@ use std::path::Path;
 
 /// Crates only the companion may link. (`tract-onnx` stays out of this list:
 /// the shell's depth-mask model runs on it too.)
-const COMPANION_ONLY: &[&str] = &["candle-core", "candle-nn", "candle-transformers", "llguidance", "tokenizers", "toktrie", "toktrie_hf_tokenizers"];
+const COMPANION_ONLY: &[&str] = &[
+    "candle-core",
+    "candle-nn",
+    "candle-transformers",
+    "llguidance",
+    "tokenizers",
+    "toktrie",
+    "toktrie_hf_tokenizers",
+];
 
 /// Lockfile packages by name, and each one's dependency names.
 fn lock_edges(lock: &str) -> BTreeMap<String, (bool, BTreeSet<String>)> {
@@ -23,7 +31,12 @@ fn lock_edges(lock: &str) -> BTreeMap<String, (bool, BTreeSet<String>)> {
     for p in lock["package"].as_array().expect("packages") {
         let name = p["name"].as_str().unwrap().to_string();
         let local = p.get("source").is_none();
-        let deps = p.get("dependencies").and_then(toml::Value::as_array).into_iter().flatten().filter_map(|d| d.as_str()?.split(' ').next().map(str::to_string));
+        let deps = p
+            .get("dependencies")
+            .and_then(toml::Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|d| d.as_str()?.split(' ').next().map(str::to_string));
         let entry = out.entry(name).or_default();
         entry.0 |= local;
         entry.1.extend(deps);
@@ -33,11 +46,32 @@ fn lock_edges(lock: &str) -> BTreeMap<String, (bool, BTreeSet<String>)> {
 
 /// A workspace crate's linked dependencies, by package name.
 fn manifest_deps(manifest: &toml::Table) -> BTreeSet<String> {
-    let mut tables: Vec<&toml::Table> = ["dependencies", "build-dependencies"].iter().filter_map(|k| manifest.get(*k)?.as_table()).collect();
-    for target in manifest.get("target").and_then(toml::Value::as_table).into_iter().flat_map(|t| t.values()) {
-        tables.extend(["dependencies", "build-dependencies"].iter().filter_map(|k| target.get(*k)?.as_table()));
+    let mut tables: Vec<&toml::Table> = ["dependencies", "build-dependencies"]
+        .iter()
+        .filter_map(|k| manifest.get(*k)?.as_table())
+        .collect();
+    for target in manifest
+        .get("target")
+        .and_then(toml::Value::as_table)
+        .into_iter()
+        .flat_map(|t| t.values())
+    {
+        tables.extend(
+            ["dependencies", "build-dependencies"]
+                .iter()
+                .filter_map(|k| target.get(*k)?.as_table()),
+        );
     }
-    tables.into_iter().flat_map(|t| t.iter()).map(|(key, spec)| spec.get("package").and_then(toml::Value::as_str).unwrap_or(key).to_string()).collect()
+    tables
+        .into_iter()
+        .flat_map(|t| t.iter())
+        .map(|(key, spec)| {
+            spec.get("package")
+                .and_then(toml::Value::as_str)
+                .unwrap_or(key)
+                .to_string()
+        })
+        .collect()
 }
 
 /// Every package `start` links, per the lockfile and the workspace manifests.
@@ -70,7 +104,11 @@ fn graph(root: &Path, start: &str) -> BTreeSet<String> {
 fn the_shell_never_links_the_agent_runtime() {
     let root = crate::root();
     let shell = graph(&root, "mandara-app");
-    let found: Vec<&str> = COMPANION_ONLY.iter().copied().filter(|c| shell.contains(*c)).collect();
+    let found: Vec<&str> = COMPANION_ONLY
+        .iter()
+        .copied()
+        .filter(|c| shell.contains(*c))
+        .collect();
     assert!(
         found.is_empty(),
         "mandara-app links {found:?}: the inference runtime belongs to the mandara-agent companion only. Find what pulls it in with `cargo tree -p mandara-app -e normal -i <crate>`."
@@ -84,7 +122,10 @@ fn the_shell_never_links_the_agent_runtime() {
     for c in ["gpui", "mandara-services", "mandara-studio", "zbus"] {
         assert!(shell.contains(c), "mandara-app should link {c}");
     }
-    assert!(!shell.contains("mandara-agent"), "the shell must not depend on its companion");
+    assert!(
+        !shell.contains("mandara-agent"),
+        "the shell must not depend on its companion"
+    );
 }
 
 /// The wallpaper generator's renderer and Boot look's engine live only in
@@ -95,9 +136,15 @@ fn the_shell_never_links_the_wallgen_or_boot_look_engines() {
     let root = crate::root();
     let shell = graph(&root, "mandara-app");
     for engine in ["mandara-wallgen", "mandara-boot-look"] {
-        assert!(!shell.contains(engine), "mandara-app links {engine}: it belongs to its companion only. Find what pulls it in with `cargo tree -p mandara-app -e normal -i {engine}`.");
+        assert!(
+            !shell.contains(engine),
+            "mandara-app links {engine}: it belongs to its companion only. Find what pulls it in with `cargo tree -p mandara-app -e normal -i {engine}`."
+        );
     }
-    assert!(shell.contains("mandara-wallgen-model"), "the shell keeps the wallpaper generator's recipes and protocol");
+    assert!(
+        shell.contains("mandara-wallgen-model"),
+        "the shell keeps the wallpaper generator's recipes and protocol"
+    );
     let wallgen = graph(&root, "mandara-wallgen");
     for c in ["mandara-wallgen-model", "mandara-av1", "mandara-webp"] {
         assert!(wallgen.contains(c), "mandara-wallgen should link {c}");

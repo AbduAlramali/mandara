@@ -69,7 +69,10 @@ pub struct Package<'a> {
 impl<'a> Package<'a> {
     /// The package's files, decoded on demand from the already checked index.
     pub fn files(&self) -> impl Iterator<Item = FileEntry<'a>> + 'a {
-        let mut reader = Reader { bytes: self.files, at: 0 };
+        let mut reader = Reader {
+            bytes: self.files,
+            at: 0,
+        };
         (0..self.file_count).map_while(move |_| reader.file().ok())
     }
 
@@ -107,7 +110,9 @@ pub struct Bundle<'a> {
 
 impl<'a> Bundle<'a> {
     pub fn parse(bytes: &'a [u8]) -> Result<Self, String> {
-        let header = bytes.get(..HEADER_BYTES).ok_or("the template bundle is truncated")?;
+        let header = bytes
+            .get(..HEADER_BYTES)
+            .ok_or("the template bundle is truncated")?;
         if header[..MAGIC.len()] != MAGIC {
             return Err("not a template bundle of this version".into());
         }
@@ -119,7 +124,10 @@ impl<'a> Bundle<'a> {
             .get(HEADER_BYTES..HEADER_BYTES + index_len)
             .ok_or("the template bundle's index is truncated")?;
         let data = &bytes[HEADER_BYTES + index_len..];
-        let mut reader = Reader { bytes: index, at: 0 };
+        let mut reader = Reader {
+            bytes: index,
+            at: 0,
+        };
         let count = usize::from(reader.u8()?);
         if count > MAX_CATALOGS {
             return Err("the template bundle has too many catalogs".into());
@@ -149,18 +157,37 @@ impl<'a> Bundle<'a> {
                 for _ in 0..file_count {
                     let file = reader.file()?;
                     if u64::from(file.offset) + u64::from(file.len) > u64::from(frame.unpacked) {
-                        return Err(format!("{id}/{folder}/{} lies outside its package", file.name));
+                        return Err(format!(
+                            "{id}/{folder}/{} lies outside its package",
+                            file.name
+                        ));
                     }
                 }
                 if list.last().is_some_and(|last| last.folder >= folder) {
                     return Err(format!("catalog {id} is not sorted by folder"));
                 }
-                list.push(Package { folder, name, category, frame, files: &index[start..reader.at], file_count });
+                list.push(Package {
+                    folder,
+                    name,
+                    category,
+                    frame,
+                    files: &index[start..reader.at],
+                    file_count,
+                });
             }
-            if catalogs.iter().any(|catalog: &Catalog<'_>| catalog.id == id) {
+            if catalogs
+                .iter()
+                .any(|catalog: &Catalog<'_>| catalog.id == id)
+            {
                 return Err(format!("catalog {id} appears twice"));
             }
-            catalogs.push(Catalog { id, repository, commit, document, packages: list });
+            catalogs.push(Catalog {
+                id,
+                repository,
+                commit,
+                document,
+                packages: list,
+            });
         }
         if reader.at != index.len() {
             return Err("the template bundle's index has trailing bytes".into());
@@ -222,7 +249,11 @@ pub fn encode(catalogs: &[CatalogSpec<'_>], data: &[u8]) -> Result<Vec<u8>, Stri
     }
     let mut out = Vec::with_capacity(HEADER_BYTES + index.len() + data.len());
     out.extend_from_slice(&MAGIC);
-    out.extend_from_slice(&u32::try_from(index.len()).map_err(|_| "index too large")?.to_le_bytes());
+    out.extend_from_slice(
+        &u32::try_from(index.len())
+            .map_err(|_| "index too large")?
+            .to_le_bytes(),
+    );
     out.extend_from_slice(&index);
     out.extend_from_slice(data);
     // What is written must read back: the same checks as the shell's.
@@ -231,7 +262,11 @@ pub fn encode(catalogs: &[CatalogSpec<'_>], data: &[u8]) -> Result<Vec<u8>, Stri
 }
 
 fn put_u16(out: &mut Vec<u8>, value: usize) -> Result<(), String> {
-    out.extend_from_slice(&u16::try_from(value).map_err(|_| "count too large")?.to_le_bytes());
+    out.extend_from_slice(
+        &u16::try_from(value)
+            .map_err(|_| "count too large")?
+            .to_le_bytes(),
+    );
     Ok(())
 }
 
@@ -255,7 +290,10 @@ struct Reader<'a> {
 impl<'a> Reader<'a> {
     fn take(&mut self, len: usize) -> Result<&'a [u8], String> {
         let end = self.at.checked_add(len).ok_or("index offset overflow")?;
-        let bytes = self.bytes.get(self.at..end).ok_or("the template bundle's index is truncated")?;
+        let bytes = self
+            .bytes
+            .get(self.at..end)
+            .ok_or("the template bundle's index is truncated")?;
         self.at = end;
         Ok(bytes)
     }
@@ -276,11 +314,16 @@ impl<'a> Reader<'a> {
 
     fn str(&mut self) -> Result<&'a str, String> {
         let len = usize::from(self.u16()?);
-        std::str::from_utf8(self.take(len)?).map_err(|_| "the template bundle has a name that is not UTF-8".into())
+        std::str::from_utf8(self.take(len)?)
+            .map_err(|_| "the template bundle has a name that is not UTF-8".into())
     }
 
     fn frame(&mut self, data: &[u8]) -> Result<Frame, String> {
-        let frame = Frame { offset: self.u32()?, len: self.u32()?, unpacked: self.u32()? };
+        let frame = Frame {
+            offset: self.u32()?,
+            len: self.u32()?,
+            unpacked: self.u32()?,
+        };
         if u64::from(frame.offset) + u64::from(frame.len) > data.len() as u64 {
             return Err("a template bundle frame lies outside its data".into());
         }

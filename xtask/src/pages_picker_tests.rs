@@ -29,36 +29,89 @@ fn squeeze(text: &str) -> String {
 fn looks_have_a_bounded_native_browser_and_optional_search() {
     let source = homepage();
     let page = roxmltree::Document::parse(&source).unwrap();
-    let picker = page.descendants().find(|node| has_class(*node, "looks-picker")).unwrap();
-    let options = picker.descendants().find(|node| node.attribute("id") == Some("look-options")).unwrap();
-    let inputs: Vec<_> = options.descendants().filter(|node| node.has_tag_name("input")).collect();
+    let picker = page
+        .descendants()
+        .find(|node| has_class(*node, "looks-picker"))
+        .unwrap();
+    let options = picker
+        .descendants()
+        .find(|node| node.attribute("id") == Some("look-options"))
+        .unwrap();
+    let inputs: Vec<_> = options
+        .descendants()
+        .filter(|node| node.has_tag_name("input"))
+        .collect();
     assert_eq!(inputs.len(), mandara_config::looks::LOOKS.len());
-    assert!(inputs.iter().all(|input| !input.has_attribute("hidden") && !input.has_attribute("disabled")));
-    let tools = picker.descendants().find(|node| has_class(*node, "looks-tools")).unwrap();
-    assert!(tools.has_attribute("hidden"), "search appears only when its handler is ready");
-    let search = tools.descendants().find(|node| node.attribute("type") == Some("search")).unwrap();
+    assert!(
+        inputs
+            .iter()
+            .all(|input| !input.has_attribute("hidden") && !input.has_attribute("disabled"))
+    );
+    let tools = picker
+        .descendants()
+        .find(|node| has_class(*node, "looks-tools"))
+        .unwrap();
+    assert!(
+        tools.has_attribute("hidden"),
+        "search appears only when its handler is ready"
+    );
+    let search = tools
+        .descendants()
+        .find(|node| node.attribute("type") == Some("search"))
+        .unwrap();
     assert_eq!(search.attribute("aria-controls"), Some("look-options"));
     assert!(search.has_attribute("aria-label"));
-    let count = tools.descendants().find(|node| has_class(*node, "looks-count")).unwrap();
+    let count = tools
+        .descendants()
+        .find(|node| has_class(*node, "looks-count"))
+        .unwrap();
     assert_eq!(count.attribute("role"), Some("status"));
     assert_eq!(text_of(count), format!("{} Looks", inputs.len()));
     for direction in ["-1", "1"] {
-        let step = tools.descendants().find(|node| node.attribute("data-look-step") == Some(direction)).unwrap();
+        let step = tools
+            .descendants()
+            .find(|node| node.attribute("data-look-step") == Some(direction))
+            .unwrap();
         assert!(step.has_attribute("aria-label"));
     }
     let css = site_css();
-    let options_rule = css.split("\n.look-options {").nth(1).unwrap().split('}').next().unwrap();
+    let options_rule = css
+        .split("\n.look-options {")
+        .nth(1)
+        .unwrap()
+        .split('}')
+        .next()
+        .unwrap();
     assert!(options_rule.contains("max-height:") && options_rule.contains("overflow-y: auto;"));
     assert!(css.contains(".look-choice {\n  position: relative;"));
-    let focus = css.split(".look-choice:has(:focus-visible) {").nth(1).unwrap().split('}').next().unwrap();
-    assert!(focus.contains("outline-offset: 1px;"), "focus is drawn against the page ground, outside the selected accent fill");
-    assert!(page.descendants().any(|node| node.attribute("src") == Some("assets/js/look-picker.js") && node.has_attribute("defer")));
+    let focus = css
+        .split(".look-choice:has(:focus-visible) {")
+        .nth(1)
+        .unwrap()
+        .split('}')
+        .next()
+        .unwrap();
+    assert!(
+        focus.contains("outline-offset: 1px;"),
+        "focus is drawn against the page ground, outside the selected accent fill"
+    );
+    assert!(page.descendants().any(|node| node.attribute("src")
+        == Some("assets/js/look-picker.js")
+        && node.has_attribute("defer")));
 }
 
 #[test]
 fn public_counts_follow_studios_presets_and_the_plugin_guide() {
-    let designer = std::fs::read_to_string(crate::root().join("crates/mandara-studio/src/app/designer.rs")).unwrap();
-    let presets = designer.split("const PRESETS: &[Preset] = &[").nth(1).unwrap().split("\n];").next().unwrap();
+    let designer =
+        std::fs::read_to_string(crate::root().join("crates/mandara-studio/src/app/designer.rs"))
+            .unwrap();
+    let presets = designer
+        .split("const PRESETS: &[Preset] = &[")
+        .nth(1)
+        .unwrap()
+        .split("\n];")
+        .next()
+        .unwrap();
     // `cargo fmt` decides where a call's arguments wrap, so compare the
     // presets with whitespace outside their strings removed.
     let presets = squeeze(presets);
@@ -66,45 +119,93 @@ fn public_counts_follow_studios_presets_and_the_plugin_guide() {
     assert_eq!(count, 20);
     let source = homepage();
     let page = roxmltree::Document::parse(&source).unwrap();
-    let bars = page.descendants().find(|node| node.attribute("id") == Some("bars")).unwrap();
+    let bars = page
+        .descendants()
+        .find(|node| node.attribute("id") == Some("bars"))
+        .unwrap();
     assert!(text_of(bars).contains(&format!("{count} presets")));
-    assert!(text_of(bars).contains("Ten styles"), "the screenshot gallery is a subset of Studio's presets");
+    assert!(
+        text_of(bars).contains("Ten styles"),
+        "the screenshot gallery is a subset of Studio's presets"
+    );
     for marker in ["name:tk(\"", "styled(tk(\""] {
         for tail in presets.split(marker).skip(1) {
             let name = tail.split('"').next().unwrap();
-            assert!(text_of(bars).contains(name), "{name}: every Studio preset is named on the website");
+            assert!(
+                text_of(bars).contains(name),
+                "{name}: every Studio preset is named on the website"
+            );
         }
     }
     let guide = std::fs::read_to_string(crate::root().join("docs/plugins.md")).unwrap();
-    let count = guide.lines().filter(|line| line.starts_with("| **")).count();
+    let count = guide
+        .lines()
+        .filter(|line| line.starts_with("| **"))
+        .count();
     assert_eq!(count, 111);
     assert!(guide.contains("| **Taskbar** |"));
     for path in ["README.md", "llms.txt", "CITATION.cff", "AGENTS.md"] {
         let text = std::fs::read_to_string(crate::root().join(path)).unwrap();
-        assert!(text.contains(&format!("{count} built-in plugins")), "{path}: plugin count");
-        assert!(text.contains("20 bar presets"), "{path}: Studio's full preset count");
+        assert!(
+            text.contains(&format!("{count} built-in plugins")),
+            "{path}: plugin count"
+        );
+        assert!(
+            text.contains("20 bar presets"),
+            "{path}: Studio's full preset count"
+        );
     }
-    let registry = std::fs::read_to_string(crate::root().join("crates/mandara-studio/src/registry.rs")).unwrap();
-    let pages: usize = registry.split("pub const ALL: [Section; ").nth(1).unwrap().split(']').next().unwrap().parse().unwrap();
+    let registry =
+        std::fs::read_to_string(crate::root().join("crates/mandara-studio/src/registry.rs"))
+            .unwrap();
+    let pages: usize = registry
+        .split("pub const ALL: [Section; ")
+        .nth(1)
+        .unwrap()
+        .split(']')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
     let readme = std::fs::read_to_string(crate::root().join("README.md")).unwrap();
     let words: Vec<_> = readme.split_whitespace().collect();
-    let claims: Vec<_> = words.windows(2).filter(|pair| pair[1].trim_matches(|c: char| c.is_ascii_punctuation()) == "pages").filter_map(|pair| pair[0].parse::<usize>().ok()).collect();
+    let claims: Vec<_> = words
+        .windows(2)
+        .filter(|pair| pair[1].trim_matches(|c: char| c.is_ascii_punctuation()) == "pages")
+        .filter_map(|pair| pair[0].parse::<usize>().ok())
+        .collect();
     assert!(!claims.is_empty(), "the README describes Studio's pages");
-    assert!(claims.iter().all(|count| *count == pages), "Studio has {pages} pages: {claims:?}");
+    assert!(
+        claims.iter().all(|count| *count == pages),
+        "Studio has {pages} pages: {claims:?}"
+    );
 }
 
 /// Opt in with MANDARA_SITE_BROWSER pointing to a Chromium binary. The test
 /// uses a fresh profile and local files; it never touches a desktop session.
 #[test]
 fn looks_search_selection_and_fallback_work_in_a_browser() {
-    let Some(browser) = std::env::var_os("MANDARA_SITE_BROWSER") else { return };
+    let Some(browser) = std::env::var_os("MANDARA_SITE_BROWSER") else {
+        return;
+    };
     let dir = tempfile::tempdir().unwrap();
-    let root = crate::root().display().to_string().replace('&', "&amp;").replace('"', "&quot;");
+    let root = crate::root()
+        .display()
+        .to_string()
+        .replace('&', "&amp;")
+        .replace('"', "&quot;");
     for scripted in [true, false] {
-        let mut source = homepage().replacen("<head>", &format!("<head><base href=\"file://{root}/\" />"), 1);
+        let mut source = homepage().replacen(
+            "<head>",
+            &format!("<head><base href=\"file://{root}/\" />"),
+            1,
+        );
         if !scripted {
             for path in ["site.js", "look-picker.js"] {
-                source = source.replace(&format!("<script src=\"assets/js/{path}\" defer=\"defer\"></script>"), "");
+                source = source.replace(
+                    &format!("<script src=\"assets/js/{path}\" defer=\"defer\"></script>"),
+                    "",
+                );
             }
         }
         let harness = r#"<script>
@@ -166,13 +267,33 @@ window.addEventListener('load', () => {
         let file = dir.path().join("index.html");
         std::fs::write(&file, source).unwrap();
         let output = std::process::Command::new(&browser)
-            .args(["--headless=new", "--disable-gpu", "--allow-file-access-from-files", "--force-prefers-reduced-motion", "--dump-dom", "--virtual-time-budget=4000"])
-            .arg(format!("--user-data-dir={}", dir.path().join(if scripted { "scripted" } else { "native" }).display()))
+            .args([
+                "--headless=new",
+                "--disable-gpu",
+                "--allow-file-access-from-files",
+                "--force-prefers-reduced-motion",
+                "--dump-dom",
+                "--virtual-time-budget=4000",
+            ])
+            .arg(format!(
+                "--user-data-dir={}",
+                dir.path()
+                    .join(if scripted { "scripted" } else { "native" })
+                    .display()
+            ))
             .arg(&file)
-            .output().unwrap();
+            .output()
+            .unwrap();
         let rendered = String::from_utf8_lossy(&output.stdout);
-        let result = rendered.split("data-picker-test=\"").nth(1).and_then(|tail| tail.split('"').next());
-        assert!(output.status.success(), "browser: {}", String::from_utf8_lossy(&output.stderr));
+        let result = rendered
+            .split("data-picker-test=\"")
+            .nth(1)
+            .and_then(|tail| tail.split('"').next());
+        assert!(
+            output.status.success(),
+            "browser: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         assert_eq!(result, Some("passed"), "scripted={scripted}");
     }
 }

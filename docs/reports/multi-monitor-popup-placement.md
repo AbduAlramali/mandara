@@ -220,3 +220,121 @@ Validated against current code by `code-reviewer` and `architect` subagents (202
 3. `crates/mandara-ui/src/outputs.rs` (small helper for resolving explicit overlay output, if needed)
 4. Call sites: `plugins/session.rs`, `shell.rs`, `plugins/dock/*`, `bar_menu.rs`, `corners.rs`, `plugins/main_menu.rs`, `desktop_actions.rs`, `plugins/core_commands.rs`, `overview_typing.rs`, wallpaper picker paths
 5. Tests in `state.rs` / `outputs.rs`
+
+## Follow-up investigation (2026-12-28): click-to-focus-monitor and dismiss-on-focus-change
+
+### Additional reported requirements
+
+- Clicking by mouse on desktop on monitor X does not move the focus to that monitor; this should be fixed. This also includes clicking on bar, dock, or on anything on that window - should move the focus to that window.
+- When launching the Launcher on a monitor, or any other display popup, moving focus from that monitor to another (either by clicking by mouse on desktop or on a window in another monitor) should remove the launcher window/popup open on the other monitor.
+
+### Findings
+
+#### A) Mandara active-monitor state is compositor-event-driven only
+
+- `ActiveMonitor` is a global updated only by `watch_focused_monitor()` (`crates/mandara-ui/src/outputs.rs`).
+- `watch_focused_monitor()` observes Hub `NAVIGATION|FOCUS` domains and asks the compositor backend for monitors, then keeps the active monitor name (`backend.get_monitors().ok()... find(|m| m.active)`).
+- No code path sets `ActiveMonitor` from shell/UI mouse clicks.
+- `on_bar(output, ...)` (`crates/mandara-ui/src/state.rs`) records only `click_output` temporarily for panel/sidebar targeting; it does **not** update `ActiveMonitor`.
+- There is no compositor backend API for focusing an output/monitor (no `focus_monitor`/`focus_output` in `crates/mandara-compositor/src`).
+
+**Implication:** clicking Mandara shell surfaces (bar, dock, sidebar/panel content inside the shell surface) does not update Mandara's `focused_monitor()` unless the compositor emits a navigation/focus change that `watch_focused_monitor()` observes. This keeps overlay placement and any focused-monitor routing stale.
+
+#### B) "Clicking desktop on monitor X" is partly outside Mandara
+
+- The desktop/background is not a normal GPUI interactive window in the same way as shell surfaces; Mandara's backdrop is rendered via the shm backdrop path (`crates/mandara-ui/src/backdrop`, per project architecture). A raw click on empty desktop/background may not be delivered to Mandara UI code.
+- If the compositor does not change active monitor/focused output on that click, Mandara also cannot learn it from compositor events.
+- Shell surfaces (bar/dock/sidebar area) *are* Mandara layer surfaces and do receive mouse events; these can update Mandara's active monitor.
+
+**Implication:** "desktop click moves focus" may require compositor behavior and/or an explicit compositor integration; "click bar/dock/anything on Mandara shell window moves focus" is fixable inside Mandara.
+
+#### C) Overlay dismissal is inconsistent
+
+- Session menu observes window activation and closes on deactivation after settle (`crates/mandara-ui/src/powerctl/session_menu.rs`, `observe_window_activation` + `deactivate_task` + `close(cx)`), guarded by `focus_loss_dismisses`.
+- Launcher (`crates/mandara-ui/src/overlays.rs`) has `close()` but no `observe_window_activation` / deactivation dismissal path.
+- Overlays are singleton global windows (launcher/session/picker) with no stored target output (see main report). They are not closed when Mandara's active monitor changes.
+
+**Implication:** requested behavior "moving focus from that monitor to another should remove launcher/popup open on the other monitor" is not implemented. Session may sometimes close on deactivation (compositor-dependent), launcher will not.
+
+### What needs to change (design direction)
+
+1. **Track shell interaction monitor explicitly (Mandara-side focus hint).**
+   - Add a small API to set ActiveMonitor / "last interacted monitor" from UI click paths (bar shell mouse-down, dock click areas, panel/sidebar interactions, desktop menu interactions where applicable).
+   - Keep compositor-reported focus as authoritative when present; define precedence (recent local click vs compositor event) to avoid flapping.
+   - This fixes Mandara routing even when compositor doesn't emit monitor-focus changes for layer-shell clicks.
+
+2. **Make overlay ownership explicit.**
+   - Store overlay target output for launcher/session/picker (per main report).
+   - On active-monitor change (or window activation/focus change mapped to output), close overlay if its target output != newly focused/interacted monitor.
+   - Apply to launcher, session, wallpaper picker, and any other global popup overlays (audit list).
+
+3. **Deactivation/monitor-change dismissal policy.**
+   - Launcher should gain the same deactivation-aware dismissal policy as session (with care for text input/focus grabs).
+   - Also dismiss on monitor/output mismatch when focus moves to another monitor.
+   - Avoid closing when the user is interacting with the overlay itself or when reopen/move is intended.
+
+4. **Compositor-level focus (best-effort).**
+   - If product requires real compositor keyboard focus to move to that output/window, add backend capability where supported; otherwise document limitation.
+   - For layer-shell bar/dock surfaces, "focus that window" may mean keyboard interactivity/focus on that shell surface, not focusing an app window.
+
+### Risks
+
+- Updating ActiveMonitor from clicks can fight compositor-reported focus (race/flap) unless generation/precedence is defined.
+- Auto-closing launcher on monitor change can be surprising if user intended to move pointer back; define "focus moved", not "pointer moved".
+- Layer-shell keyboard focus differs by compositor (MangoWC/Niri/Hyprland) and by surface interactivity.
+- Desktop background clicks may be unobservable by Mandara; may remain compositor-dependent.
+
+### Runtime checks needed
+
+- 2+ monitors: click bar/dock/panel/sidebar on inactive monitor -> Mandara focused monitor updates and next command/overlay targets that monitor.
+- Open launcher on monitor A, click bar/desktop/window on monitor B -> launcher closes.
+- Same for session menu and wallpaper picker.
+- Ensure clicking inside overlay does not dismiss it.
+- Verify no dismissal loop when overlay opens and receives focus.
+- Verify behavior on MangoWC, Niri, Hyprland.
+
+## Niri-specific feasibility (2026-12-28)
+
+User environment: Niri.
+
+### What Niri provides
+
+- `niri msg action focus-monitor --help` confirms `FocusMonitor <OUTPUT>` exists (focus a monitor by output name). Niri also exposes directional focus-monitor actions.
+- Mandara’s Niri backend (`crates/mandara-compositor/src/niri.rs`) already uses Niri IPC actions and determines active monitor via `FocusedOutput` (`get_monitors()` -> `monitors()`).
+- `watch_focused_monitor()` refreshes Mandara active monitor on Hub `NAVIGATION|FOCUS` changes, which Niri emits for workspace/window/focus-related events (e.g. `WorkspaceActivated`, `WindowFocusChanged` mapped in `NiriState::apply()`).
+
+### Can the desktop-click focus problem be solved on Niri?
+
+**Yes for Mandara shell surfaces (bar/dock/sidebar/panel/popup windows):**
+- On mouse-down/click on a shell surface belonging to output `X`, Mandara can:
+  1. update its own `ActiveMonitor` immediately (for routing/overlay target), and
+  2. send Niri action `FocusMonitor { output: "X" }` via the Niri backend (best-effort).
+- This solves: “clicking on bar, dock, or on anything on that window should move the focus to that window/monitor”.
+
+**Partially / limited for true empty-desktop background clicks:**
+- Mandara’s full-screen layer surface passes transparent clicks through to windows below. Empty wallpaper/background areas are not reliably observable by Mandara without claiming input (which would break click-through).
+- If the click passes through to an app window, Niri/app focus changes normally and Mandara already observes it.
+- If the click passes through to truly empty Niri background and Niri does not treat it as monitor-focus change, Mandara cannot detect it. Niri `focus-follows-mouse` is a movement-based workaround (not click-based).
+
+### Recommended Niri implementation
+
+- Add a backend action for focusing output (Niri: `FocusMonitor` by output name; no-op/unsupported on others unless equivalent exists).
+- On shell-surface pointer-down/click, call it for the surface’s output and update Mandara active monitor.
+- When active monitor changes to another output, dismiss global popups (launcher/session/wallpaper picker/other overlay popups) whose target output differs (matches requested behavior).
+- Verify on Niri with 2+ outputs: bar click, dock click, panel click, popup click, empty-desktop click, window click.
+
+### "Can't Niri tell Mandara?" (empty desktop click)
+
+Niri *can* tell Mandara about focus/output changes, and Mandara already listens:
+
+- Niri backend subscribes to Niri `EventStream` (`subscribe_events()` in `crates/mandara-compositor/src/niri.rs`).
+- It maps `WorkspaceActivated { focused: true }` to Navigation updates, and `WindowFocusChanged` / window events to Focus/Clients updates (`NiriState::apply()`).
+- `watch_focused_monitor()` (`crates/mandara-ui/src/outputs.rs`) refreshes active monitor on Hub `NAVIGATION|FOCUS` by querying Niri `FocusedOutput`.
+
+So if Niri changes focused output/workspace, Mandara should see it.
+
+Why empty-desktop click still fails in this case:
+- A click on Mandara's transparent shell-layer area is delivered to (or passes through) Mandara's layer surface stack, not to Niri's native workspace background as a normal workspace-focus click. Niri therefore may not emit a workspace/output focus change.
+- Result: no event -> Mandara keeps stale active monitor.
+
+Conclusion: Niri IPC is not the blocker; the blocker is that the click is not a Niri workspace-focus action. Fix by making Mandara handle the click on its shell surface (set ActiveMonitor + send Niri `FocusMonitor <output>`), or by having a dedicated desktop surface/input policy that can report clicks without breaking click-through.

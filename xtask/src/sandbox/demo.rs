@@ -15,27 +15,153 @@ use crate::Result;
 
 /// `(id suffix, name, comment, Papirus icon, categories)` of the demo apps.
 const APPS: [(&str, &str, &str, &str, &str); 21] = [
-    ("browser", "Browser", "Browse the web", "web-browser", "Network;WebBrowser;"),
-    ("calculator", "Calculator", "Perform arithmetic and unit conversions", "accessories-calculator", "Utility;Calculator;"),
-    ("calendar", "Calendar", "Plan your days and events", "office-calendar", "Office;Calendar;"),
-    ("camera", "Camera", "Take photos and videos", "camera-photo", "AudioVideo;Video;"),
-    ("chat", "Chat", "Talk with friends and teams", "internet-chat", "Network;Chat;InstantMessaging;"),
-    ("clocks", "Clocks", "Alarms, timers and world time", "accessories-clock", "Utility;Clock;"),
-    ("contacts", "Contacts", "Manage your address book", "x-office-address-book", "Office;ContactManagement;"),
-    ("dictionary", "Dictionary", "Look up words and definitions", "accessories-dictionary", "Office;Dictionary;"),
-    ("files", "Files", "Access and organize files", "system-file-manager", "System;FileManager;"),
-    ("games", "Games", "Play a few quick games", "applications-games", "Game;"),
-    ("help", "Help", "Guides for this desktop", "help-browser", "Documentation;"),
-    ("mail", "Mail", "Read and write email", "internet-mail", "Network;Email;"),
-    ("maps", "Maps", "Find places and directions", "org.gnome.Maps", "Utility;Maps;"),
-    ("music", "Music", "Play and organize your music", "multimedia-audio-player", "AudioVideo;Audio;Player;"),
-    ("photos", "Photos", "View and edit your pictures", "image-viewer", "Graphics;Viewer;"),
-    ("settings", "Settings", "Configure the system", "preferences-system", "Settings;"),
-    ("system-monitor", "System Monitor", "See what is running", "utilities-system-monitor", "System;Monitor;"),
-    ("terminal", "Terminal", "Use the command line", "utilities-terminal", "System;TerminalEmulator;"),
-    ("text-editor", "Text Editor", "Edit text files", "accessories-text-editor", "Utility;TextEditor;"),
-    ("videos", "Videos", "Watch movies and clips", "multimedia-video-player", "AudioVideo;Video;Player;"),
-    ("weather", "Weather", "Forecasts for your places", "org.gnome.Weather", "Utility;"),
+    (
+        "browser",
+        "Browser",
+        "Browse the web",
+        "web-browser",
+        "Network;WebBrowser;",
+    ),
+    (
+        "calculator",
+        "Calculator",
+        "Perform arithmetic and unit conversions",
+        "accessories-calculator",
+        "Utility;Calculator;",
+    ),
+    (
+        "calendar",
+        "Calendar",
+        "Plan your days and events",
+        "office-calendar",
+        "Office;Calendar;",
+    ),
+    (
+        "camera",
+        "Camera",
+        "Take photos and videos",
+        "camera-photo",
+        "AudioVideo;Video;",
+    ),
+    (
+        "chat",
+        "Chat",
+        "Talk with friends and teams",
+        "internet-chat",
+        "Network;Chat;InstantMessaging;",
+    ),
+    (
+        "clocks",
+        "Clocks",
+        "Alarms, timers and world time",
+        "accessories-clock",
+        "Utility;Clock;",
+    ),
+    (
+        "contacts",
+        "Contacts",
+        "Manage your address book",
+        "x-office-address-book",
+        "Office;ContactManagement;",
+    ),
+    (
+        "dictionary",
+        "Dictionary",
+        "Look up words and definitions",
+        "accessories-dictionary",
+        "Office;Dictionary;",
+    ),
+    (
+        "files",
+        "Files",
+        "Access and organize files",
+        "system-file-manager",
+        "System;FileManager;",
+    ),
+    (
+        "games",
+        "Games",
+        "Play a few quick games",
+        "applications-games",
+        "Game;",
+    ),
+    (
+        "help",
+        "Help",
+        "Guides for this desktop",
+        "help-browser",
+        "Documentation;",
+    ),
+    (
+        "mail",
+        "Mail",
+        "Read and write email",
+        "internet-mail",
+        "Network;Email;",
+    ),
+    (
+        "maps",
+        "Maps",
+        "Find places and directions",
+        "org.gnome.Maps",
+        "Utility;Maps;",
+    ),
+    (
+        "music",
+        "Music",
+        "Play and organize your music",
+        "multimedia-audio-player",
+        "AudioVideo;Audio;Player;",
+    ),
+    (
+        "photos",
+        "Photos",
+        "View and edit your pictures",
+        "image-viewer",
+        "Graphics;Viewer;",
+    ),
+    (
+        "settings",
+        "Settings",
+        "Configure the system",
+        "preferences-system",
+        "Settings;",
+    ),
+    (
+        "system-monitor",
+        "System Monitor",
+        "See what is running",
+        "utilities-system-monitor",
+        "System;Monitor;",
+    ),
+    (
+        "terminal",
+        "Terminal",
+        "Use the command line",
+        "utilities-terminal",
+        "System;TerminalEmulator;",
+    ),
+    (
+        "text-editor",
+        "Text Editor",
+        "Edit text files",
+        "accessories-text-editor",
+        "Utility;TextEditor;",
+    ),
+    (
+        "videos",
+        "Videos",
+        "Watch movies and clips",
+        "multimedia-video-player",
+        "AudioVideo;Video;Player;",
+    ),
+    (
+        "weather",
+        "Weather",
+        "Forecasts for your places",
+        "org.gnome.Weather",
+        "Utility;",
+    ),
 ];
 
 /// What a demo download contains.
@@ -93,26 +219,125 @@ const DOWNLOAD_COVER: u32 = 512;
 const MESH_SEED: u64 = 7;
 const LANDSCAPE_SEED: u64 = 3;
 
-type MeshDef = (&'static str, &'static str, &'static [(f32, f32, f32, &'static str, f32)]);
-type LandscapeDef = (&'static str, (&'static str, &'static str), &'static str, (f32, f32), &'static [(f32, f32, f32, f32, &'static str)]);
+type MeshDef = (
+    &'static str,
+    &'static str,
+    &'static [(f32, f32, f32, &'static str, f32)],
+);
+type LandscapeDef = (
+    &'static str,
+    (&'static str, &'static str),
+    &'static str,
+    (f32, f32),
+    &'static [(f32, f32, f32, f32, &'static str)],
+);
 
 /// Mesh-gradient wallpapers: `(name, base, [(x, y, radius, color, alpha)])`.
 const MESHES: [MeshDef; 7] = [
-    ("tide-dark", "#04111f", &[(0.12, 0.12, 0.28, "#04404f", 0.9), (0.8, 0.22, 0.25, "#16245a", 0.85), (0.2, 0.92, 0.22, "#5a3a08", 0.75), (0.6, 0.85, 0.24, "#035650", 0.8)]),
-    ("tide-light", "#eef4f2", &[(0.1, 0.1, 0.3, "#b4e6ee", 0.9), (0.9, 0.15, 0.25, "#fbd9c4", 0.85), (0.1, 0.95, 0.22, "#ffd0cc", 0.7), (0.65, 0.88, 0.26, "#a8e4d0", 0.85)]),
-    ("lagoon", "#062a2c", &[(0.3, 0.3, 0.3, "#0d7a74", 0.85), (0.85, 0.7, 0.25, "#0c3f6e", 0.8), (0.1, 0.85, 0.2, "#1f5a3c", 0.6)]),
-    ("citadel-ember", "#1a0a10", &[(0.2, 0.2, 0.3, "#6e1d2a", 0.85), (0.8, 0.8, 0.3, "#a8501e", 0.7), (0.75, 0.15, 0.2, "#3b1550", 0.75)]),
-    ("pastel-sky", "#f2eefb", &[(0.15, 0.2, 0.3, "#9fdcf5", 0.9), (0.85, 0.3, 0.25, "#a8f0c8", 0.8), (0.4, 0.9, 0.25, "#d4c8ff", 0.85), (0.05, 0.95, 0.15, "#ffc4de", 0.8)]),
-    ("violet-night", "#0b0820", &[(0.25, 0.25, 0.3, "#2c1a66", 0.85), (0.8, 0.6, 0.28, "#14316e", 0.8), (0.55, 0.95, 0.2, "#5a1d5e", 0.6)]),
-    ("sea-glass", "#d8ece6", &[(0.2, 0.3, 0.3, "#86cfc4", 0.85), (0.8, 0.25, 0.28, "#c4e3f2", 0.8), (0.6, 0.9, 0.25, "#f0dcc0", 0.75)]),
+    (
+        "tide-dark",
+        "#04111f",
+        &[
+            (0.12, 0.12, 0.28, "#04404f", 0.9),
+            (0.8, 0.22, 0.25, "#16245a", 0.85),
+            (0.2, 0.92, 0.22, "#5a3a08", 0.75),
+            (0.6, 0.85, 0.24, "#035650", 0.8),
+        ],
+    ),
+    (
+        "tide-light",
+        "#eef4f2",
+        &[
+            (0.1, 0.1, 0.3, "#b4e6ee", 0.9),
+            (0.9, 0.15, 0.25, "#fbd9c4", 0.85),
+            (0.1, 0.95, 0.22, "#ffd0cc", 0.7),
+            (0.65, 0.88, 0.26, "#a8e4d0", 0.85),
+        ],
+    ),
+    (
+        "lagoon",
+        "#062a2c",
+        &[
+            (0.3, 0.3, 0.3, "#0d7a74", 0.85),
+            (0.85, 0.7, 0.25, "#0c3f6e", 0.8),
+            (0.1, 0.85, 0.2, "#1f5a3c", 0.6),
+        ],
+    ),
+    (
+        "citadel-ember",
+        "#1a0a10",
+        &[
+            (0.2, 0.2, 0.3, "#6e1d2a", 0.85),
+            (0.8, 0.8, 0.3, "#a8501e", 0.7),
+            (0.75, 0.15, 0.2, "#3b1550", 0.75),
+        ],
+    ),
+    (
+        "pastel-sky",
+        "#f2eefb",
+        &[
+            (0.15, 0.2, 0.3, "#9fdcf5", 0.9),
+            (0.85, 0.3, 0.25, "#a8f0c8", 0.8),
+            (0.4, 0.9, 0.25, "#d4c8ff", 0.85),
+            (0.05, 0.95, 0.15, "#ffc4de", 0.8),
+        ],
+    ),
+    (
+        "violet-night",
+        "#0b0820",
+        &[
+            (0.25, 0.25, 0.3, "#2c1a66", 0.85),
+            (0.8, 0.6, 0.28, "#14316e", 0.8),
+            (0.55, 0.95, 0.2, "#5a1d5e", 0.6),
+        ],
+    ),
+    (
+        "sea-glass",
+        "#d8ece6",
+        &[
+            (0.2, 0.3, 0.3, "#86cfc4", 0.85),
+            (0.8, 0.25, 0.28, "#c4e3f2", 0.8),
+            (0.6, 0.9, 0.25, "#f0dcc0", 0.75),
+        ],
+    ),
 ];
 
 /// Landscape wallpapers: `(name, (sky top, sky bottom), sun, sun position,
 /// [(crest, amplitude, frequency, phase, color)])`.
 const LANDSCAPES: [LandscapeDef; 3] = [
-    ("harbour-dusk", ("#1c2560", "#5b4a7a"), "#f2b99a", (0.66, 0.42), &[(0.62, 0.02, 1.2, 0.3, "#2a2f5c"), (0.7, 0.025, 1.6, 1.4, "#1e2348"), (0.8, 0.02, 1.1, 2.2, "#141834")]),
-    ("dune-dawn", ("#f4c7a6", "#fbe6cf"), "#fff3dc", (0.3, 0.5), &[(0.68, 0.03, 0.9, 0.5, "#e2a477"), (0.76, 0.03, 1.3, 2.0, "#c9825c"), (0.86, 0.02, 0.8, 3.1, "#a5603f")]),
-    ("forest-mist", ("#1f3a33", "#7fa596"), "#dfeee2", (0.5, 0.35), &[(0.55, 0.04, 1.8, 0.2, "#3c6457"), (0.66, 0.035, 2.4, 1.0, "#2b4d42"), (0.78, 0.03, 1.5, 2.6, "#1b332c")]),
+    (
+        "harbour-dusk",
+        ("#1c2560", "#5b4a7a"),
+        "#f2b99a",
+        (0.66, 0.42),
+        &[
+            (0.62, 0.02, 1.2, 0.3, "#2a2f5c"),
+            (0.7, 0.025, 1.6, 1.4, "#1e2348"),
+            (0.8, 0.02, 1.1, 2.2, "#141834"),
+        ],
+    ),
+    (
+        "dune-dawn",
+        ("#f4c7a6", "#fbe6cf"),
+        "#fff3dc",
+        (0.3, 0.5),
+        &[
+            (0.68, 0.03, 0.9, 0.5, "#e2a477"),
+            (0.76, 0.03, 1.3, 2.0, "#c9825c"),
+            (0.86, 0.02, 0.8, 3.1, "#a5603f"),
+        ],
+    ),
+    (
+        "forest-mist",
+        ("#1f3a33", "#7fa596"),
+        "#dfeee2",
+        (0.5, 0.35),
+        &[
+            (0.55, 0.04, 1.8, 0.2, "#3c6457"),
+            (0.66, 0.035, 2.4, 1.0, "#2b4d42"),
+            (0.78, 0.03, 1.5, 2.6, "#1b332c"),
+        ],
+    ),
 ];
 
 const PASSWD: &str = "root:x:0:0:root:/root:/bin/bash\ndemo:x:1000:1000:Mandara Demo:/home/demo:/bin/bash\nnobody:x:65534:65534:Nobody:/:/usr/bin/nologin\n";
@@ -127,11 +352,22 @@ const SHARED_FROM_HOST: [&str; 4] = ["fonts", "icons", "mime", "pixmaps"];
 /// Generates whatever demo data is missing.
 pub fn ensure(sb: &Sandbox) -> Result<()> {
     let home = sb.home();
-    for d in ["config/mango", "config/mandara", "data", "cache", "state", "Downloads", "Pictures/Wallpapers"] {
+    for d in [
+        "config/mango",
+        "config/mandara",
+        "data",
+        "cache",
+        "state",
+        "Downloads",
+        "Pictures/Wallpapers",
+    ] {
         mkdir(&home.join(d))?;
     }
     mkdir(&sb.logs())?;
-    write(&home.join("config/wireplumber/wireplumber.conf.d/90-sandbox.conf"), WIREPLUMBER_CONF)?;
+    write(
+        &home.join("config/wireplumber/wireplumber.conf.d/90-sandbox.conf"),
+        WIREPLUMBER_CONF,
+    )?;
     write(&sb.etc().join("passwd"), PASSWD)?;
     write(&sb.etc().join("group"), GROUP)?;
     write(&sb.etc().join("hostname"), HOSTNAME)?;
@@ -148,7 +384,9 @@ fn mkdir(dir: &Path) -> Result<()> {
 }
 
 fn desktop_entry(name: &str, comment: &str, icon: &str, categories: &str) -> String {
-    format!("[Desktop Entry]\nType=Application\nName={name}\nComment={comment}\nIcon={icon}\nExec=true\nCategories={categories}\nTerminal=false\n")
+    format!(
+        "[Desktop Entry]\nType=Application\nName={name}\nComment={comment}\nIcon={icon}\nExec=true\nCategories={categories}\nTerminal=false\n"
+    )
 }
 
 /// `XDG_DATA_DIRS` for the sandbox: the demo apps only, with the host's
@@ -158,12 +396,16 @@ fn apps(sb: &Sandbox) -> Result<()> {
     let dir = share.join("applications");
     mkdir(&dir)?;
     for (id, name, comment, icon, categories) in APPS {
-        write(&dir.join(format!("org.mandara.demo.{id}.desktop")), &desktop_entry(name, comment, icon, categories))?;
+        write(
+            &dir.join(format!("org.mandara.demo.{id}.desktop")),
+            &desktop_entry(name, comment, icon, categories),
+        )?;
     }
     for d in SHARED_FROM_HOST {
         let link = share.join(d);
         if std::fs::symlink_metadata(&link).is_err() {
-            std::os::unix::fs::symlink(Path::new("/usr/share").join(d), &link).map_err(|e| format!("{}: {e}", link.display()))?;
+            std::os::unix::fs::symlink(Path::new("/usr/share").join(d), &link)
+                .map_err(|e| format!("{}: {e}", link.display()))?;
         }
     }
     Ok(())
@@ -173,7 +415,9 @@ fn apps(sb: &Sandbox) -> Result<()> {
 fn seed(name: &str) -> u64 {
     const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
     const FNV_PRIME: u64 = 0x0100_0000_01b3;
-    name.bytes().fold(FNV_OFFSET, |h, b| (h ^ u64::from(b)).wrapping_mul(FNV_PRIME))
+    name.bytes().fold(FNV_OFFSET, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(FNV_PRIME)
+    })
 }
 
 /// Deterministic filler bytes (xorshift64*).
@@ -191,7 +435,8 @@ fn filler(len: usize, mut state: u64) -> Vec<u8> {
 }
 
 fn save_image(img: &image::RgbImage, path: &Path, format: ImageFormat) -> Result<()> {
-    img.save_with_format(path, format).map_err(|e| format!("{}: {e}", path.display()))
+    img.save_with_format(path, format)
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn downloads(dir: &Path) -> Result<()> {
@@ -203,28 +448,69 @@ fn downloads(dir: &Path) -> Result<()> {
         }
         let (w, h) = DOWNLOAD_IMAGE;
         match *content {
-            Content::Bytes(len) => std::fs::write(&path, filler(len, seed(name) | 1)).map_err(|e| e.to_string())?,
+            Content::Bytes(len) => {
+                std::fs::write(&path, filler(len, seed(name) | 1)).map_err(|e| e.to_string())?
+            }
             Content::Text(text) => write(&path, text)?,
             Content::FloorPlanSvg => write(&path, FLOOR_PLAN_SVG)?,
-            Content::CoverPng => save_image(&paint::cover(DOWNLOAD_COVER, TRACKS[2].colors), &path, ImageFormat::Png)?,
+            Content::CoverPng => save_image(
+                &paint::cover(DOWNLOAD_COVER, TRACKS[2].colors),
+                &path,
+                ImageFormat::Png,
+            )?,
             Content::TexturePng => save_image(&mesh(MESHES[6], w, h), &path, ImageFormat::Png)?,
-            Content::MoodboardJpeg => save_image(&landscape(LANDSCAPES[1], w, h), &path, ImageFormat::Jpeg)?,
+            Content::MoodboardJpeg => {
+                save_image(&landscape(LANDSCAPES[1], w, h), &path, ImageFormat::Jpeg)?
+            }
         }
         let age = DOWNLOAD_AGE_STEP * u32::try_from(i).unwrap_or(0);
-        let file = std::fs::File::options().write(true).open(&path).map_err(|e| e.to_string())?;
+        let file = std::fs::File::options()
+            .write(true)
+            .open(&path)
+            .map_err(|e| e.to_string())?;
         file.set_modified(now - age).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
 
 fn mesh((_, base, blobs): MeshDef, w: u32, h: u32) -> image::RgbImage {
-    let blobs: Vec<Blob> = blobs.iter().map(|&(x, y, radius, c, alpha)| Blob { x, y, radius, color: hex(c), alpha }).collect();
+    let blobs: Vec<Blob> = blobs
+        .iter()
+        .map(|&(x, y, radius, c, alpha)| Blob {
+            x,
+            y,
+            radius,
+            color: hex(c),
+            alpha,
+        })
+        .collect();
     paint::mesh(w, h, hex(base), &blobs, MESH_SEED)
 }
 
-fn landscape((_, (top, bottom), sun, sun_at, ridges): LandscapeDef, w: u32, h: u32) -> image::RgbImage {
-    let ridges: Vec<Ridge> = ridges.iter().map(|&(base, amp, freq, phase, c)| Ridge { base, amp, freq, phase, color: hex(c) }).collect();
-    paint::landscape(w, h, (hex(top), hex(bottom)), hex(sun), sun_at, &ridges, LANDSCAPE_SEED)
+fn landscape(
+    (_, (top, bottom), sun, sun_at, ridges): LandscapeDef,
+    w: u32,
+    h: u32,
+) -> image::RgbImage {
+    let ridges: Vec<Ridge> = ridges
+        .iter()
+        .map(|&(base, amp, freq, phase, c)| Ridge {
+            base,
+            amp,
+            freq,
+            phase,
+            color: hex(c),
+        })
+        .collect();
+    paint::landscape(
+        w,
+        h,
+        (hex(top), hex(bottom)),
+        hex(sun),
+        sun_at,
+        &ridges,
+        LANDSCAPE_SEED,
+    )
 }
 
 fn wallpapers(sb: &Sandbox) -> Result<()> {
@@ -234,7 +520,11 @@ fn wallpapers(sb: &Sandbox) -> Result<()> {
     let jobs: Vec<(&str, Painter)> = MESHES
         .iter()
         .map(|&m| (m.0, Box::new(move || mesh(m, w, h)) as Painter))
-        .chain(LANDSCAPES.iter().map(|&l| (l.0, Box::new(move || landscape(l, w, h)) as Painter)))
+        .chain(
+            LANDSCAPES
+                .iter()
+                .map(|&l| (l.0, Box::new(move || landscape(l, w, h)) as Painter)),
+        )
         .collect();
     for (name, paint) in &jobs {
         let path = dir.join(format!("{name}.png"));
@@ -245,9 +535,15 @@ fn wallpapers(sb: &Sandbox) -> Result<()> {
     }
     let wall = sb.home().join("wall.png");
     if !wall.exists() {
-        let src = image::open(dir.join(format!("{WALL_SOURCE}.png"))).map_err(|e| e.to_string())?.to_rgb8();
+        let src = image::open(dir.join(format!("{WALL_SOURCE}.png")))
+            .map_err(|e| e.to_string())?
+            .to_rgb8();
         let (w, h) = WALL_PNG_SIZE;
-        save_image(&image::imageops::resize(&src, w, h, image::imageops::FilterType::Lanczos3), &wall, ImageFormat::Png)?;
+        save_image(
+            &image::imageops::resize(&src, w, h, image::imageops::FilterType::Lanczos3),
+            &wall,
+            ImageFormat::Png,
+        )?;
     }
     Ok(())
 }
@@ -296,8 +592,11 @@ fn track(sb: &Sandbox) -> Result<()> {
         return Ok(());
     }
     let samples = synth::render();
-    let mut f = std::io::BufWriter::new(std::fs::File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?);
-    f.write_all(&synth::wav_header(samples.len())).map_err(|e| e.to_string())?;
+    let mut f = std::io::BufWriter::new(
+        std::fs::File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+    );
+    f.write_all(&synth::wav_header(samples.len()))
+        .map_err(|e| e.to_string())?;
     for s in samples {
         f.write_all(&s.to_le_bytes()).map_err(|e| e.to_string())?;
     }
@@ -315,7 +614,12 @@ mod synth {
     const BPM: f32 = 80.0;
     const BEATS_PER_CHORD: u32 = 8;
     /// Root, third and fifth of each chord (Hz).
-    const CHORDS: [[f32; 3]; 4] = [[220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [130.81, 164.81, 196.0], [196.0, 246.94, 293.66]];
+    const CHORDS: [[f32; 3]; 4] = [
+        [220.0, 261.63, 329.63],
+        [174.61, 220.0, 261.63],
+        [130.81, 164.81, 196.0],
+        [196.0, 246.94, 293.66],
+    ];
     /// Detune between the stereo pad voices (ratio).
     const DETUNE: f32 = 0.003;
     /// Pad crossfade between chords (seconds).
@@ -381,10 +685,18 @@ mod synth {
             let mut frame = [0.0f32; 2];
             for (ch, sample) in frame.iter_mut().enumerate() {
                 let detune = if ch == 0 { 1.0 - DETUNE } else { 1.0 + DETUNE };
-                let pad = |c: &[f32; 3]| c.iter().map(|f| (TAU * f * detune * t).sin() + 0.3 * (TAU * 2.0 * f * detune * t).sin()).sum::<f32>();
-                *sample += PAD_LEVEL * (pad(&CHORDS[chord_i]) * (1.0 - fade) + pad(&CHORDS[next]) * fade);
+                let pad = |c: &[f32; 3]| {
+                    c.iter()
+                        .map(|f| {
+                            (TAU * f * detune * t).sin() + 0.3 * (TAU * 2.0 * f * detune * t).sin()
+                        })
+                        .sum::<f32>()
+                };
+                *sample +=
+                    PAD_LEVEL * (pad(&CHORDS[chord_i]) * (1.0 - fade) + pad(&CHORDS[next]) * fade);
                 let root = CHORDS[chord_i][0] / 2.0;
-                *sample += BASS_LEVEL * (TAU * root * t).sin() * (1.0 - fade) + BASS_LEVEL * (TAU * CHORDS[next][0] / 2.0 * t).sin() * fade;
+                *sample += BASS_LEVEL * (TAU * root * t).sin() * (1.0 - fade)
+                    + BASS_LEVEL * (TAU * CHORDS[next][0] / 2.0 * t).sin() * fade;
             }
             // Plucked arpeggio, an octave up.
             let step_len = beat_secs() / ARP_PER_BEAT;
@@ -402,7 +714,11 @@ mod synth {
                 0.0
             };
             let off = (in_beat - beat_secs() / 2.0).max(0.0);
-            let hat = if in_beat >= beat_secs() / 2.0 { HAT_LEVEL * (-off * HAT_DECAY).exp() * noise(i) } else { 0.0 };
+            let hat = if in_beat >= beat_secs() / 2.0 {
+                HAT_LEVEL * (-off * HAT_DECAY).exp() * noise(i)
+            } else {
+                0.0
+            };
             let pan = [0.6, 0.4];
             for (ch, s) in frame.iter().enumerate() {
                 let v = (s + pluck * pan[ch] * 2.0 + kick + hat) * MASTER;

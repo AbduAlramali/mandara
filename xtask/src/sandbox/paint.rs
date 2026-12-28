@@ -39,7 +39,11 @@ pub const fn hex(s: &str) -> Color {
 }
 
 fn mix(a: Color, b: Color, t: f32) -> Color {
-    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+    [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    ]
 }
 
 fn scale(c: Color, k: f32) -> Color {
@@ -128,7 +132,15 @@ pub struct Ridge {
 }
 
 /// A sky gradient with a sun glow and ridges in front.
-pub fn landscape(width: u32, height: u32, sky: (Color, Color), sun: Color, sun_at: (f32, f32), ridges: &[Ridge], seed: u64) -> RgbImage {
+pub fn landscape(
+    width: u32,
+    height: u32,
+    sky: (Color, Color),
+    sun: Color,
+    sun_at: (f32, f32),
+    ridges: &[Ridge],
+    seed: u64,
+) -> RgbImage {
     let aspect = width as f32 / height as f32;
     let tau = std::f32::consts::TAU;
     render(width, height, seed, |u, v| {
@@ -136,7 +148,11 @@ pub fn landscape(width: u32, height: u32, sky: (Color, Color), sun: Color, sun_a
         let d = ((u - sun_at.0) * aspect).hypot(v - sun_at.1) / GLOW_RADIUS;
         c = mix(c, sun, (-d * d).exp() * GLOW_STRENGTH);
         for r in ridges {
-            let crest = r.base + r.amp * (u * r.freq * tau + r.phase).sin() + r.amp * HARMONIC_AMP * (u * r.freq * HARMONIC_FREQ * tau + r.phase * HARMONIC_PHASE).sin();
+            let crest = r.base
+                + r.amp * (u * r.freq * tau + r.phase).sin()
+                + r.amp
+                    * HARMONIC_AMP
+                    * (u * r.freq * HARMONIC_FREQ * tau + r.phase * HARMONIC_PHASE).sin();
             if v > crest {
                 c = scale(r.color, 1.0 - RIDGE_SHADE * (v - crest).clamp(0.0, 1.0));
             }
@@ -185,7 +201,11 @@ const REFLECTION_TAPER: f32 = 0.17;
 fn wave_color(i: u32) -> Color {
     let even = i.is_multiple_of(2);
     let i = i as f32;
-    if even { [20.0 + i * 2.0, 90.0 - i * 6.0, 140.0 - i * 8.0] } else { [12.0, 40.0 + i * 2.0, 90.0 - i * 4.0] }
+    if even {
+        [20.0 + i * 2.0, 90.0 - i * 6.0, 140.0 - i * 8.0]
+    } else {
+        [12.0, 40.0 + i * 2.0, 90.0 - i * 4.0]
+    }
 }
 
 /// A sunset-over-the-sea album cover in three sky colors.
@@ -199,7 +219,11 @@ pub fn cover(size: u32, sky: [Color; 3]) -> RgbImage {
         let (x, y) = (u * sf, v * sf);
         if y < hz {
             let t = y / hz;
-            let mut c = if t < SKY_SPLIT { mix(sky[0], sky[1], t / SKY_SPLIT) } else { mix(sky[1], sky[2], (t - SKY_SPLIT) / (1.0 - SKY_SPLIT)) };
+            let mut c = if t < SKY_SPLIT {
+                mix(sky[0], sky[1], t / SKY_SPLIT)
+            } else {
+                mix(sky[1], sky[2], (t - SKY_SPLIT) / (1.0 - SKY_SPLIT))
+            };
             let d = ((x - sf / 2.0).hypot(y - (hz - sf * GLOW_LIFT))) / (sf * GLOW_ELLIPSE);
             let edge = ((d - (1.0 - GLOW_SOFTNESS)) / (2.0 * GLOW_SOFTNESS)).clamp(0.0, 1.0);
             let glow = GLOW_ALPHA * (1.0 - edge * edge * (3.0 - 2.0 * edge));
@@ -212,7 +236,10 @@ pub fn cover(size: u32, sky: [Color; 3]) -> RgbImage {
         let mut c = SEA;
         for i in 0..WAVES {
             let fi = i as f32;
-            let top = hz + fi * sf * WAVE_SPACING + WAVE_OFFSET_PX + (x / sf * tau * (2 + i % 3) as f32 + fi).sin() * sf * WAVE_HEIGHT;
+            let top = hz
+                + fi * sf * WAVE_SPACING
+                + WAVE_OFFSET_PX
+                + (x / sf * tau * (2 + i % 3) as f32 + fi).sin() * sf * WAVE_HEIGHT;
             if y >= top {
                 c = wave_color(i);
             }
@@ -257,7 +284,13 @@ mod tests {
 
     #[test]
     fn images_are_deterministic_and_sized() {
-        let blobs = [Blob { x: 0.3, y: 0.3, radius: 0.3, color: hex("#0d7a74"), alpha: 0.85 }];
+        let blobs = [Blob {
+            x: 0.3,
+            y: 0.3,
+            radius: 0.3,
+            color: hex("#0d7a74"),
+            alpha: 0.85,
+        }];
         let a = mesh(64, 36, hex("#062a2c"), &blobs, 7);
         assert_eq!(a, mesh(64, 36, hex("#062a2c"), &blobs, 7));
         assert_eq!(a.dimensions(), (64, 36));

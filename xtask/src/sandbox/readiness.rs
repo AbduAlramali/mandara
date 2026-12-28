@@ -17,7 +17,10 @@ pub(super) fn wait(runtime: &Path) -> crate::Result<()> {
     if crate::proc::wait_until(START_TIMEOUT, || ready(&socket)) {
         Ok(())
     } else {
-        Err(format!("the sandbox shell did not answer IPC at {}", socket.display()))
+        Err(format!(
+            "the sandbox shell did not answer IPC at {}",
+            socket.display()
+        ))
     }
 }
 
@@ -29,7 +32,9 @@ fn ready(socket: &Path) -> bool {
         stream.write_all(b"ping\n")?;
         let mut reply = String::new();
         BufReader::new(stream.take(MAX_REPLY_BYTES)).read_line(&mut reply)?;
-        Ok(serde_json::from_str::<serde_json::Value>(&reply).ok().is_some_and(|v| v.get("ok").and_then(|v| v.as_bool()) == Some(true)))
+        Ok(serde_json::from_str::<serde_json::Value>(&reply)
+            .ok()
+            .is_some_and(|v| v.get("ok").and_then(|v| v.as_bool()) == Some(true)))
     };
     probe().unwrap_or(false)
 }
@@ -46,10 +51,16 @@ mod tests {
         assert!(!ready(&socket));
         let listener = UnixListener::bind(&socket).unwrap();
         let server = std::thread::spawn(move || {
-            for reply in ["{\"ok\":false}\n", "invalid\n", "{\"ok\":true,\"data\":\"pong\"}\n"] {
+            for reply in [
+                "{\"ok\":false}\n",
+                "invalid\n",
+                "{\"ok\":true,\"data\":\"pong\"}\n",
+            ] {
                 let (mut stream, _) = listener.accept().unwrap();
                 let mut command = String::new();
-                BufReader::new(stream.try_clone().unwrap()).read_line(&mut command).unwrap();
+                BufReader::new(stream.try_clone().unwrap())
+                    .read_line(&mut command)
+                    .unwrap();
                 assert_eq!(command, "ping\n");
                 stream.write_all(reply.as_bytes()).unwrap();
             }
