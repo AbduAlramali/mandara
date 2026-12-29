@@ -11,6 +11,7 @@ Keep this updated when fork-only behavior/workflows are added.
 - Config: `[display] mode = "all" | "selected"`, `outputs = ["eDP-1", ...]` (backward-compatible defaults).
 - CLI: `--display-mode`, `--display-outputs`.
 - Shared auth worker/fanout across surfaces; auth ownership/cancel/start guards prevent duplicate session start and cross-surface leaks/races.
+- Primary greeter surface prefers Mandara primary display (`displays.primary`) when selected; only primary gets exclusive keyboard/initial focus, and Niri gets a best-effort `focus-monitor` to align pointer/focus.
 - NixOS module uses **Niri kiosk** for greeter (`/etc/mandara/greeter-niri.kdl`) with `--layer-shell`; cage fullscreen workaround removed.
 - NixOS module options: `programs.mandara.greeter.displayMode` / `displayOutputs` (`null` means “use /etc/mandara/greeter.toml”).
 - Studio greeter/display UX:

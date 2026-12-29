@@ -115,6 +115,14 @@ struct ReconcilePlan {
     create: Vec<SurfacePlan>,
 }
 
+fn configured_primary_output() -> Option<String> {
+    let text = std::fs::read_to_string(mandara_config::paths::config_file()).ok()?;
+    let cfg: mandara_config::ShellConfig = toml::from_str(&text).ok()?;
+    let p = cfg.displays.primary.clone()?;
+    let p = p.trim().to_string();
+    (!p.is_empty()).then_some(p)
+}
+
 fn reconcile_plan(
     existing: &std::collections::HashMap<String, (i32, i32)>,
     desired: &[mandara_core::OutputGeometry],
@@ -336,12 +344,18 @@ pub fn run(opts: GreeterOptions) -> Result<()> {
             surfaces: std::collections::HashMap<String, Surface>,
         }
         impl Manager {
-            fn open_surface(&mut self, out: SurfacePlan, display: Option<gpui::DisplayId>, cx: &mut App) -> bool {
-                let keyboard = if self.autoplay { KeyboardInteractivity::None } else { KeyboardInteractivity::Exclusive };
+            fn open_surface(&mut self, out: SurfacePlan, display: Option<gpui::DisplayId>, primary: bool, cx: &mut App) -> bool {
+                let keyboard = if self.autoplay {
+                    KeyboardInteractivity::None
+                } else if primary {
+                    KeyboardInteractivity::Exclusive
+                } else {
+                    KeyboardInteractivity::OnDemand
+                };
                 let mut spec = LayerSurfaceSpec::overlay(SurfaceRole::Lock, size(px(out.width as f32), px(out.height as f32)), display).with_keyboard(keyboard);
                 spec.role = SurfaceRole::Lock;
                 let mut o = spec.window_options();
-                o.focus = true;
+                o.focus = primary && !self.autoplay;
                 o.window_background = WindowBackgroundAppearance::Opaque;
                 let cfg = self.config.clone();
                 let sa = self.worker.clone().map(|wk| (wk, self.fanout.subscribe()));
@@ -352,6 +366,15 @@ pub fn run(opts: GreeterOptions) -> Result<()> {
                 match cx.open_window(o, move |window, cx| cx.new(|cx| view::GreeterView::new_live_shared(demo, autoplay, cfg, window, cx, sa, busy))) {
                     Ok(handle) => {
                         tracing::info!("greeter: created surface for output {} ({}x{})", name, out.width, out.height);
+                        if primary {
+                            // Best-effort: keep compositor focus/pointer on the primary greeter output.
+                            let n = name.clone();
+                            std::thread::spawn(move || {
+                                let _ = std::process::Command::new("niri")
+                                    .args(["msg", "action", "focus-monitor", &n])
+                                    .status();
+                            });
+                        }
                         self.surfaces.insert(name, Surface { handle, width: out.width, height: out.height });
                         true
                     }
@@ -378,7 +401,11 @@ pub fn run(opts: GreeterOptions) -> Result<()> {
                         let _ = s.handle.update(cx, |_, window, _| window.remove_window());
                     }
                 }
-                for out in plan.create {
+                let has_primary = self.surfaces.keys().next().is_some();
+                let primary_name = configured_primary_output()
+                    .filter(|p| desired.iter().any(|o| &o.name == p))
+                    .or_else(|| desired.first().map(|o| o.name.clone()));
+                for (i, out) in plan.create.into_iter().enumerate() {
                     // Remove stale entry if any (size-changed recreate case).
                     if let Some(old) = self.surfaces.remove(&out.name) {
                         let _ = old.handle.update(cx, |_, window, _| window.remove_window());
@@ -387,7 +414,8 @@ pub fn run(opts: GreeterOptions) -> Result<()> {
                     if display.is_none() {
                         tracing::warn!("greeter: no matching GPUI display for output {:?}; compositor will choose placement", out.name);
                     }
-                    self.open_surface(out, display, cx);
+                    let primary = (!has_primary && i == 0) || primary_name.as_deref() == Some(out.name.as_str());
+                    self.open_surface(out, display, primary, cx);
                 }
 
                 // Safety: never leave without a usable surface if displays exist.
@@ -400,7 +428,7 @@ pub fn run(opts: GreeterOptions) -> Result<()> {
                     });
                     if let Some(out) = fallback {
                         let plan = SurfacePlan { name: out.name, width: out.width.max(320), height: out.height.max(240) };
-                        let _ = self.open_surface(plan, None, cx);
+                        let _ = self.open_surface(plan, None, true, cx);
                     } else {
                         tracing::error!("greeter: no usable display found; cannot create login surface");
                     }
