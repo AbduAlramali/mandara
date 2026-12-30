@@ -19,13 +19,20 @@
 
 use std::time::Instant;
 
-use gpui::{AnyElement, ClickEvent, Context, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px};
+use gpui::{
+    AnyElement, ClickEvent, Context, FontWeight, Hsla, InteractiveElement, IntoElement,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, div,
+    prelude::FluentBuilder as _, px,
+};
 use mandara_core::password_symbols::{self as symbols, Symbol};
 use mandara_core::{ToGpui, oklab_gradient};
 use mandara_theme::{Color, MandaraPalette};
 use mandara_ui::fonts::tabular_nums;
 
-use super::{BESIDE_GAP, CLOCK_IDLE_GROWTH, CLOCK_SUCCESS_GROWTH, CARET_HOLD, Field, Frame, GreeterView, Phase, STACKED_LINE, glow, icon, snap_size, soft_shadow};
+use super::{
+    BESIDE_GAP, CARET_HOLD, CLOCK_IDLE_GROWTH, CLOCK_SUCCESS_GROWTH, Field, Frame, GreeterView,
+    Phase, STACKED_LINE, glow, icon, snap_size, soft_shadow,
+};
 use crate::config::{CardStyle, ClockFace, Element, GreeterConfig, PasswordMask, SubmitButton};
 use crate::i18n::tl;
 
@@ -169,7 +176,9 @@ pub(super) fn field_fill(focused: bool) -> Hsla {
 /// Whether `cfg` shows readouts or the look's labels (and so needs a
 /// [`Telemetry`]).
 pub(super) fn shows_telemetry(cfg: &GreeterConfig) -> bool {
-    let card = cfg.card.enabled && cfg.card.style != CardStyle::Plain && cfg.placement(Element::User).visible;
+    let card = cfg.card.enabled
+        && cfg.card.style != CardStyle::Plain
+        && cfg.placement(Element::User).visible;
     card || cfg.clock.face == ClockFace::Ruler || cfg.password.submit == SubmitButton::Pill
 }
 
@@ -223,7 +232,9 @@ impl Telemetry {
         }
         if t.minute != minute {
             t.minute = minute;
-            t.uptime = t.boot.map(|(secs, at)| mandara_ui::widgets::system::format_uptime(secs + at.elapsed().as_secs()).into());
+            t.uptime = t.boot.map(|(secs, at)| {
+                mandara_ui::widgets::system::format_uptime(secs + at.elapsed().as_secs()).into()
+            });
             t.zone = zone_label(now.offset().local_minus_utc()).into();
         }
     }
@@ -251,12 +262,28 @@ pub(super) fn hud_overlay(f: &Frame, p: &MandaraPalette) -> AnyElement {
     let grid = white.opacity(GRID_ALPHA);
     let mut x = step;
     while x < vw {
-        root = root.child(div().absolute().left(px(snap(x, s))).top_0().w(px(hair)).h(px(vh)).bg(grid));
+        root = root.child(
+            div()
+                .absolute()
+                .left(px(snap(x, s)))
+                .top_0()
+                .w(px(hair))
+                .h(px(vh))
+                .bg(grid),
+        );
         x += step;
     }
     let mut y = step;
     while y < vh {
-        root = root.child(div().absolute().top(px(snap(y, s))).left_0().h(px(hair)).w(px(vw)).bg(grid));
+        root = root.child(
+            div()
+                .absolute()
+                .top(px(snap(y, s)))
+                .left_0()
+                .h(px(hair))
+                .w(px(vw))
+                .bg(grid),
+        );
         y += step;
     }
     // Corner brackets.
@@ -266,7 +293,11 @@ pub(super) fn hud_overlay(f: &Frame, p: &MandaraPalette) -> AnyElement {
         let h = div().absolute().w(px(arm)).h(px(hair)).bg(bracket);
         let v = div().absolute().w(px(hair)).h(px(arm)).bg(bracket);
         let place = |el: gpui::Div| {
-            let el = if left { el.left(px(m)) } else { el.right(px(m)) };
+            let el = if left {
+                el.left(px(m))
+            } else {
+                el.right(px(m))
+            };
             if top { el.top(px(m)) } else { el.bottom(px(m)) }
         };
         root = root.child(place(h)).child(place(v));
@@ -279,7 +310,15 @@ pub(super) fn hud_overlay(f: &Frame, p: &MandaraPalette) -> AnyElement {
     let mut y = start;
     while y < vh - start {
         let (len, alpha) = tick(i % MAJOR_EVERY == 0);
-        root = root.child(div().absolute().left(px(m)).top(px(snap(y, s))).w(px(snap(len * u, s))).h(px(hair)).bg(white.opacity(alpha)));
+        root = root.child(
+            div()
+                .absolute()
+                .left(px(m))
+                .top(px(snap(y, s)))
+                .w(px(snap(len * u, s)))
+                .h(px(hair))
+                .bg(white.opacity(alpha)),
+        );
         y += pitch;
         i += 1;
     }
@@ -287,7 +326,15 @@ pub(super) fn hud_overlay(f: &Frame, p: &MandaraPalette) -> AnyElement {
     while x < vw * BOTTOM_RULER_SHARE {
         let (len, alpha) = tick(i % MAJOR_EVERY == 0);
         let len = snap(len * u, s);
-        root = root.child(div().absolute().left(px(snap(x, s))).top(px(snap(vh - m - len, s))).w(px(hair)).h(px(len)).bg(white.opacity(alpha)));
+        root = root.child(
+            div()
+                .absolute()
+                .left(px(snap(x, s)))
+                .top(px(snap(vh - m - len, s)))
+                .w(px(hair))
+                .h(px(len))
+                .bg(white.opacity(alpha)),
+        );
         x += pitch;
         i += 1;
     }
@@ -298,8 +345,28 @@ pub(super) fn hud_overlay(f: &Frame, p: &MandaraPalette) -> AnyElement {
         let top = phase * (vh + trail) - trail;
         let cyan = p.primary;
         root = root
-            .child(div().absolute().left_0().top(px(top)).w(px(vw)).h(px(trail)).bg(oklab_gradient(180.0, cyan.with_alpha(0.0), cyan.with_alpha(SCAN_TRAIL_ALPHA))))
-            .child(div().absolute().left_0().top(px(snap(top + trail, s))).w(px(vw)).h(px(hair)).bg(cyan.with_alpha(SCAN_LINE_ALPHA).hsla()));
+            .child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .top(px(top))
+                    .w(px(vw))
+                    .h(px(trail))
+                    .bg(oklab_gradient(
+                        180.0,
+                        cyan.with_alpha(0.0),
+                        cyan.with_alpha(SCAN_TRAIL_ALPHA),
+                    )),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .top(px(snap(top + trail, s)))
+                    .w(px(vw))
+                    .h(px(hair))
+                    .bg(cyan.with_alpha(SCAN_LINE_ALPHA).hsla()),
+            );
     }
     root.into_any_element()
 }
@@ -309,10 +376,21 @@ pub(super) fn hud_overlay(f: &Frame, p: &MandaraPalette) -> AnyElement {
 pub(super) fn ruler_clock_size(cfg: &GreeterConfig) -> (f32, f32) {
     let c = &cfg.clock;
     let digits = if c.seconds { 8 } else { 5 };
-    let (cols, lines) = if c.stacked { (2.0, if c.seconds { 3.0 } else { 2.0 }) } else { (digits as f32, 1.0) };
+    let (cols, lines) = if c.stacked {
+        (2.0, if c.seconds { 3.0 } else { 2.0 })
+    } else {
+        (digits as f32, 1.0)
+    };
     let line = c.size * if c.stacked { STACKED_LINE } else { 1.08 };
-    let date = if cfg.placement(Element::Date).visible { DATE_GAP + cfg.date.size * DATE_LINE } else { 0.0 };
-    (RULER_W + RULER_GAP + cols * MONO_ADVANCE * c.size, lines * line + date)
+    let date = if cfg.placement(Element::Date).visible {
+        DATE_GAP + cfg.date.size * DATE_LINE
+    } else {
+        0.0
+    };
+    (
+        RULER_W + RULER_GAP + cols * MONO_ADVANCE * c.size,
+        lines * line + date,
+    )
 }
 
 #[cfg(test)]
@@ -321,21 +399,46 @@ pub(super) fn hud_card_height(cfg: &GreeterConfig, manual: bool) -> f32 {
     let c = &cfg.card;
     let field = cfg.password.height;
     let username = if manual { field + USERNAME_GAP } else { 0.0 };
-    let session = if c.session_inside && cfg.placement(Element::Session).visible { SESSION_GAP + field * SESSION_SHARE } else { 0.0 };
+    let session = if c.session_inside && cfg.placement(Element::Session).visible {
+        SESSION_GAP + field * SESSION_SHARE
+    } else {
+        0.0
+    };
     let top = HEADER_H + SECTION_GAP + TICKS_H + SECTION_GAP + READOUTS_H + BLOCK_GAP;
     let user = cfg.user.avatar_size.max(cfg.user.name_size * 1.3 + 18.0) + BLOCK_GAP;
-    2.0 * c.padding + top + user + LABEL_H + LABEL_GAP + username + field + STATUS_TOP + STATUS_H + session
+    2.0 * c.padding
+        + top
+        + user
+        + LABEL_H
+        + LABEL_GAP
+        + username
+        + field
+        + STATUS_TOP
+        + STATUS_H
+        + session
 }
 
 /// A small light of `color`.
 fn led(d: f32, color: Hsla) -> gpui::Div {
-    div().flex_none().size(px(d)).rounded(px(d * 0.2)).bg(color).shadow(vec![glow(color.opacity(0.55), d * 1.6, 0.0)])
+    div()
+        .flex_none()
+        .size(px(d))
+        .rounded(px(d * 0.2))
+        .bg(color)
+        .shadow(vec![glow(color.opacity(0.55), d * 1.6, 0.0)])
 }
 
 /// The status line under the terminal and recessed fields: a small light
 /// (coral for errors, amber for Caps Lock, the accent otherwise) and the
 /// message, from the field's start edge.
-pub(super) fn led_status(f: &Frame, k: f32, width: f32, status: Option<(Option<&'static str>, String, Hsla)>, error: bool, p: &MandaraPalette) -> AnyElement {
+pub(super) fn led_status(
+    f: &Frame,
+    k: f32,
+    width: f32,
+    status: Option<(Option<&'static str>, String, Hsla)>,
+    error: bool,
+    p: &MandaraPalette,
+) -> AnyElement {
     // The message wraps rather than cut off (the demo's hint is long);
     // right-to-left text is cut instead, as wrapping it can strand a letter.
     div()
@@ -349,13 +452,32 @@ pub(super) fn led_status(f: &Frame, k: f32, width: f32, status: Option<(Option<&
         .text_size(px(12.5 * k))
         .when_some(status, |el, (ic, text, color)| {
             let light = if error {
-                p.urgent_coral.with_lightness(p.urgent_coral.lightness().max(0.72)).hsla()
+                p.urgent_coral
+                    .with_lightness(p.urgent_coral.lightness().max(0.72))
+                    .hsla()
             } else if ic.is_some() {
-                p.warning_amber.with_lightness(p.warning_amber.lightness().max(0.78)).hsla()
+                p.warning_amber
+                    .with_lightness(p.warning_amber.lightness().max(0.78))
+                    .hsla()
             } else {
                 lit(p.primary).hsla()
             };
-            el.child(div().h(px(STATUS_H * k * 0.8)).flex().items_center().child(led(LED * k, light))).child(div().flex_1().min_w(px(0.0)).line_height(px(STATUS_H * k * 0.8)).when(f.rtl, |el| el.truncate()).text_color(color).child(text))
+            el.child(
+                div()
+                    .h(px(STATUS_H * k * 0.8))
+                    .flex()
+                    .items_center()
+                    .child(led(LED * k, light)),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .line_height(px(STATUS_H * k * 0.8))
+                    .when(f.rtl, |el| el.truncate())
+                    .text_color(color)
+                    .child(text),
+            )
         })
         .into_any_element()
 }
@@ -363,7 +485,9 @@ pub(super) fn led_status(f: &Frame, k: f32, width: f32, status: Option<(Option<&
 impl GreeterView {
     /// How far a wrong-password flash still shows (1 → 0).
     pub(super) fn flash_amount(&self, f: &Frame) -> f32 {
-        self.flash_at.map_or(0.0, |at| (1.0 - f.now.saturating_duration_since(at).as_secs_f32() / FLASH_S).max(0.0))
+        self.flash_at.map_or(0.0, |at| {
+            (1.0 - f.now.saturating_duration_since(at).as_secs_f32() / FLASH_S).max(0.0)
+        })
     }
 
     /// Monospace digits stacked beside a ruler of the day, the date and
@@ -372,20 +496,42 @@ impl GreeterView {
         let c = &self.config.clock;
         let p = &self.palette;
         let idle = 1.0 - self.wake.value().clamp(0.0, 1.0);
-        let size = snap_size(c.size * k * (1.0 + CLOCK_IDLE_GROWTH * idle) * (1.0 + CLOCK_SUCCESS_GROWTH * f.success));
-        let lines = if c.stacked { if c.seconds { 3.0 } else { 2.0 } } else { 1.0 };
+        let size = snap_size(
+            c.size
+                * k
+                * (1.0 + CLOCK_IDLE_GROWTH * idle)
+                * (1.0 + CLOCK_SUCCESS_GROWTH * f.success),
+        );
+        let lines = if c.stacked {
+            if c.seconds { 3.0 } else { 2.0 }
+        } else {
+            1.0
+        };
         let height = lines * size * if c.stacked { STACKED_LINE } else { 1.08 };
         let ruler = self.day_ruler(f, k, height, p);
-        let face = div().flex().items_start().gap(px(RULER_GAP * k)).child(ruler).child(self.clock_el(f, k));
+        let face = div()
+            .flex()
+            .items_start()
+            .gap(px(RULER_GAP * k))
+            .child(ruler)
+            .child(self.clock_el(f, k));
         let d = &self.config.date;
         let date = self.config.placement(Element::Date).visible.then(|| {
-            let text = self.date_text.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+            let text = self
+                .date_text
+                .as_ref()
+                .map(|(_, t)| t.clone())
+                .unwrap_or_default();
             let font = match d.font.trim() {
                 "" if f.rtl => f.ui_font.clone(),
                 "" => f.mono_font.clone(),
                 family => SharedString::from(family.to_string()),
             };
-            let zone = self.telemetry.as_ref().map(|t| t.zone.clone()).filter(|z| !z.is_empty());
+            let zone = self
+                .telemetry
+                .as_ref()
+                .map(|t| t.zone.clone())
+                .filter(|z| !z.is_empty());
             div()
                 .mt(px(DATE_GAP * k))
                 .flex()
@@ -398,10 +544,22 @@ impl GreeterView {
                 .font_weight(super::weight(d.weight))
                 .child(div().text_color(f.ground.opacity(d.opacity)).child(text))
                 .when_some(zone, |el, zone| {
-                    el.child(div().size(px(3.0 * k)).bg(lit(p.primary).hsla())).child(div().font_family(f.mono_font.clone()).text_color(f.ground.opacity(LABEL_ALPHA.max(d.opacity * 0.85))).child(zone))
+                    el.child(div().size(px(3.0 * k)).bg(lit(p.primary).hsla()))
+                        .child(
+                            div()
+                                .font_family(f.mono_font.clone())
+                                .text_color(f.ground.opacity(LABEL_ALPHA.max(d.opacity * 0.85)))
+                                .child(zone),
+                        )
                 })
         });
-        div().flex().flex_col().items_end().child(face).children(date).into_any_element()
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .child(face)
+            .children(date)
+            .into_any_element()
     }
 
     /// The day's ruler, `height` tall: half-hour ticks, labels every six
@@ -414,9 +572,23 @@ impl GreeterView {
         let mut el = div().relative().flex_none().w(px(w)).h(px(height));
         for i in 0..=DAY_TICKS {
             let y = snap(i as f32 / DAY_TICKS as f32 * (height - hair), s);
-            let kind = if i % TICKS_PER_LABEL == 0 { 2 } else if i % 2 == 0 { 1 } else { 0 };
+            let kind = if i % TICKS_PER_LABEL == 0 {
+                2
+            } else if i % 2 == 0 {
+                1
+            } else {
+                0
+            };
             let (len, alpha) = DAY_TICK[kind];
-            el = el.child(div().absolute().right_0().top(px(y)).w(px(snap(len * k, s))).h(px(hair)).bg(f.ground.opacity(alpha)));
+            el = el.child(
+                div()
+                    .absolute()
+                    .right_0()
+                    .top(px(y))
+                    .w(px(snap(len * k, s)))
+                    .h(px(hair))
+                    .bg(f.ground.opacity(alpha)),
+            );
             if kind == 2 {
                 let top = (y - label_h / 2.0).clamp(0.0, (height - label_h).max(0.0));
                 el = el.child(
@@ -435,13 +607,32 @@ impl GreeterView {
                 );
             }
         }
-        let y = snap(f32::from(self.day_minute) / MINUTES_PER_DAY * (height - MARKER_H * k), s);
+        let y = snap(
+            f32::from(self.day_minute) / MINUTES_PER_DAY * (height - MARKER_H * k),
+            s,
+        );
         let marker = lit(p.tertiary).hsla();
-        el.child(div().absolute().right_0().top(px(y)).w(px(MARKER_W * k)).h(px(snap(MARKER_H * k, s).max(hair))).bg(marker).shadow(vec![glow(marker.opacity(0.5), 8.0 * k, 0.0)])).into_any_element()
+        el.child(
+            div()
+                .absolute()
+                .right_0()
+                .top(px(y))
+                .w(px(MARKER_W * k))
+                .h(px(snap(MARKER_H * k, s).max(hair)))
+                .bg(marker)
+                .shadow(vec![glow(marker.opacity(0.5), 8.0 * k, 0.0)]),
+        )
+        .into_any_element()
     }
 
     /// The bracketed wireframe card.
-    pub(super) fn hud_card(&self, f: &Frame, k: f32, caps: bool, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn hud_card(
+        &self,
+        f: &Frame,
+        k: f32,
+        caps: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let c = &self.config.card;
         let p = &self.palette;
         let s = f.scale;
@@ -451,22 +642,59 @@ impl GreeterView {
         let inner = w - 2.0 * pad;
         let white = f.white;
         let accent = lit(p.primary);
-        let fill = ink(PANEL_INK, if f.high_contrast { 0.98 } else { c.opacity.clamp(0.0, 1.0) });
+        let fill = ink(
+            PANEL_INK,
+            if f.high_contrast {
+                0.98
+            } else {
+                c.opacity.clamp(0.0, 1.0)
+            },
+        );
         let edge = white.opacity(if c.border > 0.0 { HAIRLINE_ALPHA } else { 0.0 });
         let label = |text: SharedString| {
-            div().font_family(if f.rtl { f.ui_font.clone() } else { f.mono_font.clone() }).text_size(px(LABEL_PX * k)).text_color(white.opacity(LABEL_ALPHA)).child(text)
+            div()
+                .font_family(if f.rtl {
+                    f.ui_font.clone()
+                } else {
+                    f.mono_font.clone()
+                })
+                .text_size(px(LABEL_PX * k))
+                .text_color(white.opacity(LABEL_ALPHA))
+                .child(text)
         };
         let tel = self.telemetry.as_ref();
-        let mut card = bordered(div(), hair).relative().w(px(w)).p(px(pad)).rounded(px(c.radius * k)).bg(fill.hsla()).border_color(edge).shadow(vec![soft_shadow(60.0 * k, 0.5, 24.0 * k), glow(accent.with_alpha(0.05).hsla(), 80.0 * k, 0.0)]).flex().flex_col();
+        let mut card = bordered(div(), hair)
+            .relative()
+            .w(px(w))
+            .p(px(pad))
+            .rounded(px(c.radius * k))
+            .bg(fill.hsla())
+            .border_color(edge)
+            .shadow(vec![
+                soft_shadow(60.0 * k, 0.5, 24.0 * k),
+                glow(accent.with_alpha(0.05).hsla(), 80.0 * k, 0.0),
+            ])
+            .flex()
+            .flex_col();
         // Brackets on the corners.
         let arm = snap(BRACKET_PANEL * k, s);
         let bracket = accent.with_alpha(0.9).hsla();
         for (left, top) in [(true, true), (false, true), (true, false), (false, false)] {
             let place = |el: gpui::Div| {
-                let el = if left { el.left(px(-hair)) } else { el.right(px(-hair)) };
-                if top { el.top(px(-hair)) } else { el.bottom(px(-hair)) }
+                let el = if left {
+                    el.left(px(-hair))
+                } else {
+                    el.right(px(-hair))
+                };
+                if top {
+                    el.top(px(-hair))
+                } else {
+                    el.bottom(px(-hair))
+                }
             };
-            card = card.child(place(div().absolute().w(px(arm)).h(px(hair)).bg(bracket))).child(place(div().absolute().w(px(hair)).h(px(arm)).bg(bracket)));
+            card = card
+                .child(place(div().absolute().w(px(arm)).h(px(hair)).bg(bracket)))
+                .child(place(div().absolute().w(px(hair)).h(px(arm)).bg(bracket)));
         }
         // Header: a light, "Sign in", the host name, the way back.
         let switcher = self.users.len() > 1 || self.manual.is_some();
@@ -487,7 +715,11 @@ impl GreeterView {
                     this.activity();
                     cx.notify();
                 }))
-                .child(icon(if f.rtl { "arrow-right" } else { "arrow-left" }, BACK_PX * k * 0.5, white.opacity(0.9)))
+                .child(icon(
+                    if f.rtl { "arrow-right" } else { "arrow-left" },
+                    BACK_PX * k * 0.5,
+                    white.opacity(0.9),
+                ))
         });
         let host = tel.map(|t| t.host.clone()).filter(|h| !h.is_empty());
         let header = div()
@@ -497,9 +729,19 @@ impl GreeterView {
             .gap(px(8.0 * k))
             .when(f.rtl, |el| el.flex_row_reverse())
             .child(led(LED * k, lit(p.tertiary).hsla()))
-            .child(label(tel.map(|t| t.sign_in.clone()).unwrap_or_default()).text_color(white.opacity(0.8)))
+            .child(
+                label(tel.map(|t| t.sign_in.clone()).unwrap_or_default())
+                    .text_color(white.opacity(0.8)),
+            )
             .child(div().flex_1())
-            .when_some(host, |el, host| el.child(label(host).font_family(f.mono_font.clone()).max_w(px(inner * 0.5)).truncate()))
+            .when_some(host, |el, host| {
+                el.child(
+                    label(host)
+                        .font_family(f.mono_font.clone())
+                        .max_w(px(inner * 0.5))
+                        .truncate(),
+                )
+            })
             .children(back);
         // A ruled scale across the panel.
         let pitch = PANEL_TICK * k;
@@ -509,18 +751,44 @@ impl GreeterView {
             let major = i % MAJOR_EVERY == 0;
             let len = snap(if major { TICKS_H } else { TICKS_H / 2.0 } * k, s);
             let x = snap(i as f32 * pitch, s).min(inner - hair);
-            let el = div().absolute().bottom_0().w(px(hair)).h(px(len)).bg(white.opacity(if major { 0.38 } else { 0.18 }));
-            ticks = ticks.child(if f.rtl { el.right(px(x)) } else { el.left(px(x)) });
+            let el = div()
+                .absolute()
+                .bottom_0()
+                .w(px(hair))
+                .h(px(len))
+                .bg(white.opacity(if major { 0.38 } else { 0.18 }));
+            ticks = ticks.child(if f.rtl {
+                el.right(px(x))
+            } else {
+                el.left(px(x))
+            });
         }
         // Live readouts: the keyboard layout, uptime and time zone.
-        let mut readouts = div().h(px(READOUTS_H * k)).flex().items_center().gap(px(READOUT_GAP * k)).when(f.rtl, |el| el.flex_row_reverse());
+        let mut readouts = div()
+            .h(px(READOUTS_H * k))
+            .flex()
+            .items_center()
+            .gap(px(READOUT_GAP * k))
+            .when(f.rtl, |el| el.flex_row_reverse());
         if let Some(t) = tel {
-            let cells = [(t.keyboard.clone(), Some(f.keyboard.clone())), (t.uptime_label.clone(), t.uptime.clone()), (t.zone_label.clone(), Some(t.zone.clone()).filter(|z| !z.is_empty()))];
+            let cells = [
+                (t.keyboard.clone(), Some(f.keyboard.clone())),
+                (t.uptime_label.clone(), t.uptime.clone()),
+                (
+                    t.zone_label.clone(),
+                    Some(t.zone.clone()).filter(|z| !z.is_empty()),
+                ),
+            ];
             let mut first = true;
             for (name, value) in cells {
                 let Some(value) = value else { continue };
                 if !first {
-                    readouts = readouts.child(div().w(px(hair)).h(px(READOUTS_H * k * 0.7)).bg(white.opacity(HAIRLINE_ALPHA)));
+                    readouts = readouts.child(
+                        div()
+                            .w(px(hair))
+                            .h(px(READOUTS_H * k * 0.7))
+                            .bg(white.opacity(HAIRLINE_ALPHA)),
+                    );
                 }
                 first = false;
                 readouts = readouts.child(
@@ -529,8 +797,25 @@ impl GreeterView {
                         .flex_col()
                         .gap(px(3.0 * k))
                         .when(f.rtl, |el| el.items_end())
-                        .child(div().font_family(if f.rtl { f.ui_font.clone() } else { f.mono_font.clone() }).text_size(px(READOUT_LABEL_PX * k)).text_color(white.opacity(LABEL_ALPHA)).child(name))
-                        .child(div().font_family(f.mono_font.clone()).font_features(tabular_nums()).text_size(px(READOUT_VALUE_PX * k)).text_color(white.opacity(VALUE_ALPHA)).child(value)),
+                        .child(
+                            div()
+                                .font_family(if f.rtl {
+                                    f.ui_font.clone()
+                                } else {
+                                    f.mono_font.clone()
+                                })
+                                .text_size(px(READOUT_LABEL_PX * k))
+                                .text_color(white.opacity(LABEL_ALPHA))
+                                .child(name),
+                        )
+                        .child(
+                            div()
+                                .font_family(f.mono_font.clone())
+                                .font_features(tabular_nums())
+                                .text_size(px(READOUT_VALUE_PX * k))
+                                .text_color(white.opacity(VALUE_ALPHA))
+                                .child(value),
+                        ),
                 );
             }
         }
@@ -541,7 +826,12 @@ impl GreeterView {
             .when(f.rtl, |el| el.flex_row_reverse())
             .child(label(tel.map(|t| t.password.clone()).unwrap_or_default()))
             .child(div().flex_1())
-            .child(div().h(px(hair)).w(px(inner * 0.5)).bg(white.opacity(HAIRLINE_ALPHA)));
+            .child(
+                div()
+                    .h(px(hair))
+                    .w(px(inner * 0.5))
+                    .bg(white.opacity(HAIRLINE_ALPHA)),
+            );
         card = card
             .child(header)
             .child(div().h(px(SECTION_GAP * k)))
@@ -553,21 +843,45 @@ impl GreeterView {
             .child(div().h(px(BLOCK_GAP * k)))
             .child(field_label)
             .child(div().h(px(LABEL_GAP * k)))
-            .child(div().flex().flex_col().when(f.rtl, |el| el.items_end()).child(self.password_el(f, k, caps, cx)));
-        if c.session_inside && !self.sessions.is_empty() && self.config.placement(Element::Session).visible {
-            card = card.child(div().h(px(SESSION_GAP * k))).child(self.session_el(f, k, cx));
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(f.rtl, |el| el.items_end())
+                    .child(self.password_el(f, k, caps, cx)),
+            );
+        if c.session_inside
+            && !self.sessions.is_empty()
+            && self.config.placement(Element::Session).visible
+        {
+            card = card
+                .child(div().h(px(SESSION_GAP * k)))
+                .child(self.session_el(f, k, cx));
         }
         card.into_any_element()
     }
 
     /// The avatar beside the name and the login name (`mono`: the login in
     /// monospace), clickable to switch people.
-    pub(super) fn user_row(&self, f: &Frame, k: f32, mono: bool, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn user_row(
+        &self,
+        f: &Frame,
+        k: f32,
+        mono: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let u = &self.config.user;
-        let entry = if self.manual.is_none() { self.users.get(self.user_ix) } else { None };
+        let entry = if self.manual.is_none() {
+            self.users.get(self.user_ix)
+        } else {
+            None
+        };
         let d = u.avatar_size * k * self.pop.value().max(0.0);
         let (name, login): (SharedString, Option<SharedString>) = match (&self.manual, entry) {
-            (None, Some(e)) => (e.user.display.clone().into(), (e.user.name != e.user.display).then(|| SharedString::from(e.user.name.clone()))),
+            (None, Some(e)) => (
+                e.user.display.clone().into(),
+                (e.user.name != e.user.display).then(|| SharedString::from(e.user.name.clone())),
+            ),
             _ if self.is_preview() => (tl("Your Name").into(), None),
             _ => (tl("Other user").into(), None),
         };
@@ -580,11 +894,12 @@ impl GreeterView {
             .items_center()
             .justify_center()
             .when(clickable, |el| {
-                el.cursor_pointer().on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.field = Field::User;
-                    this.activity();
-                    cx.notify();
-                }))
+                el.cursor_pointer()
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.field = Field::User;
+                        this.activity();
+                        cx.notify();
+                    }))
             })
             .child(self.avatar_el(entry, d, f));
         div()
@@ -602,9 +917,25 @@ impl GreeterView {
                     .flex_col()
                     .gap(px(3.0 * k))
                     .when(f.rtl, |el| el.items_end())
-                    .when(u.show_name, |el| el.child(div().truncate().text_size(px(u.name_size * k)).font_weight(FontWeight::SEMIBOLD).text_color(f.white.opacity(0.96)).child(name)))
+                    .when(u.show_name, |el| {
+                        el.child(
+                            div()
+                                .truncate()
+                                .text_size(px(u.name_size * k))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(f.white.opacity(0.96))
+                                .child(name),
+                        )
+                    })
                     .when_some(login, |el, login| {
-                        el.child(div().truncate().when(mono, |el| el.font_family(f.mono_font.clone())).text_size(px(12.0 * k)).text_color(f.white.opacity(LABEL_ALPHA)).child(login))
+                        el.child(
+                            div()
+                                .truncate()
+                                .when(mono, |el| el.font_family(f.mono_font.clone()))
+                                .text_size(px(12.0 * k))
+                                .text_color(f.white.opacity(LABEL_ALPHA))
+                                .child(login),
+                        )
                     }),
             )
             .into_any_element()
@@ -613,7 +944,18 @@ impl GreeterView {
     /// The terminal line: a prompt, one cell per character (or the text,
     /// for a name or a revealed password) and a block caret; the reveal
     /// and sign-in keys at its end.
-    pub(super) fn terminal_field(&self, f: &Frame, k: f32, id: &'static str, text: String, secret: bool, placeholder: String, focused: bool, unfold: f32, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn terminal_field(
+        &self,
+        f: &Frame,
+        k: f32,
+        id: &'static str,
+        text: String,
+        secret: bool,
+        placeholder: String,
+        focused: bool,
+        unfold: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let pc = &self.config.password;
         let p = &self.palette;
         let s = f.scale;
@@ -627,10 +969,14 @@ impl GreeterView {
         let w = h + (full_w - h) * unfold.clamp(0.0, 1.0);
         let busy = self.phase == Phase::Busy && is_pw;
         let empty = text.is_empty();
-        let blink = f.reduced || (self.started.elapsed().as_millis() / BLINK_MS).is_multiple_of(2) || self.last_key.elapsed() < CARET_HOLD;
+        let blink = f.reduced
+            || (self.started.elapsed().as_millis() / BLINK_MS).is_multiple_of(2)
+            || self.last_key.elapsed() < CARET_HOLD;
         let caret_on = focused && !busy && !self.is_preview() && blink;
         let flash = if is_pw { self.flash_amount(f) } else { 0.0 };
-        let coral = p.urgent_coral.with_lightness(p.urgent_coral.lightness().max(0.7));
+        let coral = p
+            .urgent_coral
+            .with_lightness(p.urgent_coral.lightness().max(0.7));
         let edge = if flash > 0.0 {
             coral.with_alpha(0.4 + 0.6 * flash).hsla()
         } else if focused && pc.accent_border {
@@ -642,28 +988,73 @@ impl GreeterView {
         if flash > 0.0 {
             fill = super::blend(fill, coral.with_alpha(0.22 * flash).hsla());
         }
-        let field = if is_pw { Field::Password } else { Field::Username };
-        let field_font = if f.rtl && !secret { f.ui_font.clone() } else { f.mono_font.clone() };
+        let field = if is_pw {
+            Field::Password
+        } else {
+            Field::Username
+        };
+        let field_font = if f.rtl && !secret {
+            f.ui_font.clone()
+        } else {
+            f.mono_font.clone()
+        };
         // Room between the prompt and the keys at the end.
         let reveal = is_pw && pc.reveal_toggle && !empty && !busy;
         let keycap = is_pw && pc.submit == SubmitButton::Inside && !busy;
-        let trail_w = if busy { h * 0.62 } else { f32::from(u8::from(reveal)) * h * 0.62 + f32::from(u8::from(keycap)) * (KEYCAP_W + 4.0) * k };
+        let trail_w = if busy {
+            h * 0.62
+        } else {
+            f32::from(u8::from(reveal)) * h * 0.62
+                + f32::from(u8::from(keycap)) * (KEYCAP_W + 4.0) * k
+        };
         let prompt_w = h * PROMPT_SHARE;
-        let room = (w - (FIELD_PAD_START + FIELD_PAD_END) * k - prompt_w - 2.0 * FIELD_GAP * k - trail_w).max(0.0);
-        let block = |el: gpui::Div| el.flex_none().w(px(snap(h * CELL_SHARE, s))).h(px(snap(h * CARET_SHARE, s))).bg(accent.hsla());
+        let room =
+            (w - (FIELD_PAD_START + FIELD_PAD_END) * k - prompt_w - 2.0 * FIELD_GAP * k - trail_w)
+                .max(0.0);
+        let block = |el: gpui::Div| {
+            el.flex_none()
+                .w(px(snap(h * CELL_SHARE, s)))
+                .h(px(snap(h * CARET_SHARE, s)))
+                .bg(accent.hsla())
+        };
         let content: AnyElement = if secret && !empty && !(self.reveal && is_pw) {
             self.cells(f, k, h, room, text.chars().count(), caret_on)
         } else {
             let caret = caret_on.then(|| block(div()));
-            let line = div().flex_1().min_w_0().h(px(h)).flex().items_center().gap(px(4.0 * k)).overflow_hidden().font_family(field_font).text_size(px(pc.text_size * k)).when(f.rtl, |el| el.flex_row_reverse());
+            let line = div()
+                .flex_1()
+                .min_w_0()
+                .h(px(h))
+                .flex()
+                .items_center()
+                .gap(px(4.0 * k))
+                .overflow_hidden()
+                .font_family(field_font)
+                .text_size(px(pc.text_size * k))
+                .when(f.rtl, |el| el.flex_row_reverse());
             if empty {
-                line.children(caret).child(div().truncate().text_color(white.opacity(LABEL_ALPHA)).child(placeholder)).into_any_element()
+                line.children(caret)
+                    .child(
+                        div()
+                            .truncate()
+                            .text_color(white.opacity(LABEL_ALPHA))
+                            .child(placeholder),
+                    )
+                    .into_any_element()
             } else {
-                line.child(div().truncate().text_color(white.opacity(0.96)).child(text)).children(caret).into_any_element()
+                line.child(div().truncate().text_color(white.opacity(0.96)).child(text))
+                    .children(caret)
+                    .into_any_element()
             }
         };
         let trailing: Option<AnyElement> = if busy {
-            Some(scan(h * 0.62, k, self.started.elapsed().as_secs_f32(), accent.hsla(), f.still))
+            Some(scan(
+                h * 0.62,
+                k,
+                self.started.elapsed().as_secs_f32(),
+                accent.hsla(),
+                f.still,
+            ))
         } else if reveal || keycap {
             let reveal_el = reveal.then(|| {
                 div()
@@ -679,25 +1070,50 @@ impl GreeterView {
                         this.reveal = !this.reveal;
                         cx.notify();
                     }))
-                    .child(icon(if self.reveal { "eye-off" } else { "eye" }, h * 0.34, white.opacity(0.8)))
+                    .child(icon(
+                        if self.reveal { "eye-off" } else { "eye" },
+                        h * 0.34,
+                        white.opacity(0.8),
+                    ))
             });
-            let key_ink = if empty { white.opacity(0.4) } else { accent.hsla() };
+            let key_ink = if empty {
+                white.opacity(0.4)
+            } else {
+                accent.hsla()
+            };
             let keycap_el = keycap.then(|| {
                 bordered(div(), hair)
                     .id("submit")
                     .w(px(KEYCAP_W * k))
                     .h(px(KEYCAP_H * k))
                     .rounded(px(2.0 * k))
-                    .border_color(if empty { white.opacity(0.22) } else { accent.with_alpha(0.7).hsla() })
+                    .border_color(if empty {
+                        white.opacity(0.22)
+                    } else {
+                        accent.with_alpha(0.7).hsla()
+                    })
                     .flex()
                     .items_center()
                     .justify_center()
                     .cursor_pointer()
                     .hover(|st| st.bg(gpui::white().opacity(0.08)))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.submit(cx)))
-                    .child(icon(if f.rtl { "arrow-left" } else { "arrow-right" }, KEYCAP_H * k * 0.55, key_ink))
+                    .child(icon(
+                        if f.rtl { "arrow-left" } else { "arrow-right" },
+                        KEYCAP_H * k * 0.55,
+                        key_ink,
+                    ))
             });
-            Some(div().flex().items_center().gap(px(4.0 * k)).when(f.rtl, |el| el.flex_row_reverse()).children(reveal_el).children(keycap_el).into_any_element())
+            Some(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(4.0 * k))
+                    .when(f.rtl, |el| el.flex_row_reverse())
+                    .children(reveal_el)
+                    .children(keycap_el)
+                    .into_any_element(),
+            )
         } else {
             None
         };
@@ -709,12 +1125,25 @@ impl GreeterView {
             .justify_center()
             .font_family(f.mono_font.clone())
             .text_size(px(h * PROMPT_SHARE))
-            .text_color(if focused { accent.hsla() } else { white.opacity(LABEL_ALPHA) })
+            .text_color(if focused {
+                accent.hsla()
+            } else {
+                white.opacity(LABEL_ALPHA)
+            })
             // The shaper mirrors it in right-to-left text (Bidi_Mirrored).
             .child(SharedString::new_static("›"));
         let shake = if is_pw { self.shake.value() * f.u } else { 0.0 };
         let bar = focused.then(|| {
-            let el = div().absolute().top_0().bottom_0().w(px(snap(FOCUS_BAR * k, s).max(hair))).bg(if flash > 0.0 { coral.hsla() } else { accent.hsla() });
+            let el = div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .w(px(snap(FOCUS_BAR * k, s).max(hair)))
+                .bg(if flash > 0.0 {
+                    coral.hsla()
+                } else {
+                    accent.hsla()
+                });
             if f.rtl { el.right_0() } else { el.left_0() }
         });
         bordered(div(), hair)
@@ -726,8 +1155,14 @@ impl GreeterView {
             .rounded(px(2.0 * k * self.config.theme.roundness.max(0.5)))
             .bg(fill)
             .border_color(edge)
-            .when(!f.rtl, |el| el.pl(px(FIELD_PAD_START * k)).pr(px(FIELD_PAD_END * k)))
-            .when(f.rtl, |el| el.pr(px(FIELD_PAD_START * k)).pl(px(FIELD_PAD_END * k)).flex_row_reverse())
+            .when(!f.rtl, |el| {
+                el.pl(px(FIELD_PAD_START * k)).pr(px(FIELD_PAD_END * k))
+            })
+            .when(f.rtl, |el| {
+                el.pr(px(FIELD_PAD_START * k))
+                    .pl(px(FIELD_PAD_END * k))
+                    .flex_row_reverse()
+            })
             .flex()
             .items_center()
             .gap(px(FIELD_GAP * k))
@@ -739,7 +1174,12 @@ impl GreeterView {
                 cx.notify();
             }))
             .children(bar)
-            .when(unfold > 0.6, |el| el.child(prompt).child(content).child(div().flex_1()).children(trailing))
+            .when(unfold > 0.6, |el| {
+                el.child(prompt)
+                    .child(content)
+                    .child(div().flex_1())
+                    .children(trailing)
+            })
             .into_any_element()
     }
 
@@ -765,16 +1205,42 @@ impl GreeterView {
             let x = i as f32 * slot;
             let at = |child: gpui::Div, size: f32| {
                 let child = child.absolute().top(px(snap((h - size) / 2.0, s)));
-                if f.rtl { child.right(px(x)) } else { child.left(px(x)) }
+                if f.rtl {
+                    child.right(px(x))
+                } else {
+                    child.left(px(x))
+                }
             };
             el = if ix < n {
                 let born_at = self.dots.get(born + ix).copied();
-                let dot_size = if pc.mask == PasswordMask::Dots { cell } else { snap(cell * (symbols::DOT_EM / symbols::SIZE_EM), s).max(dot) };
-                el.child(at(div().size(px(cell)).flex().items_center().justify_center(), cell).child(self.masked_symbol_el(ix, born_at, cell, dot_size, Symbol::Square, ink, animate, f.now)))
+                let dot_size = if pc.mask == PasswordMask::Dots {
+                    cell
+                } else {
+                    snap(cell * (symbols::DOT_EM / symbols::SIZE_EM), s).max(dot)
+                };
+                el.child(
+                    at(
+                        div().size(px(cell)).flex().items_center().justify_center(),
+                        cell,
+                    )
+                    .child(self.masked_symbol_el(
+                        ix,
+                        born_at,
+                        cell,
+                        dot_size,
+                        Symbol::Square,
+                        ink,
+                        animate,
+                        f.now,
+                    )),
+                )
             } else if ix == n && caret_on {
                 el.child(at(div().w(px(cell)).h(px(caret_h)).bg(accent), caret_h))
             } else {
-                el.child(at(div().w(px(cell)).h(px(dot)).flex().justify_center(), dot).child(div().size(px(dot)).bg(f.white.opacity(EMPTY_ALPHA))))
+                el.child(
+                    at(div().w(px(cell)).h(px(dot)).flex().justify_center(), dot)
+                        .child(div().size(px(dot)).bg(f.white.opacity(EMPTY_ALPHA))),
+                )
             };
         }
         el.into_any_element()
@@ -784,9 +1250,19 @@ impl GreeterView {
 /// Three squares lighting in turn (checking); lit and still with reduced
 /// motion.
 fn scan(size: f32, k: f32, t: f32, color: Hsla, still: bool) -> AnyElement {
-    let mut row = div().w(px(size * 1.4)).h(px(size)).flex().items_center().justify_center().gap(px(3.0 * k));
+    let mut row = div()
+        .w(px(size * 1.4))
+        .h(px(size))
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(px(3.0 * k));
     for i in 0..3 {
-        let phase = if still { 1.0 } else { (t * 5.0 - i as f32 * 0.7).sin() * 0.5 + 0.5 };
+        let phase = if still {
+            1.0
+        } else {
+            (t * 5.0 - i as f32 * 0.7).sin() * 0.5 + 0.5
+        };
         row = row.child(div().size(px(5.0 * k)).bg(color.opacity(0.3 + 0.7 * phase)));
     }
     row.into_any_element()
@@ -814,9 +1290,16 @@ mod tests {
         Telemetry::refresh(&mut slot, &now);
         let t = slot.expect("made on first use");
         assert!(!t.host.is_empty(), "a host name");
-        assert!(t.uptime.as_ref().is_some_and(|u| !u.is_empty()), "an uptime");
+        assert!(
+            t.uptime.as_ref().is_some_and(|u| !u.is_empty()),
+            "an uptime"
+        );
         assert_eq!(t.zone.as_ref(), zone_label(now.offset().local_minus_utc()));
-        assert!(!t.sign_in.is_empty() && !t.keyboard.is_empty() && t.keyboard.to_uppercase() == t.keyboard.as_ref());
+        assert!(
+            !t.sign_in.is_empty()
+                && !t.keyboard.is_empty()
+                && t.keyboard.to_uppercase() == t.keyboard.as_ref()
+        );
         // The next minute advances the uptime without reading the system again.
         let boot = t.boot;
         let mut slot = Some(t);
@@ -839,15 +1322,26 @@ mod tests {
         let panel = ink(PANEL_INK, 0.86).over(ground);
         let field = ink(FIELD_INK, 0.92).over(panel);
         let white = |a: f32| Color::oklcha(1.0, 0.0, 0.0, a);
-        for (what, alpha, on) in [("label on panel", LABEL_ALPHA, panel), ("value on panel", VALUE_ALPHA, panel), ("placeholder in field", LABEL_ALPHA, field), ("label on ground", LABEL_ALPHA, ground)] {
+        for (what, alpha, on) in [
+            ("label on panel", LABEL_ALPHA, panel),
+            ("value on panel", VALUE_ALPHA, panel),
+            ("placeholder in field", LABEL_ALPHA, field),
+            ("label on ground", LABEL_ALPHA, ground),
+        ] {
             let ratio = white(alpha).over(on).contrast_ratio(on);
             assert!(ratio >= 4.5, "{what}: {ratio:.2}");
         }
         let mut cfg = GreeterConfig::default();
         cfg.apply_look("ghostline");
         let accent = lit(crate::view::palette_for(&cfg).primary);
-        assert!(accent.contrast_ratio(field) >= 4.5, "the accent on the field");
-        assert!(white(cfg.date.opacity).over(ground).contrast_ratio(ground) >= 4.5, "the date");
+        assert!(
+            accent.contrast_ratio(field) >= 4.5,
+            "the accent on the field"
+        );
+        assert!(
+            white(cfg.date.opacity).over(ground).contrast_ratio(ground) >= 4.5,
+            "the date"
+        );
     }
 
     /// With the light colours on, the wireframe keeps its graphite, and the
@@ -880,6 +1374,9 @@ mod tests {
             let ratio = ink.with_alpha(alpha).over(on).contrast_ratio(on);
             assert!(ratio >= 4.5, "light: {what}: {ratio:.2}");
         }
-        assert!(lit(p.primary).contrast_ratio(field) >= 4.5, "light: the accent on the field");
+        assert!(
+            lit(p.primary).contrast_ratio(field) >= 4.5,
+            "light: the accent on the field"
+        );
     }
 }

@@ -12,7 +12,11 @@ pub enum PowerAction {
 }
 
 impl PowerAction {
-    pub const ALL: [PowerAction; 3] = [PowerAction::Suspend, PowerAction::Reboot, PowerAction::PowerOff];
+    pub const ALL: [PowerAction; 3] = [
+        PowerAction::Suspend,
+        PowerAction::Reboot,
+        PowerAction::PowerOff,
+    ];
 
     pub fn method(self) -> &'static str {
         match self {
@@ -71,14 +75,23 @@ impl PowerAction {
             // FreeBSD: a bounded wait, and one more try when ConsoleKit2,
             // started by this call, left it unanswered.
             #[cfg(target_os = "freebsd")]
-            let conn = zbus::connection::Builder::system()?.method_timeout(mandara_services::freebsd::power::MANAGER_TIMEOUT).build().await?;
+            let conn = zbus::connection::Builder::system()?
+                .method_timeout(mandara_services::freebsd::power::MANAGER_TIMEOUT)
+                .build()
+                .await?;
             #[cfg(not(target_os = "freebsd"))]
             let conn = zbus::Connection::system().await?;
             let proxy = zbus::Proxy::new(&conn, bus::DEST, bus::MANAGER_PATH, bus::MANAGER).await?;
             let result = proxy.call::<_, _, ()>(self.method(), &(true,)).await;
             #[cfg(target_os = "freebsd")]
-            if result.as_ref().is_err_and(mandara_services::freebsd::power::timed_out) {
-                tracing::info!("ConsoleKit2 left {} unanswered; asking again", self.method());
+            if result
+                .as_ref()
+                .is_err_and(mandara_services::freebsd::power::timed_out)
+            {
+                tracing::info!(
+                    "ConsoleKit2 left {} unanswered; asking again",
+                    self.method()
+                );
                 return proxy.call::<_, _, ()>(self.method(), &(true,)).await;
             }
             result
@@ -94,8 +107,12 @@ impl PowerAction {
             use mandara_services::freebsd::power::{self as fbsd, LoginStep};
             match fbsd::login_step(&result) {
                 LoginStep::Done => Ok(()),
-                LoginStep::Direct => fbsd::run(self.method(), fbsd::Via::Direct).map_err(|e| fbsd::login_screen_error(&e)),
-                LoginStep::Refused => Err(result.err().map(|e| fbsd::login_screen_error(&fbsd::short_error(&e))).unwrap_or_default()),
+                LoginStep::Direct => fbsd::run(self.method(), fbsd::Via::Direct)
+                    .map_err(|e| fbsd::login_screen_error(&e)),
+                LoginStep::Refused => Err(result
+                    .err()
+                    .map(|e| fbsd::login_screen_error(&fbsd::short_error(&e)))
+                    .unwrap_or_default()),
             }
         }
         #[cfg(not(target_os = "freebsd"))]

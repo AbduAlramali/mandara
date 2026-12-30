@@ -74,9 +74,9 @@ pub fn generate(graph: &Graph<'_>) -> String {
     let _ = writeln!(out, "            media.name = {description}");
     out.push_str("            filter.graph = {\n                nodes = [\n");
     let _ = writeln!(out, "                    {{ type = builtin name = {PREAMP_NODE} label = bq_highshelf control = {{ \"Freq\" = 0.0 \"Q\" = 1.0 \"Gain\" = {:.1} }} }}", graph.preamp);
-    for i in 0..BAND_COUNT {
+    for (i, (&hz, &gain)) in BANDS_HZ.iter().zip(graph.gains.iter()).enumerate().take(BAND_COUNT) {
         let f = band_filter(i);
-        let _ = writeln!(out, "                    {{ type = builtin name = {} label = {} control = {{ \"Freq\" = {:.1} \"Q\" = {:.3} \"Gain\" = {:.1} }} }}", band_node(i), f.label(), BANDS_HZ[i], f.q(), graph.gains[i]);
+        let _ = writeln!(out, "                    {{ type = builtin name = {} label = {} control = {{ \"Freq\" = {:.1} \"Q\" = {:.3} \"Gain\" = {:.1} }} }}", band_node(i), f.label(), hz, f.q(), gain);
     }
     out.push_str("                ]\n                links = [\n");
     let mut from = PREAMP_NODE.to_string();

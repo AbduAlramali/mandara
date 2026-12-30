@@ -664,7 +664,13 @@ fn apply(configs: &[OutputConfig], first: &mut dyn FnMut(&[Head]) -> Result<(), 
     match s.state.verdict {
         Some(Verdict::Succeeded) => Ok(before),
         Some(Verdict::Failed) => Err(mandara_i18n::t("The compositor rejected this display configuration").to_string().into()),
-        Some(Verdict::Cancelled) => Err(mandara_i18n::t("The displays changed meanwhile; try again").to_string().into()),
+        // Some compositors cancel a config when applying it changes heads/modes.
+        // The arrangement may already be on screen, so treat as in-doubt (not hard failure)
+        // to avoid state desync (UI shows error but screen actually changed).
+        Some(Verdict::Cancelled) => Err(Unapplied {
+            error: mandara_i18n::t("The displays changed meanwhile; try again").into(),
+            in_doubt: true,
+        }),
         None => Err(Unapplied { error: mandara_i18n::t("The compositor did not answer").into(), in_doubt: true }),
     }
 }

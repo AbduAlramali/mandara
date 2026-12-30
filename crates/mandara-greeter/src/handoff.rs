@@ -26,7 +26,11 @@ pub fn run(argv: &[String]) -> anyhow::Result<()> {
         anyhow::bail!("handoff needs a session command after --");
     };
     // greetd gives only the login screen's own session `GREETD_SOCK`.
-    let identifier = if std::env::var_os("GREETD_SOCK").is_some() { crate::session_log::GREETER_IDENTIFIER } else { crate::session_log::SESSION_IDENTIFIER };
+    let identifier = if std::env::var_os("GREETD_SOCK").is_some() {
+        crate::session_log::GREETER_IDENTIFIER
+    } else {
+        crate::session_log::SESSION_IDENTIFIER
+    };
     mandara_services::vt::prepare(crate::console::system_fill());
     let journal_stream = crate::session_log::redirect(identifier);
     let mut command = Command::new(program);
@@ -41,7 +45,9 @@ pub fn run(argv: &[String]) -> anyhow::Result<()> {
     // `systemctl --user import-environment`, which systemd 262+ warns about on
     // every login. Fix it here so the packaged wrapper (and its future
     // updates) stay untouched.
-    if is_niri_session(program) && let Some(dir) = install_systemctl_shim() {
+    if is_niri_session(program)
+        && let Some(dir) = install_systemctl_shim()
+    {
         // A PATH shim works under /bin/sh too: niri-session can stay in the
         // shell greetd started instead of re-execing through a login shell.
         let mut path = dir.into_os_string();
@@ -143,7 +149,11 @@ static STAGING_SEQ: AtomicU64 = AtomicU64::new(0);
 fn write_systemctl_shim(base: &Path, real: &Path) -> Option<PathBuf> {
     // Each writer gets its own staging entry, so two sessions starting at
     // once cannot truncate each other's file before the rename.
-    let name = format!("systemctl.{}-{}.tmp", std::process::id(), STAGING_SEQ.fetch_add(1, Ordering::Relaxed));
+    let name = format!(
+        "systemctl.{}-{}.tmp",
+        std::process::id(),
+        STAGING_SEQ.fetch_add(1, Ordering::Relaxed)
+    );
     write_systemctl_shim_staged(base, real, &name)
 }
 
@@ -155,7 +165,11 @@ fn write_systemctl_shim_staged(base: &Path, real: &Path, staging_name: &str) -> 
     let body = systemctl_shim_body(real);
     let written = (|| -> std::io::Result<()> {
         // Exclusive create: never truncate another writer's staging inode.
-        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o700).open(&staging)?;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o700)
+            .open(&staging)?;
         file.write_all(body.as_bytes())?;
         file.sync_all()?;
         std::fs::rename(&staging, &published)
@@ -172,16 +186,22 @@ fn write_systemctl_shim_staged(base: &Path, real: &Path, staging_name: &str) -> 
 /// executable; when the installer replaced it under us (`… (deleted)`),
 /// falls back to the stable installed greeter path, then `mandara` on PATH.
 fn handoff_exe() -> String {
-    let reported = std::env::current_exe().ok().and_then(|p| p.into_os_string().into_string().ok());
-    let file_ok = reported.as_ref().is_some_and(|p| !p.ends_with(" (deleted)") && std::path::Path::new(p).is_file());
-    resolve_handoff_exe(reported.as_deref(), file_ok, std::path::Path::new(crate::install::INSTALLED_EXE).is_file())
+    let reported = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.into_os_string().into_string().ok());
+    let file_ok = reported
+        .as_ref()
+        .is_some_and(|p| !p.ends_with(" (deleted)") && std::path::Path::new(p).is_file());
+    resolve_handoff_exe(
+        reported.as_deref(),
+        file_ok,
+        std::path::Path::new(crate::install::INSTALLED_EXE).is_file(),
+    )
 }
 
 /// Picks a launchable pathname for the handoff wrapper.
 fn resolve_handoff_exe(reported: Option<&str>, file_ok: bool, installed_exists: bool) -> String {
-    if file_ok
-        && let Some(path) = reported.filter(|p| !p.is_empty())
-    {
+    if file_ok && let Some(path) = reported.filter(|p| !p.is_empty()) {
         return path.into();
     }
     if installed_exists {
@@ -219,7 +239,10 @@ mod tests {
     #[test]
     fn wrap_keeps_session_arguments() {
         let wrapped = wrap_command(&["Hyprland".into(), "--config".into(), "/tmp/x.conf".into()]);
-        assert_eq!(&wrapped[wrapped.len() - 3..], ["Hyprland", "--config", "/tmp/x.conf"]);
+        assert_eq!(
+            &wrapped[wrapped.len() - 3..],
+            ["Hyprland", "--config", "/tmp/x.conf"]
+        );
     }
 
     #[test]
@@ -290,7 +313,10 @@ mod tests {
             first_executable_on_path("systemctl", &path).as_deref(),
             Some(executable.as_path())
         );
-        assert_eq!(absolute_candidate(PathBuf::from("/usr/bin/systemctl")), Some(PathBuf::from("/usr/bin/systemctl")));
+        assert_eq!(
+            absolute_candidate(PathBuf::from("/usr/bin/systemctl")),
+            Some(PathBuf::from("/usr/bin/systemctl"))
+        );
         assert_eq!(absolute_candidate(PathBuf::from("no/such/systemctl")), None);
     }
 
@@ -302,8 +328,18 @@ mod tests {
         let published = dir.join("systemctl");
         std::fs::write(&published, "#!/bin/sh\necho old\n").unwrap();
         std::fs::create_dir(dir.join("test-staging")).unwrap();
-        assert!(write_systemctl_shim_staged(temp.path(), Path::new("/usr/bin/systemctl"), "test-staging").is_none());
-        assert_eq!(std::fs::read_to_string(&published).unwrap(), "#!/bin/sh\necho old\n");
+        assert!(
+            write_systemctl_shim_staged(
+                temp.path(),
+                Path::new("/usr/bin/systemctl"),
+                "test-staging"
+            )
+            .is_none()
+        );
+        assert_eq!(
+            std::fs::read_to_string(&published).unwrap(),
+            "#!/bin/sh\necho old\n"
+        );
     }
 
     #[test]
@@ -320,8 +356,15 @@ mod tests {
         });
         let dir = base.join("mandara/bin");
         let published = std::fs::read_to_string(dir.join("systemctl")).unwrap();
-        assert!(published.contains("exec '/usr/bin/systemctl' \"$@\"") || published.contains("exec '/bin/systemctl' \"$@\""));
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "no staging files left behind");
+        assert!(
+            published.contains("exec '/usr/bin/systemctl' \"$@\"")
+                || published.contains("exec '/bin/systemctl' \"$@\"")
+        );
+        assert_eq!(
+            std::fs::read_dir(&dir).unwrap().count(),
+            1,
+            "no staging files left behind"
+        );
     }
 
     #[test]
@@ -335,15 +378,27 @@ mod tests {
             std::fs::read_to_string(&shim).unwrap(),
             systemctl_shim_body(Path::new("/usr/bin/systemctl"))
         );
-        assert_eq!(std::fs::metadata(&shim).unwrap().permissions().mode() & 0o777, 0o700);
+        assert_eq!(
+            std::fs::metadata(&shim).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
     }
 
     #[test]
     fn deleted_current_exe_uses_the_installed_path() {
         let deleted = format!("{} (deleted)", crate::install::INSTALLED_EXE);
-        assert_eq!(resolve_handoff_exe(Some(&deleted), false, true), crate::install::INSTALLED_EXE);
+        assert_eq!(
+            resolve_handoff_exe(Some(&deleted), false, true),
+            crate::install::INSTALLED_EXE
+        );
         assert_eq!(resolve_handoff_exe(Some(&deleted), false, false), "mandara");
-        assert_eq!(resolve_handoff_exe(Some("/opt/mandara/mandara"), true, true), "/opt/mandara/mandara");
-        assert_eq!(resolve_handoff_exe(None, false, true), crate::install::INSTALLED_EXE);
+        assert_eq!(
+            resolve_handoff_exe(Some("/opt/mandara/mandara"), true, true),
+            "/opt/mandara/mandara"
+        );
+        assert_eq!(
+            resolve_handoff_exe(None, false, true),
+            crate::install::INSTALLED_EXE
+        );
     }
 }

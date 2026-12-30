@@ -26,6 +26,12 @@ pub struct GreeterArgs {
     /// Backdrop override: auto, video, stills or aurora.
     #[arg(long)]
     pub background: Option<String>,
+    /// Display mode for the greeter: all or selected.
+    #[arg(long)]
+    pub display_mode: Option<String>,
+    /// Comma-separated output identifiers for selected display mode.
+    #[arg(long)]
+    pub display_outputs: Option<String>,
     /// Start from a ready-made look: mandara, midnight-card, material-you,
     /// ghostline, chrome-halo or meridian.
     #[arg(long)]
@@ -91,6 +97,12 @@ pub enum GreeterAction {
     /// ~/.config/mandara/greeter.toml) and install it as
     /// /etc/mandara/greeter.toml. Needs root (sudo or pkexec).
     ApplyConfig {
+        #[arg(long)]
+        from: Option<std::path::PathBuf>,
+    },
+    /// Install the Niri output arrangement for the login screen compositor
+    /// (default: ~/.config/mandara/generated/outputs-niri.kdl). Needs root.
+    ApplyOutputs {
         #[arg(long)]
         from: Option<std::path::PathBuf>,
     },
@@ -160,8 +172,14 @@ pub enum GreeterAction {
 
 pub fn main(args: GreeterArgs) -> Result<()> {
     match args.action {
-        Some(GreeterAction::Install { apply, compositor, no_keyring_unlock }) => {
-            let Some(kiosk) = Kiosk::parse(&compositor) else { bail!("unknown compositor {compositor:?} (cage, niri or hyprland)") };
+        Some(GreeterAction::Install {
+            apply,
+            compositor,
+            no_keyring_unlock,
+        }) => {
+            let Some(kiosk) = Kiosk::parse(&compositor) else {
+                bail!("unknown compositor {compositor:?} (cage, niri or hyprland)")
+            };
             let plan = InstallPlan::build(kiosk);
             println!("{}", plan.describe());
             plan.execute(apply).map_err(anyhow::Error::msg)?;
@@ -173,13 +191,19 @@ pub fn main(args: GreeterArgs) -> Result<()> {
                     println!("\n{}", keyrings.describe());
                     match keyrings.execute(&root) {
                         Ok(out) => println!("{out}"),
-                        Err(e) => println!("warning: keyrings were not set up: {e}\n(run `sudo mandara greeter keyring-unlock --apply` later)"),
+                        Err(e) => println!(
+                            "warning: keyrings were not set up: {e}\n(run `sudo mandara greeter keyring-unlock --apply` later)"
+                        ),
                     }
                 }
             }
             Ok(())
         }
-        Some(GreeterAction::KeyringUnlock { apply, remove, dry_run }) => {
+        Some(GreeterAction::KeyringUnlock {
+            apply,
+            remove,
+            dry_run,
+        }) => {
             let root = SysRoot::system();
             let plan = KeyringPlan::build(&root, if remove { Action::Remove } else { Action::Add });
             println!("{}", plan.describe());
@@ -187,27 +211,50 @@ pub fn main(args: GreeterArgs) -> Result<()> {
                 if !(apply || remove) && !dry_run && plan.changes() {
                     println!("Run with --apply (as root) to make this change.");
                 }
-                return if plan.errors.is_empty() { Ok(()) } else { bail!("this change can't run (see the errors above)") };
+                return if plan.errors.is_empty() {
+                    Ok(())
+                } else {
+                    bail!("this change can't run (see the errors above)")
+                };
             }
             println!("{}", plan.execute(&root).map_err(anyhow::Error::msg)?);
             Ok(())
         }
-        Some(GreeterAction::PowerRule { apply, remove, dry_run }) => {
+        Some(GreeterAction::PowerRule {
+            apply,
+            remove,
+            dry_run,
+        }) => {
             let root = SysRoot::system();
-            let plan = PowerRulePlan::build(&root, if remove { Action::Remove } else { Action::Add });
+            let plan =
+                PowerRulePlan::build(&root, if remove { Action::Remove } else { Action::Add });
             println!("{}", plan.describe());
             if dry_run || manager::forced_dry_run() || !(apply || remove) {
                 if !(apply || remove) && !dry_run && plan.changes() {
                     println!("Run with --apply (as root) to make this change.");
                 }
-                return if plan.errors.is_empty() { Ok(()) } else { bail!("this change can't run (see the errors above)") };
+                return if plan.errors.is_empty() {
+                    Ok(())
+                } else {
+                    bail!("this change can't run (see the errors above)")
+                };
             }
-            println!("{}", plan.execute(&root, &mut SystemRunner).map_err(anyhow::Error::msg)?);
+            println!(
+                "{}",
+                plan.execute(&root, &mut SystemRunner)
+                    .map_err(anyhow::Error::msg)?
+            );
             Ok(())
         }
         Some(GreeterAction::ApplyConfig { from }) => {
             let from = from.unwrap_or_else(crate::config::user_draft_path);
             let msg = crate::config::apply_config(&from).map_err(anyhow::Error::msg)?;
+            println!("{msg}");
+            Ok(())
+        }
+        Some(GreeterAction::ApplyOutputs { from }) => {
+            let from = from.unwrap_or_else(crate::config::user_outputs_niri_path);
+            let msg = crate::config::apply_outputs(&from).map_err(anyhow::Error::msg)?;
             println!("{msg}");
             Ok(())
         }
@@ -217,10 +264,20 @@ pub fn main(args: GreeterArgs) -> Result<()> {
             plan.execute(apply).map_err(anyhow::Error::msg)
         }
         Some(GreeterAction::List) => {
-            print!("{}", manager::describe_list(&manager::detect(&SysRoot::system())));
+            print!(
+                "{}",
+                manager::describe_list(&manager::detect(&SysRoot::system()))
+            );
             Ok(())
         }
-        Some(GreeterAction::Use { name, dry_run, apply, compositor, install, refresh_only }) => {
+        Some(GreeterAction::Use {
+            name,
+            dry_run,
+            apply,
+            compositor,
+            install,
+            refresh_only,
+        }) => {
             let exe = std::env::current_exe().unwrap_or_else(|_| "mandara".into());
             let root = SysRoot::system();
             if refresh_only && name != manager::MANDARA {
@@ -233,32 +290,57 @@ pub fn main(args: GreeterArgs) -> Result<()> {
             // A refresh without `--compositor` must keep Niri/Hyprland logins
             // on that kiosk: defaulting to Cage would replace a working one.
             let kiosk = match compositor.as_deref() {
-                Some(name) => Kiosk::parse(name).ok_or_else(|| anyhow::anyhow!("unknown compositor {name:?} (cage, niri or hyprland)"))?,
-                None => manager::detect(&root).greetd.command.as_deref().and_then(Kiosk::in_command).unwrap_or(Kiosk::Cage),
+                Some(name) => Kiosk::parse(name).ok_or_else(|| {
+                    anyhow::anyhow!("unknown compositor {name:?} (cage, niri or hyprland)")
+                })?,
+                None => manager::detect(&root)
+                    .greetd
+                    .command
+                    .as_deref()
+                    .and_then(Kiosk::in_command)
+                    .unwrap_or(Kiosk::Cage),
             };
-            let mut plan = SwitchPlan::build(&root, &name, kiosk, exe.clone()).map_err(anyhow::Error::msg)?;
+            let mut plan =
+                SwitchPlan::build(&root, &name, kiosk, exe.clone()).map_err(anyhow::Error::msg)?;
             if refresh_only {
                 plan = plan.refresh_only(&root);
             }
             // `--install`: what's missing is installed first, so it no longer
             // blocks the plan.
-            let missing = if install && !refresh_only { manager::missing_for(&root, plan.target, kiosk, plan.detection.family) } else { Vec::new() };
+            let missing = if install && !refresh_only {
+                manager::missing_for(&root, plan.target, kiosk, plan.detection.family)
+            } else {
+                Vec::new()
+            };
             let packages = manager::packages_for(&missing);
-            let install_cmd = manager::install_command(&root, plan.detection.family, &packages).and_then(|argv| manager::as_root(&root, argv));
+            let install_cmd = manager::install_command(&root, plan.detection.family, &packages)
+                .and_then(|argv| manager::as_root(&root, argv));
             if !packages.is_empty() {
                 match &install_cmd {
                     Some(cmd) => {
-                        println!("Installs first: {}\n$ {}", packages.join(" "), cmd.join(" "));
-                        let resolved: Vec<String> = missing.iter().map(manager::Missing::describe).collect();
+                        println!(
+                            "Installs first: {}\n$ {}",
+                            packages.join(" "),
+                            cmd.join(" ")
+                        );
+                        let resolved: Vec<String> =
+                            missing.iter().map(manager::Missing::describe).collect();
                         plan.errors.retain(|e| !resolved.contains(e));
                     }
-                    None => println!("No known package manager: install {} yourself.", packages.join(" ")),
+                    None => println!(
+                        "No known package manager: install {} yourself.",
+                        packages.join(" ")
+                    ),
                 }
             }
             println!("{}", plan.describe());
             if dry_run || manager::forced_dry_run() {
                 println!("Dry run: nothing was changed.");
-                return if plan.errors.is_empty() { Ok(()) } else { bail!("this switch can't run yet (see the errors above)") };
+                return if plan.errors.is_empty() {
+                    Ok(())
+                } else {
+                    bail!("this switch can't run yet (see the errors above)")
+                };
             }
             if let Some(cmd) = install_cmd {
                 SystemRunner.run(&cmd).map_err(anyhow::Error::msg)?;
@@ -268,7 +350,10 @@ pub fn main(args: GreeterArgs) -> Result<()> {
                     plan = plan.refresh_only(&root);
                 }
             }
-            match plan.execute(&root, apply, &mut SystemRunner).map_err(anyhow::Error::msg)? {
+            match plan
+                .execute(&root, apply, &mut SystemRunner)
+                .map_err(anyhow::Error::msg)?
+            {
                 manager::Applied::Done(text) => println!("{text}"),
                 // Callers (updates, the installer) tell "skipped" from "done"
                 // by the exit status.
@@ -279,7 +364,11 @@ pub fn main(args: GreeterArgs) -> Result<()> {
             }
             Ok(())
         }
-        Some(GreeterAction::Restore { which, dry_run, apply }) => {
+        Some(GreeterAction::Restore {
+            which,
+            dry_run,
+            apply,
+        }) => {
             let root = SysRoot::system();
             let plan = RestorePlan::build(&root, &which).map_err(anyhow::Error::msg)?;
             println!("{}", plan.describe());
@@ -287,13 +376,21 @@ pub fn main(args: GreeterArgs) -> Result<()> {
                 println!("Dry run: nothing was changed.");
                 return Ok(());
             }
-            println!("{}", plan.execute(&root, apply, &mut SystemRunner).map_err(anyhow::Error::msg)?);
+            println!(
+                "{}",
+                plan.execute(&root, apply, &mut SystemRunner)
+                    .map_err(anyhow::Error::msg)?
+            );
             Ok(())
         }
         Some(GreeterAction::Handoff { argv }) => {
             // Clap keeps a literal `--` out of trailing_var_arg when users
             // write `handoff -- niri-session`; strip one if present.
-            let argv = if argv.first().is_some_and(|s| s == "--") { argv[1..].to_vec() } else { argv };
+            let argv = if argv.first().is_some_and(|s| s == "--") {
+                argv[1..].to_vec()
+            } else {
+                argv
+            };
             crate::handoff::run(&argv)
         }
         Some(GreeterAction::PrepareConsole) => {
@@ -309,6 +406,8 @@ pub fn main(args: GreeterArgs) -> Result<()> {
             look: args.look,
             scheme: args.scheme,
             autoplay: args.demo_autoplay,
+            display_mode: args.display_mode,
+            display_outputs: args.display_outputs,
         }),
     }
 }

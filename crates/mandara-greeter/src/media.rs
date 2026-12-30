@@ -20,7 +20,9 @@ pub type VideoFrame = mandara_media::VideoFrame<Arc<RenderImage>>;
 /// `RgbaImage` buffer).
 fn render_image(bgra: Vec<u8>, w: u32, h: u32) -> Option<Arc<RenderImage>> {
     let buffer = image::RgbaImage::from_raw(w, h, bgra)?;
-    Some(Arc::new(RenderImage::new(smallvec::smallvec![image::Frame::new(buffer)])))
+    Some(Arc::new(RenderImage::new(smallvec::smallvec![
+        image::Frame::new(buffer)
+    ])))
 }
 
 /// Starts playing a clip for the login screen.
@@ -37,6 +39,9 @@ mod tests {
         let img = render_image(vec![0u8; 4 * 3 * 4], 4, 3).expect("frame");
         assert_eq!(img.size(0).width.0, 4);
         assert_eq!(img.size(0).height.0, 3);
-        assert!(render_image(vec![0u8; 5], 4, 3).is_none(), "short buffers are skipped");
+        assert!(
+            render_image(vec![0u8; 5], 4, 3).is_none(),
+            "short buffers are skipped"
+        );
     }
 }

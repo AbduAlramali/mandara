@@ -56,11 +56,16 @@
 //! - `templates sync [--check | --pinned] [--keep-on-failure]`: the app
 //!   templates built into Mandara, snapshotted from their upstream
 //!   repositories (see [`templates`]).
+//!
+//! - `sync-upstream [--remote URL] [--branch NAME] [--upstream-branch NAME] [--push]`:
+//!   refreshes a fork branch from upstream Mandara so a PR can track upstream changes (push with --push).
 //! - `wiki --out DIR`: the GitHub wiki, built from the guides (see [`wiki`]).
 
 mod art;
 mod banners;
 mod bootstrap;
+#[cfg(test)]
+mod bootstrap_tests;
 mod buildinfo;
 mod calligraphy;
 mod delta;
@@ -70,6 +75,8 @@ mod langpacks;
 mod loc;
 mod mosaic;
 mod nix_runner;
+#[cfg(test)]
+mod pages_tests;
 mod proc;
 mod prune;
 mod release_key;
@@ -77,10 +84,6 @@ mod resource_check;
 mod sandbox;
 mod templates;
 mod wiki;
-#[cfg(test)]
-mod bootstrap_tests;
-#[cfg(test)]
-mod pages_tests;
 #[cfg(test)]
 mod workspace_manifest_tests;
 
@@ -109,13 +112,26 @@ fn root() -> PathBuf {
 }
 
 fn git(args: &[&str]) -> Option<String> {
-    let out = Command::new("git").args(args).current_dir(root()).output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    let out = Command::new("git")
+        .args(args)
+        .current_dir(root())
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 fn run(cmd: &mut Command) -> Result<()> {
-    let status = cmd.current_dir(root()).status().map_err(|e| format!("{cmd:?}: {e}"))?;
-    if status.success() { Ok(()) } else { Err(format!("{cmd:?} failed ({status})")) }
+    let status = cmd
+        .current_dir(root())
+        .status()
+        .map_err(|e| format!("{cmd:?}: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("{cmd:?} failed ({status})"))
+    }
 }
 
 fn flag(args: &[String], name: &str) -> bool {
@@ -123,16 +139,25 @@ fn flag(args: &[String], name: &str) -> bool {
 }
 
 fn opt(args: &[String], name: &str) -> Option<String> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1).cloned())
 }
 
 /// Every value of an option that may repeat (`--previous A --previous B`).
 fn opts(args: &[String], name: &str) -> Vec<String> {
-    args.windows(2).filter(|w| w[0] == name).map(|w| w[1].clone()).collect()
+    args.windows(2)
+        .filter(|w| w[0] == name)
+        .map(|w| w[1].clone())
+        .collect()
 }
 
 fn tag_for(c: &Component, version: &str) -> String {
-    if c.name == "mandara-app" { format!("v{version}") } else { format!("{}-v{version}", c.name) }
+    if c.name == "mandara-app" {
+        format!("v{version}")
+    } else {
+        format!("{}-v{version}", c.name)
+    }
 }
 
 struct State {
@@ -146,12 +171,18 @@ fn state() -> State {
     let components = manifest::discover(&root);
     let hashes = manifest::hashes(&root, &components);
     let record = manifest::read_record(&root);
-    State { components, hashes, record }
+    State {
+        components,
+        hashes,
+        record,
+    }
 }
 
 impl State {
     fn changed(&self, c: &Component) -> bool {
-        self.record.get(&c.name).is_none_or(|r| r.hash != self.hashes[&c.name] || r.version != c.version)
+        self.record
+            .get(&c.name)
+            .is_none_or(|r| r.hash != self.hashes[&c.name] || r.version != c.version)
     }
 
     /// The bump Conventional Commits since the component's last tag ask
@@ -159,17 +190,38 @@ impl State {
     /// folders its content hash covers).
     fn bump_level(&self, c: &Component) -> Bump {
         let tag = tag_for(c, &c.version);
-        let range = if git(&["rev-parse", "--verify", "--quiet", &format!("refs/tags/{tag}")]).is_some() { format!("{tag}..HEAD") } else { "HEAD".to_string() };
-        let dirs: Vec<String> = manifest::closure_dirs(&c.name, &self.components).iter().map(|d| d.to_string_lossy().into_owned()).collect();
+        let range = if git(&[
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            &format!("refs/tags/{tag}"),
+        ])
+        .is_some()
+        {
+            format!("{tag}..HEAD")
+        } else {
+            "HEAD".to_string()
+        };
+        let dirs: Vec<String> = manifest::closure_dirs(&c.name, &self.components)
+            .iter()
+            .map(|d| d.to_string_lossy().into_owned())
+            .collect();
         let mut args = vec!["log", "--format=%B%x1e", &range, "--"];
         args.extend(dirs.iter().map(String::as_str));
         let log = git(&args).unwrap_or_default();
-        let messages: Vec<String> = log.split('\u{1e}').map(|m| m.trim().to_string()).filter(|m| !m.is_empty()).collect();
+        let messages: Vec<String> = log
+            .split('\u{1e}')
+            .map(|m| m.trim().to_string())
+            .filter(|m| !m.is_empty())
+            .collect();
         manifest::bump_from_commits(&messages)
     }
 
     fn kinds(&self) -> BTreeMap<String, String> {
-        self.components.iter().map(|c| (c.name.clone(), c.kind.as_str().to_string())).collect()
+        self.components
+            .iter()
+            .map(|c| (c.name.clone(), c.kind.as_str().to_string()))
+            .collect()
     }
 }
 
@@ -193,10 +245,23 @@ fn status(args: &[String]) -> Result<()> {
         println!("[{}]", rows.join(","));
         return Ok(());
     }
-    println!("{:<26} {:<8} {:<10} {:<34} state", "component", "kind", "version", "content hash");
+    println!(
+        "{:<26} {:<8} {:<10} {:<34} state",
+        "component", "kind", "version", "content hash"
+    );
     for c in &s.components {
-        let state = if s.changed(c) { format!("changed → {:?}", s.bump_level(c)).to_lowercase() } else { "released".into() };
-        println!("{:<26} {:<8} {:<10} {:<34} {state}", c.name, c.kind.as_str(), c.version, s.hashes[&c.name]);
+        let state = if s.changed(c) {
+            format!("changed → {:?}", s.bump_level(c)).to_lowercase()
+        } else {
+            "released".into()
+        };
+        println!(
+            "{:<26} {:<8} {:<10} {:<34} {state}",
+            c.name,
+            c.kind.as_str(),
+            c.version,
+            s.hashes[&c.name]
+        );
     }
     Ok(())
 }
@@ -215,7 +280,12 @@ fn refresh_lock(manifest: Option<&std::path::Path>) -> Result<()> {
         }
         run(&mut cmd)
     };
-    update(true).or_else(|_| update(false)).map_err(|e| format!("refreshing {}: {e}", manifest.map_or_else(|| "Cargo.lock".to_string(), |m| m.display().to_string())))
+    update(true).or_else(|_| update(false)).map_err(|e| {
+        format!(
+            "refreshing {}: {e}",
+            manifest.map_or_else(|| "Cargo.lock".to_string(), |m| m.display().to_string())
+        )
+    })
 }
 
 /// The Cargo manifests among `manifests` (relative to `root`) whose crate
@@ -226,7 +296,10 @@ fn own_lock_manifests(root: &Path, manifests: &[PathBuf]) -> Vec<PathBuf> {
         .iter()
         .map(|m| root.join(m))
         .filter(|m| m.file_name().is_some_and(|n| n == "Cargo.toml"))
-        .filter(|m| m.parent().is_some_and(|d| d != root && d.join("Cargo.lock").exists()))
+        .filter(|m| {
+            m.parent()
+                .is_some_and(|d| d != root && d.join("Cargo.lock").exists())
+        })
         .collect()
 }
 
@@ -240,7 +313,11 @@ fn bump(args: &[String]) -> Result<()> {
         if !s.changed(c) {
             continue;
         }
-        let new = if init || !s.record.contains_key(&c.name) { c.version.clone() } else { manifest::bump(&c.version, s.bump_level(c)) };
+        let new = if init || !s.record.contains_key(&c.name) {
+            c.version.clone()
+        } else {
+            manifest::bump(&c.version, s.bump_level(c))
+        };
         if !init && s.record.contains_key(&c.name) {
             println!("{:<26} {} → {new}", c.name, c.version);
         } else {
@@ -248,10 +325,17 @@ fn bump(args: &[String]) -> Result<()> {
         }
         if !dry {
             for m in &c.manifests {
-                manifest::set_manifest_version(&root().join(m), &new).map_err(|e| format!("{}: {e}", m.display()))?;
+                manifest::set_manifest_version(&root().join(m), &new)
+                    .map_err(|e| format!("{}: {e}", m.display()))?;
             }
         }
-        record.insert(c.name.clone(), Recorded { version: new.clone(), hash: s.hashes[&c.name].clone() });
+        record.insert(
+            c.name.clone(),
+            Recorded {
+                version: new.clone(),
+                hash: s.hashes[&c.name].clone(),
+            },
+        );
         if !init && s.record.contains_key(&c.name) {
             bumped.push((c.name.clone(), new.clone(), tag_for(c, &new)));
         }
@@ -260,7 +344,8 @@ fn bump(args: &[String]) -> Result<()> {
         println!("(dry run — nothing written)");
         return Ok(());
     }
-    if flag(args, "--refresh-templates") && bumped.iter().any(|(name, _, _)| name == "mandara-app") {
+    if flag(args, "--refresh-templates") && bumped.iter().any(|(name, _, _)| name == "mandara-app")
+    {
         // A shell release is happening: it ships the newest app templates, in its
         // own commit. The snapshot is left out of the content hashes
         // (`manifest::UNHASHED`), so upstream moving never decided this
@@ -272,7 +357,11 @@ fn bump(args: &[String]) -> Result<()> {
         refresh_lock(None)?;
         // Crates outside the workspace (example plugins) keep their own
         // lock file; a stale one makes their `--locked` builds fail.
-        for c in s.components.iter().filter(|c| bumped.iter().any(|(n, _, _)| *n == c.name)) {
+        for c in s
+            .components
+            .iter()
+            .filter(|c| bumped.iter().any(|(n, _, _)| *n == c.name))
+        {
             for manifest in own_lock_manifests(&root(), &c.manifests) {
                 refresh_lock(Some(&manifest))?;
             }
@@ -289,11 +378,23 @@ fn bump(args: &[String]) -> Result<()> {
     }
     let app = bumped.iter().find(|(n, _, _)| n == "mandara-app").cloned();
     if let Some((_, version, _)) = &app {
-        let previous = s.components.iter().find(|c| c.name == "mandara-app").map(|c| c.version.clone()).unwrap_or_default();
+        let previous = s
+            .components
+            .iter()
+            .find(|c| c.name == "mandara-app")
+            .map(|c| c.version.clone())
+            .unwrap_or_default();
         release_changelog(&previous, version)?;
     }
     if bumped.is_empty() {
-        println!("{}", if init { "versions.toml initialized" } else { "nothing changed since the last release" });
+        println!(
+            "{}",
+            if init {
+                "versions.toml initialized"
+            } else {
+                "nothing changed since the last release"
+            }
+        );
     }
     if flag(args, "--commit") && (!bumped.is_empty() || init) {
         let summary: Vec<String> = bumped.iter().map(|(n, v, _)| format!("{n} {v}")).collect();
@@ -306,17 +407,39 @@ fn bump(args: &[String]) -> Result<()> {
         run(Command::new("git").args(["commit", "--quiet", "-m", &title, "-m", &summary.join("\n")]))?;
         if flag(args, "--tag") {
             for (name, version, tag) in &bumped {
-                run(Command::new("git").args(["tag", "-a", tag, "-m", &format!("{name} {version}")]))?;
+                run(Command::new("git").args([
+                    "tag",
+                    "-a",
+                    tag,
+                    "-m",
+                    &format!("{name} {version}"),
+                ]))?;
             }
         }
     }
     if let Ok(path) = std::env::var("GITHUB_OUTPUT") {
-        let mut f = std::fs::OpenOptions::new().append(true).create(true).open(path).map_err(|e| e.to_string())?;
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(path)
+            .map_err(|e| e.to_string())?;
         let (released, version, tag) = match &app {
             Some((_, v, t)) => ("true", v.clone(), t.clone()),
-            None => ("false", record.get("mandara-app").map(|r| r.version.clone()).unwrap_or_default(), String::new()),
+            None => (
+                "false",
+                record
+                    .get("mandara-app")
+                    .map(|r| r.version.clone())
+                    .unwrap_or_default(),
+                String::new(),
+            ),
         };
-        writeln!(f, "released={released}\nversion={version}\ntag={tag}\nbumped={}", bumped.len()).map_err(|e| e.to_string())?;
+        writeln!(
+            f,
+            "released={released}\nversion={version}\ntag={tag}\nbumped={}",
+            bumped.len()
+        )
+        .map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -328,7 +451,18 @@ const QUIET_COMMIT_TYPES: &[&str] = &["chore", "ci", "test", "style", "docs", "b
 /// fallback when nobody wrote notes).
 fn commit_lines(previous: &str) -> Vec<String> {
     let tag = format!("v{previous}");
-    let range = if git(&["rev-parse", "--verify", "--quiet", &format!("refs/tags/{tag}")]).is_some() { format!("{tag}..HEAD") } else { "HEAD".to_string() };
+    let range = if git(&[
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        &format!("refs/tags/{tag}"),
+    ])
+    .is_some()
+    {
+        format!("{tag}..HEAD")
+    } else {
+        "HEAD".to_string()
+    };
     let log = git(&["log", "--format=%s", "--no-merges", &range]).unwrap_or_default();
     log.lines()
         .filter(|s| {
@@ -342,7 +476,15 @@ fn commit_lines(previous: &str) -> Vec<String> {
 /// Today (UTC) as `YYYY-MM-DD`; `SOURCE_DATE_EPOCH` wins for reproducibility.
 fn today() -> String {
     const SECS_PER_DAY: i64 = 86_400;
-    let unix = std::env::var("SOURCE_DATE_EPOCH").ok().and_then(|s| s.parse::<i64>().ok()).unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0));
+    let unix = std::env::var("SOURCE_DATE_EPOCH")
+        .ok()
+        .and_then(|s| s.parse::<i64>().ok())
+        .unwrap_or_else(|| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0)
+        });
     let (y, m, d) = mandara_version::civil_from_days(unix.div_euclid(SECS_PER_DAY));
     format!("{y:04}-{m:02}-{d:02}")
 }
@@ -355,12 +497,19 @@ fn release_changelog(previous: &str, version: &str) -> Result<()> {
     if changelog::release(&changelog::parse(&text), version).is_some() {
         return Ok(());
     }
-    let written = changelog::release(&changelog::parse(&text), changelog::UNRELEASED).is_some_and(|r| !r.is_empty());
+    let written = changelog::release(&changelog::parse(&text), changelog::UNRELEASED)
+        .is_some_and(|r| !r.is_empty());
     if !written {
         // A GitHub Actions annotation; plain output elsewhere.
-        println!("::warning::CHANGELOG.md has no Unreleased notes; {version} lists its commit subjects instead");
+        println!(
+            "::warning::CHANGELOG.md has no Unreleased notes; {version} lists its commit subjects instead"
+        );
     }
-    std::fs::write(&path, changelog::stamp(&text, version, &today(), &commit_lines(previous))).map_err(|e| format!("{}: {e}", path.display()))?;
+    std::fs::write(
+        &path,
+        changelog::stamp(&text, version, &today(), &commit_lines(previous)),
+    )
+    .map_err(|e| format!("{}: {e}", path.display()))?;
     println!("CHANGELOG.md                Unreleased → {version}");
     Ok(())
 }
@@ -370,12 +519,18 @@ fn changelog(args: &[String]) -> Result<()> {
     use mandara_version::changelog;
     let version = match args.iter().find(|a| !a.starts_with("--")) {
         Some(v) => v.clone(),
-        None => state().components.iter().find(|c| c.name == "mandara-app").map(|c| c.version.clone()).ok_or("no mandara-app component")?,
+        None => state()
+            .components
+            .iter()
+            .find(|c| c.name == "mandara-app")
+            .map(|c| c.version.clone())
+            .ok_or("no mandara-app component")?,
     };
     let path = root().join("CHANGELOG.md");
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let releases = changelog::parse(&text);
-    let release = changelog::release(&releases, &version).ok_or_else(|| format!("CHANGELOG.md has no notes for {version}"))?;
+    let release = changelog::release(&releases, &version)
+        .ok_or_else(|| format!("CHANGELOG.md has no notes for {version}"))?;
     if release.is_empty() {
         return Err(format!("CHANGELOG.md's notes for {version} are empty"));
     }
@@ -385,12 +540,20 @@ fn changelog(args: &[String]) -> Result<()> {
 
 fn verify() -> Result<()> {
     let s = state();
-    let changed: Vec<&str> = s.components.iter().filter(|c| s.changed(c)).map(|c| c.name.as_str()).collect();
+    let changed: Vec<&str> = s
+        .components
+        .iter()
+        .filter(|c| s.changed(c))
+        .map(|c| c.name.as_str())
+        .collect();
     if changed.is_empty() {
         println!("all {} components match versions.toml", s.components.len());
         Ok(())
     } else {
-        Err(format!("changed without a version bump: {} (run `cargo xtask bump`)", changed.join(", ")))
+        Err(format!(
+            "changed without a version bump: {} (run `cargo xtask bump`)",
+            changed.join(", ")
+        ))
     }
 }
 
@@ -406,11 +569,19 @@ fn sha256_file(path: &Path) -> Result<String> {
 /// Reproducible archives: every entry's mtime is `SOURCE_DATE_EPOCH` (0
 /// when unset).
 fn source_date_epoch() -> u64 {
-    std::env::var("SOURCE_DATE_EPOCH").ok().and_then(|s| s.parse().ok()).unwrap_or(0)
+    std::env::var("SOURCE_DATE_EPOCH")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0)
 }
 
 /// Appends `src` as `dest`, streamed from disk.
-fn add_file(tar: &mut tar::Builder<flate2::write::GzEncoder<std::fs::File>>, src: &Path, dest: &str, mode: u32) -> Result<()> {
+fn add_file(
+    tar: &mut tar::Builder<flate2::write::GzEncoder<std::fs::File>>,
+    src: &Path,
+    dest: &str,
+    mode: u32,
+) -> Result<()> {
     let err = |e: std::io::Error| format!("{}: {e}", src.display());
     let file = std::fs::File::open(src).map_err(err)?;
     let mut h = tar::Header::new_gnu();
@@ -418,7 +589,8 @@ fn add_file(tar: &mut tar::Builder<flate2::write::GzEncoder<std::fs::File>>, src
     h.set_mode(mode);
     h.set_mtime(source_date_epoch());
     h.set_cksum();
-    tar.append_data(&mut h, dest, file).map_err(|e| e.to_string())
+    tar.append_data(&mut h, dest, file)
+        .map_err(|e| e.to_string())
 }
 
 /// `x86_64-unknown-linux-gnu` → `x86_64-linux-gnu`.
@@ -427,27 +599,64 @@ fn short_target(target: &str) -> String {
 }
 
 fn dist(args: &[String]) -> Result<()> {
-    let target = opt(args, "--target").unwrap_or_else(|| format!("{}-unknown-linux-gnu", std::env::consts::ARCH));
+    let target = opt(args, "--target")
+        .unwrap_or_else(|| format!("{}-unknown-linux-gnu", std::env::consts::ARCH));
     let out = root().join(opt(args, "--out").unwrap_or_else(|| "dist".into()));
     let bin = opt(args, "--bin").map(PathBuf::from).unwrap_or_else(|| {
         let cross = root().join("target").join(&target).join("release/mandara");
-        if cross.exists() { cross } else { root().join("target/release/mandara") }
+        if cross.exists() {
+            cross
+        } else {
+            root().join("target/release/mandara")
+        }
     });
     if !bin.exists() {
-        return Err(format!("{} not found — build first: cargo build --release --locked -p mandara-app --target {target}", bin.display()));
+        return Err(format!(
+            "{} not found — build first: cargo build --release --locked -p mandara-app --target {target}",
+            bin.display()
+        ));
     }
-    let version = state().record.get("mandara-app").map(|r| r.version.clone()).unwrap_or_else(|| "0.0.0".into());
-    let suffix = opt(args, "--variant").map(|v| format!("-{v}")).unwrap_or_default();
+    let version = state()
+        .record
+        .get("mandara-app")
+        .map(|r| r.version.clone())
+        .unwrap_or_else(|| "0.0.0".into());
+    let suffix = opt(args, "--variant")
+        .map(|v| format!("-{v}"))
+        .unwrap_or_default();
     let name = format!("mandara-{version}-{}{suffix}", short_target(&target));
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let archive = out.join(format!("{name}.tar.gz"));
     let file = std::fs::File::create(&archive).map_err(|e| e.to_string())?;
-    let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(file, flate2::Compression::best()));
+    let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(
+        file,
+        flate2::Compression::best(),
+    ));
     let r = root();
-    add_file(&mut tar, &bin, &format!("{name}/bin/mandara"), MODE_EXECUTABLE)?;
-    add_file(&mut tar, &r.join("packaging/org.mandara.studio.desktop"), &format!("{name}/share/applications/org.mandara.studio.desktop"), MODE_FILE)?;
-    add_file(&mut tar, &r.join("packaging/org.mandara.studio.svg"), &format!("{name}/share/icons/hicolor/scalable/apps/org.mandara.studio.svg"), MODE_FILE)?;
-    add_file(&mut tar, &r.join("packaging/pam/mandara-lock"), &format!("{name}/share/pam.d/mandara-lock"), MODE_FILE)?;
+    add_file(
+        &mut tar,
+        &bin,
+        &format!("{name}/bin/mandara"),
+        MODE_EXECUTABLE,
+    )?;
+    add_file(
+        &mut tar,
+        &r.join("packaging/org.mandara.studio.desktop"),
+        &format!("{name}/share/applications/org.mandara.studio.desktop"),
+        MODE_FILE,
+    )?;
+    add_file(
+        &mut tar,
+        &r.join("packaging/org.mandara.studio.svg"),
+        &format!("{name}/share/icons/hicolor/scalable/apps/org.mandara.studio.svg"),
+        MODE_FILE,
+    )?;
+    add_file(
+        &mut tar,
+        &r.join("packaging/pam/mandara-lock"),
+        &format!("{name}/share/pam.d/mandara-lock"),
+        MODE_FILE,
+    )?;
     for doc in ["README.md", "PLUGINS.md", "LICENSE.md", "COPYRIGHT.md"] {
         if r.join(doc).exists() {
             add_file(&mut tar, &r.join(doc), &format!("{name}/{doc}"), MODE_FILE)?;
@@ -462,16 +671,34 @@ fn dist(args: &[String]) -> Result<()> {
         h.set_mode(MODE_FILE);
         h.set_mtime(source_date_epoch());
         h.set_cksum();
-        let dest = format!("{name}/share/{}/{pack_version}/{}", mandara_i18n::packs::DIR, mandara_i18n::packs::file_name(lang));
-        tar.append_data(&mut h, dest, bytes.as_slice()).map_err(|e| e.to_string())?;
+        let dest = format!(
+            "{name}/share/{}/{pack_version}/{}",
+            mandara_i18n::packs::DIR,
+            mandara_i18n::packs::file_name(lang)
+        );
+        tar.append_data(&mut h, dest, bytes.as_slice())
+            .map_err(|e| e.to_string())?;
     }
-    tar.into_inner().map_err(|e| e.to_string())?.finish().map_err(|e| e.to_string())?;
+    tar.into_inner()
+        .map_err(|e| e.to_string())?
+        .finish()
+        .map_err(|e| e.to_string())?;
     let sum = sha256_file(&archive)?;
-    std::fs::write(out.join(format!("{name}.tar.gz.sha256")), format!("{sum}  {name}.tar.gz\n")).map_err(|e| e.to_string())?;
+    std::fs::write(
+        out.join(format!("{name}.tar.gz.sha256")),
+        format!("{sum}  {name}.tar.gz\n"),
+    )
+    .map_err(|e| e.to_string())?;
     println!("{}", archive.display());
     if !flag(args, "--no-companions") {
         for c in mandara_version::companions::ALL {
-            let archive = companion_archive(c, &bin, &out, &version, &format!("{}{suffix}", short_target(&target)))?;
+            let archive = companion_archive(
+                c,
+                &bin,
+                &out,
+                &version,
+                &format!("{}{suffix}", short_target(&target)),
+            )?;
             println!("{}", archive.display());
         }
     }
@@ -481,13 +708,25 @@ fn dist(args: &[String]) -> Result<()> {
 /// Licence notices a companion ships beside its binary, from the workspace:
 /// `(source, name in the archive)`.
 fn companion_notices(c: &mandara_version::companions::Companion) -> Vec<(PathBuf, String)> {
-    let mut notices = vec![(root().join("LICENSE.md"), "LICENSE.md".to_string()), (root().join("COPYRIGHT.md"), "COPYRIGHT.md".to_string())];
+    let mut notices = vec![
+        (root().join("LICENSE.md"), "LICENSE.md".to_string()),
+        (root().join("COPYRIGHT.md"), "COPYRIGHT.md".to_string()),
+    ];
     // Third-party licences kept next to the sources they cover.
     let src = root().join("crates").join(c.package).join("src");
-    let mut kept: Vec<PathBuf> = std::fs::read_dir(&src).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "LICENSE")).collect();
+    let mut kept: Vec<PathBuf> = std::fs::read_dir(&src)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "LICENSE"))
+        .collect();
     kept.sort();
     notices.extend(kept.into_iter().map(|p| {
-        let name = format!("licenses/{}", p.file_name().unwrap_or_default().to_string_lossy());
+        let name = format!(
+            "licenses/{}",
+            p.file_name().unwrap_or_default().to_string_lossy()
+        );
         (p, name)
     }));
     notices
@@ -496,23 +735,48 @@ fn companion_notices(c: &mandara_version::companions::Companion) -> Vec<(PathBuf
 /// `<binary>-<version>-<target>[-<variant>].tar.gz`, beside the main
 /// tarball: `bin/<binary>` (built next to `shell_bin`) and its licence
 /// notices, with its `.sha256`. The main tarball never carries it.
-fn companion_archive(c: &mandara_version::companions::Companion, shell_bin: &Path, out: &Path, version: &str, target: &str) -> Result<PathBuf> {
+fn companion_archive(
+    c: &mandara_version::companions::Companion,
+    shell_bin: &Path,
+    out: &Path,
+    version: &str,
+    target: &str,
+) -> Result<PathBuf> {
     let bin = shell_bin.with_file_name(c.binary);
     if !bin.is_file() {
-        return Err(format!("{} not found — build it first: cargo xtask build (or cargo build --release --locked -p {}), or pass --no-companions", bin.display(), c.package));
+        return Err(format!(
+            "{} not found — build it first: cargo xtask build (or cargo build --release --locked -p {}), or pass --no-companions",
+            bin.display(),
+            c.package
+        ));
     }
     let file_name = c.archive_name(version, target);
     let top = file_name.trim_end_matches(".tar.gz").to_string();
     let archive = out.join(&file_name);
     let file = std::fs::File::create(&archive).map_err(|e| e.to_string())?;
-    let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(file, flate2::Compression::best()));
-    add_file(&mut tar, &bin, &format!("{top}/{}", c.archive_binary()), MODE_EXECUTABLE)?;
+    let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(
+        file,
+        flate2::Compression::best(),
+    ));
+    add_file(
+        &mut tar,
+        &bin,
+        &format!("{top}/{}", c.archive_binary()),
+        MODE_EXECUTABLE,
+    )?;
     for (path, name) in companion_notices(c) {
         add_file(&mut tar, &path, &format!("{top}/{name}"), MODE_FILE)?;
     }
-    tar.into_inner().map_err(|e| e.to_string())?.finish().map_err(|e| e.to_string())?;
+    tar.into_inner()
+        .map_err(|e| e.to_string())?
+        .finish()
+        .map_err(|e| e.to_string())?;
     let sum = sha256_file(&archive)?;
-    std::fs::write(out.join(format!("{file_name}.sha256")), format!("{sum}  {file_name}\n")).map_err(|e| e.to_string())?;
+    std::fs::write(
+        out.join(format!("{file_name}.sha256")),
+        format!("{sum}  {file_name}\n"),
+    )
+    .map_err(|e| e.to_string())?;
     Ok(archive)
 }
 
@@ -520,12 +784,25 @@ fn plugins(args: &[String]) -> Result<()> {
     let out = root().join(opt(args, "--out").unwrap_or_else(|| "dist".into()));
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let s = state();
-    for c in s.components.iter().filter(|c| c.kind == manifest::Kind::Plugin) {
+    for c in s
+        .components
+        .iter()
+        .filter(|c| c.kind == manifest::Kind::Plugin)
+    {
         let dir = root().join(&c.dir);
         if !dir.join("Cargo.toml").exists() {
             continue;
         }
-        run(Command::new("cargo").args(["build", "--release", "--locked", "--target", "wasm32-wasip2", "--manifest-path"]).arg(dir.join("Cargo.toml")))?;
+        run(Command::new("cargo")
+            .args([
+                "build",
+                "--release",
+                "--locked",
+                "--target",
+                "wasm32-wasip2",
+                "--manifest-path",
+            ])
+            .arg(dir.join("Cargo.toml")))?;
         let wasm = std::fs::read_dir(dir.join("target/wasm32-wasip2/release"))
             .map_err(|e| e.to_string())?
             .flatten()
@@ -535,25 +812,57 @@ fn plugins(args: &[String]) -> Result<()> {
         let id = c.name.trim_start_matches("plugin-");
         let archive = out.join(format!("{id}.mandara.tar.gz"));
         let file = std::fs::File::create(&archive).map_err(|e| e.to_string())?;
-        let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(file, flate2::Compression::best()));
-        add_file(&mut tar, &dir.join("plugin.toml"), &format!("{id}/plugin.toml"), MODE_FILE)?;
+        let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(
+            file,
+            flate2::Compression::best(),
+        ));
+        add_file(
+            &mut tar,
+            &dir.join("plugin.toml"),
+            &format!("{id}/plugin.toml"),
+            MODE_FILE,
+        )?;
         add_file(&mut tar, &wasm, &format!("{id}/plugin.wasm"), MODE_FILE)?;
         for extra in ["icon.png", "cover.png", "README.md"] {
             if dir.join(extra).exists() {
-                add_file(&mut tar, &dir.join(extra), &format!("{id}/{extra}"), MODE_FILE)?;
+                add_file(
+                    &mut tar,
+                    &dir.join(extra),
+                    &format!("{id}/{extra}"),
+                    MODE_FILE,
+                )?;
             }
         }
         // Catalogs and the images a plugin draws (`broker.asset-image`):
         // plain files only, one level deep.
         for folder in ["locales", "assets"] {
-            let Ok(entries) = std::fs::read_dir(dir.join(folder)) else { continue };
-            let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.is_file() && !p.is_symlink()).collect();
+            let Ok(entries) = std::fs::read_dir(dir.join(folder)) else {
+                continue;
+            };
+            let mut files: Vec<PathBuf> = entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_file() && !p.is_symlink())
+                .collect();
             files.sort();
             for f in files {
-                add_file(&mut tar, &f, &format!("{id}/{folder}/{}", f.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()), MODE_FILE)?;
+                add_file(
+                    &mut tar,
+                    &f,
+                    &format!(
+                        "{id}/{folder}/{}",
+                        f.file_name()
+                            .map(|n| n.to_string_lossy())
+                            .unwrap_or_default()
+                    ),
+                    MODE_FILE,
+                )?;
             }
         }
-        tar.into_inner().map_err(|e| e.to_string())?.finish().map_err(|e| e.to_string())?;
+        tar.into_inner()
+            .map_err(|e| e.to_string())?
+            .finish()
+            .map_err(|e| e.to_string())?;
         println!("{} ({} {})", archive.display(), c.name, c.version);
     }
     Ok(())
@@ -561,11 +870,18 @@ fn plugins(args: &[String]) -> Result<()> {
 
 fn checksums(args: &[String]) -> Result<()> {
     let out = root().join(opt(args, "--out").unwrap_or_else(|| "dist".into()));
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&out).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&out)
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .collect();
     files.sort();
     let mut lines = String::new();
     for f in files {
-        let Some(name) = f.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
+        let Some(name) = f.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+            continue;
+        };
         if name == "SHA256SUMS" || name.ends_with(".sha256") {
             continue;
         }
@@ -573,6 +889,48 @@ fn checksums(args: &[String]) -> Result<()> {
     }
     std::fs::write(out.join("SHA256SUMS"), &lines).map_err(|e| e.to_string())?;
     print!("{lines}");
+    Ok(())
+}
+
+/// Refresh a local branch from the upstream Mandara repo and push it to
+/// origin, so fork PRs can track upstream changes.
+fn sync_upstream(args: &[String]) -> Result<()> {
+    let remote =
+        opt(args, "--remote").unwrap_or_else(|| "https://github.com/theHamdiz/mandara.git".into());
+    let branch = opt(args, "--branch").unwrap_or_else(|| "upstream-sync".into());
+    let upstream_branch = opt(args, "--upstream-branch").unwrap_or_else(|| "main".into());
+    let push = flag(args, "--push");
+
+    let has_upstream = Command::new("git")
+        .args(["remote", "get-url", "upstream"])
+        .current_dir(root())
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    if !has_upstream {
+        run(Command::new("git").args(["remote", "add", "upstream", &remote]))?;
+        eprintln!("added upstream remote: {remote}");
+    } else if let Some(url) = opt(args, "--remote") {
+        run(Command::new("git").args(["remote", "set-url", "upstream", &url]))?;
+    }
+
+    run(Command::new("git").args(["fetch", "upstream", &upstream_branch, "--prune"]))?;
+
+    // Update the branch ref without requiring checkout (fails if it's the
+    // current branch; switch away first in that case).
+    let target = format!("upstream/{upstream_branch}");
+    let current = git(&["branch", "--show-current"]).unwrap_or_default();
+    if current == branch {
+        run(Command::new("git").args(["merge", "--ff-only", &target]))?;
+    } else {
+        run(Command::new("git").args(["branch", "-f", &branch, &target]))?;
+    }
+    println!("{branch} -> {target}");
+
+    if push {
+        run(Command::new("git").args(["push", "-u", "origin", &branch, "--force-with-lease"]))?;
+        println!("pushed origin/{branch}");
+    }
     Ok(())
 }
 
@@ -604,8 +962,11 @@ fn main() {
         Some("release-key") => release_key::release_key(rest),
         Some("templates") => templates::templates(rest),
         Some("wiki") => wiki::wiki(rest),
+        Some("sync-upstream") => sync_upstream(rest),
         _ => {
-            eprintln!("usage: cargo xtask <status [--json] | bump [--dry-run] [--commit] [--tag] [--init] [--refresh-templates] | verify | changelog [VERSION] | dist --target <triple> [--bin PATH] [--variant NAME] [--out DIR] | plugins [--out DIR] | checksums [--out DIR] | build [--target <triple>] [--variant NAME] [--profile P] [--features F] [--no-default-features] [--out DIR] [--no-readme] | art [--check | --compose [--only ID] [--out DIR] | --calligraphy] | banners [--check] | bootstrap [--check] | delta --old BIN --new BIN --out PATCH | apply-delta --old BIN --patch PATCH --out BIN [--sha256 HEX] | update-part --target <triple> [--variant NAME] [--out DIR] [--previous OLD.tar.gz] | plugin-delta --new ARCHIVE [--old ARCHIVE] --out DIR | langpacks [--version V | --bin PATH] [--dir DIR] [--out DIR] | resource-check BIN [config.toml] | nix-runner <prepare | report> | sandbox <up | down | shot | matte | msg | pointer | studio | shell | audio | notify | env> … | mosaic OUT.png --cols N [--width PX] [--gap PX] [--radius PX] [--theme dark|light] TILE… | prune [--max-gib N] [--watch MINUTES] [--dir PATH]… [--cargo-cache] [--dry-run] | release-key <new [--repo OWNER/NAME] [--secret NAME] [--backup PATH] [--force] | sign FILE [--env NAME]> | templates sync [--check | --pinned] [--keep-on-failure] | wiki --out DIR>");
+            eprintln!(
+                "usage: cargo xtask <status [--json] | bump [--dry-run] [--commit] [--tag] [--init] [--refresh-templates] | verify | changelog [VERSION] | dist --target <triple> [--bin PATH] [--variant NAME] [--out DIR] | plugins [--out DIR] | checksums [--out DIR] | build [--target <triple>] [--variant NAME] [--profile P] [--features F] [--no-default-features] [--out DIR] [--no-readme] | art [--check | --compose [--only ID] [--out DIR] | --calligraphy] | banners [--check] | bootstrap [--check] | delta --old BIN --new BIN --out PATCH | apply-delta --old BIN --patch PATCH --out BIN [--sha256 HEX] | update-part --target <triple> [--variant NAME] [--out DIR] [--previous OLD.tar.gz] | plugin-delta --new ARCHIVE [--old ARCHIVE] --out DIR | langpacks [--version V | --bin PATH] [--dir DIR] [--out DIR] | resource-check BIN [config.toml] | nix-runner <prepare | report> | sandbox <up | down | shot | matte | msg | pointer | studio | shell | audio | notify | env> … | mosaic OUT.png --cols N [--width PX] [--gap PX] [--radius PX] [--theme dark|light] TILE… | prune [--max-gib N] [--watch MINUTES] [--dir PATH]… [--cargo-cache] [--dry-run] | release-key <new [--repo OWNER/NAME] [--secret NAME] [--backup PATH] [--force] | sign FILE [--env NAME]> | templates sync [--check | --pinned] [--keep-on-failure] | sync-upstream [--remote URL] [--branch NAME] [--upstream-branch NAME] [--push] | wiki --out DIR>"
+            );
             std::process::exit(EXIT_USAGE);
         }
     };
@@ -629,25 +990,35 @@ mod tests {
         }
         std::fs::create_dir_all(root.join("crates/app")).unwrap();
         std::fs::write(root.join("crates/app/Cargo.toml"), "").unwrap();
-        let manifests: Vec<PathBuf> = ["plugins/examples/moon-phase/plugin.toml", "plugins/examples/moon-phase/Cargo.toml", "crates/app/Cargo.toml"].iter().map(PathBuf::from).collect();
+        let manifests: Vec<PathBuf> = [
+            "plugins/examples/moon-phase/plugin.toml",
+            "plugins/examples/moon-phase/Cargo.toml",
+            "crates/app/Cargo.toml",
+        ]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
         // The plugin's plugin.toml is skipped (cargo rejects it) and so is a
         // workspace crate without a lock file of its own.
-        assert_eq!(own_lock_manifests(&root, &manifests), vec![plugin.join("Cargo.toml")]);
+        assert_eq!(
+            own_lock_manifests(&root, &manifests),
+            vec![plugin.join("Cargo.toml")]
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }
 
 #[cfg(test)]
-mod workflow_tests;
-#[cfg(test)]
-mod package_inputs_tests;
-#[cfg(test)]
-mod x11_guard_tests;
-#[cfg(test)]
 mod companion_guard_tests;
 #[cfg(test)]
 mod count_drift_tests;
 #[cfg(test)]
-mod stated_counts_tests;
+mod package_inputs_tests;
 #[cfg(test)]
 mod readme_tests;
+#[cfg(test)]
+mod stated_counts_tests;
+#[cfg(test)]
+mod workflow_tests;
+#[cfg(test)]
+mod x11_guard_tests;

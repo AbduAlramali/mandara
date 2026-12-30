@@ -24,7 +24,11 @@ impl InstallerProbe {
         Self::plan_in(&SysRoot::system(), exe, &crate::same_copy::same_contents)
     }
 
-    fn plan_in(root: &SysRoot, exe: &Path, same_contents: &dyn Fn(&Path, &Path) -> bool) -> Result<SwitchPlan, String> {
+    fn plan_in(
+        root: &SysRoot,
+        exe: &Path,
+        same_contents: &dyn Fn(&Path, &Path) -> bool,
+    ) -> Result<SwitchPlan, String> {
         let detection = manager::detect(root);
         // Compare the installed command against the compositor greetd runs now,
         // not against a hard-coded cage: a Niri or Hyprland login is stale when
@@ -57,7 +61,11 @@ impl LoginProbe for InstallerProbe {
                 if after_packages {
                     // What the installer installs first no longer blocks it.
                     let root = SysRoot::system();
-                    let resolved: Vec<String> = manager::missing_for(&root, plan.target, plan.kiosk, plan.detection.family).iter().map(manager::Missing::describe).collect();
+                    let resolved: Vec<String> =
+                        manager::missing_for(&root, plan.target, plan.kiosk, plan.detection.family)
+                            .iter()
+                            .map(manager::Missing::describe)
+                            .collect();
                     plan.errors.retain(|e| !resolved.contains(e));
                 }
                 plan.describe()
@@ -85,9 +93,22 @@ impl LoginProbe for InstallerProbe {
 /// drop-in, both read fresh without touching a binary, or else an
 /// installed copy whose bytes differ (`same_contents`). A package's own
 /// root-owned binary run directly has no copy to fall behind.
-pub(crate) fn outdated_in(root: &SysRoot, exe: &Path, same_contents: &dyn Fn(&Path, &Path) -> bool) -> bool {
-    let Ok(plan) = InstallerProbe::plan_in(root, exe, &|_, _| true) else { return false };
-    if plan.console.is_some() || plan.detection.greetd.command.as_deref().is_some_and(|c| plan.kiosk.outdated_command(&plan.greeter, c)) {
+pub(crate) fn outdated_in(
+    root: &SysRoot,
+    exe: &Path,
+    same_contents: &dyn Fn(&Path, &Path) -> bool,
+) -> bool {
+    let Ok(plan) = InstallerProbe::plan_in(root, exe, &|_, _| true) else {
+        return false;
+    };
+    if plan.console.is_some()
+        || plan
+            .detection
+            .greetd
+            .command
+            .as_deref()
+            .is_some_and(|c| plan.kiosk.outdated_command(&plan.greeter, c))
+    {
         return true;
     }
     let copy = crate::install::INSTALLED_EXE;

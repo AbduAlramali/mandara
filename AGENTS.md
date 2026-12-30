@@ -541,6 +541,10 @@ Every user-facing change updates its docs in the same change:
 - The installer's per-distribution package tables
   (`crates/mandara-install/src/packages.rs`) when a runtime dependency
   changes.
+- [FORK_NOTES.md](FORK_NOTES.md): fork-specific behavior and workflow
+  changes that differ from upstream (`theHamdiz/mandara`). Update it when
+  changing fork-only features (greeter multi-monitor/NixOS flow, sync/release
+  automation). Follow its upstream-merge checklist to avoid losing fork work.
 
 ## Commits and pull requests
 

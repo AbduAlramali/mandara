@@ -46,8 +46,14 @@ pub enum ErrorType {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Response {
     Success,
-    Error { error_type: ErrorType, description: String },
-    AuthMessage { auth_message_type: AuthMessageType, auth_message: String },
+    Error {
+        error_type: ErrorType,
+        description: String,
+    },
+    AuthMessage {
+        auth_message_type: AuthMessageType,
+        auth_message: String,
+    },
 }
 
 /// Largest response we accept (greetd's are tiny).
@@ -71,7 +77,10 @@ pub fn read_response(r: &mut impl Read) -> io::Result<Response> {
     r.read_exact(&mut len)?;
     let len = u32::from_ne_bytes(len);
     if len > MAX_MESSAGE {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, format!("greetd message of {len} bytes")));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("greetd message of {len} bytes"),
+        ));
     }
     let mut body = vec![0u8; len as usize];
     r.read_exact(&mut body)?;
@@ -105,7 +114,11 @@ impl GreetdSocket {
     }
 
     fn connect_with_timeout(path: &Path, timeout: std::time::Duration) -> io::Result<Self> {
-        let mut socket = Self { path: path.to_path_buf(), timeout, stream: None };
+        let mut socket = Self {
+            path: path.to_path_buf(),
+            timeout,
+            stream: None,
+        };
         socket.stream = Some(socket.open()?);
         Ok(socket)
     }
@@ -119,7 +132,12 @@ impl GreetdSocket {
 
     /// Connects to `$GREETD_SOCK`.
     pub fn from_env() -> io::Result<Self> {
-        let path = std::env::var_os("GREETD_SOCK").ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "GREETD_SOCK is not set (not started by greetd)"))?;
+        let path = std::env::var_os("GREETD_SOCK").ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "GREETD_SOCK is not set (not started by greetd)",
+            )
+        })?;
         Self::connect(Path::new(&path))
     }
 }
@@ -131,7 +149,9 @@ impl Transport for GreetdSocket {
             None => self.open()?,
         };
         let mut msg = encode(req)?;
-        let res = stream.write_all(&msg).and_then(|_| read_response(&mut stream));
+        let res = stream
+            .write_all(&msg)
+            .and_then(|_| read_response(&mut stream));
         wipe_bytes(&mut msg);
         match res {
             Ok(res) => {
@@ -139,7 +159,14 @@ impl Transport for GreetdSocket {
                 Ok(res)
             }
             // A socket read that timed out reports "would block"; say what happened.
-            Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => Err(io::ErrorKind::TimedOut.into()),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) =>
+            {
+                Err(io::ErrorKind::TimedOut.into())
+            }
             Err(e) => Err(e),
         }
     }
@@ -158,7 +185,10 @@ pub struct DemoGreetd {
 
 impl DemoGreetd {
     pub fn with_delay(delay: std::time::Duration) -> Self {
-        Self { delay, ..Default::default() }
+        Self {
+            delay,
+            ..Default::default()
+        }
     }
 }
 
@@ -169,16 +199,25 @@ impl Transport for DemoGreetd {
             Request::CreateSession { username } => {
                 self.user = Some(username.clone());
                 self.prompted = true;
-                Response::AuthMessage { auth_message_type: AuthMessageType::Secret, auth_message: "Password:".into() }
+                Response::AuthMessage {
+                    auth_message_type: AuthMessageType::Secret,
+                    auth_message: "Password:".into(),
+                }
             }
             Request::PostAuthMessageResponse { response } => {
                 if !self.prompted {
-                    return Ok(Response::Error { error_type: ErrorType::Error, description: "no prompt pending".into() });
+                    return Ok(Response::Error {
+                        error_type: ErrorType::Error,
+                        description: "no prompt pending".into(),
+                    });
                 }
                 self.prompted = false;
                 match response.as_deref() {
                     Some(p) if !p.is_empty() && p != "wrong" => Response::Success,
-                    _ => Response::Error { error_type: ErrorType::AuthError, description: "Authentication failed".into() },
+                    _ => Response::Error {
+                        error_type: ErrorType::AuthError,
+                        description: "Authentication failed".into(),
+                    },
                 }
             }
             Request::StartSession { .. } => Response::Success,
@@ -218,7 +257,10 @@ pub struct Conversation<T: Transport> {
 
 impl<T: Transport> Conversation<T> {
     pub fn new(transport: T) -> Self {
-        Self { transport, active: false }
+        Self {
+            transport,
+            active: false,
+        }
     }
 
     /// Starts a login for `user`, answering the first secret prompt with
@@ -228,7 +270,9 @@ impl<T: Transport> Conversation<T> {
             self.cancel();
         }
         self.active = true;
-        let res = self.transport.roundtrip(&Request::CreateSession { username: user.to_string() });
+        let res = self.transport.roundtrip(&Request::CreateSession {
+            username: user.to_string(),
+        });
         self.drive(res, secret)
     }
 
@@ -240,7 +284,10 @@ impl<T: Transport> Conversation<T> {
 
     /// Starts the session (after [`Step::Authenticated`]).
     pub fn start(&mut self, cmd: Vec<String>, env: Vec<String>) -> Result<(), String> {
-        match self.transport.roundtrip(&Request::StartSession { cmd, env }) {
+        match self
+            .transport
+            .roundtrip(&Request::StartSession { cmd, env })
+        {
             Ok(Response::Success) => {
                 // The login screen paints the console itself right before it
                 // exits (`crate::console`), after fading to its colour.
@@ -285,7 +332,11 @@ impl<T: Transport> Conversation<T> {
         out
     }
 
-    fn drive_prompts(&mut self, mut res: io::Result<Response>, secret: &mut Option<String>) -> (Step, Notes) {
+    fn drive_prompts(
+        &mut self,
+        mut res: io::Result<Response>,
+        secret: &mut Option<String>,
+    ) -> (Step, Notes) {
         let mut notes = Notes::default();
         // A PAM stack may interleave many info/error messages; bound it.
         for _ in 0..64 {
@@ -295,7 +346,10 @@ impl<T: Transport> Conversation<T> {
                     return (Step::Failed(e.to_string()), notes);
                 }
                 Ok(Response::Success) => return (Step::Authenticated, notes),
-                Ok(Response::Error { error_type, description }) => {
+                Ok(Response::Error {
+                    error_type,
+                    description,
+                }) => {
                     self.cancel();
                     let step = match error_type {
                         ErrorType::AuthError => Step::Denied(description),
@@ -303,11 +357,18 @@ impl<T: Transport> Conversation<T> {
                     };
                     return (step, notes);
                 }
-                Ok(Response::AuthMessage { auth_message_type, auth_message }) => match auth_message_type {
+                Ok(Response::AuthMessage {
+                    auth_message_type,
+                    auth_message,
+                }) => match auth_message_type {
                     AuthMessageType::Info | AuthMessageType::Error => {
                         let text = auth_message.trim().to_string();
                         if !text.is_empty() {
-                            if auth_message_type == AuthMessageType::Info { notes.info.push(text) } else { notes.errors.push(text) }
+                            if auth_message_type == AuthMessageType::Info {
+                                notes.info.push(text)
+                            } else {
+                                notes.errors.push(text)
+                            }
                         }
                         res = self.answer(None);
                     }
@@ -315,13 +376,22 @@ impl<T: Transport> Conversation<T> {
                         res = self.answer(secret.take());
                     }
                     kind => {
-                        return (Step::Prompt { secret: kind == AuthMessageType::Secret, message: auth_message.trim().to_string() }, notes);
+                        return (
+                            Step::Prompt {
+                                secret: kind == AuthMessageType::Secret,
+                                message: auth_message.trim().to_string(),
+                            },
+                            notes,
+                        );
                     }
                 },
             }
         }
         self.cancel();
-        (Step::Failed("too many authentication messages".into()), notes)
+        (
+            Step::Failed("too many authentication messages".into()),
+            notes,
+        )
     }
 }
 
@@ -355,11 +425,27 @@ mod tests {
     #[test]
     fn requests_serialize_like_greetd_expects() {
         let j = |r: &Request| serde_json::to_string(r).unwrap();
-        assert_eq!(j(&Request::CreateSession { username: "hamdi".into() }), r#"{"type":"create_session","username":"hamdi"}"#);
-        assert_eq!(j(&Request::PostAuthMessageResponse { response: Some("pw".into()) }), r#"{"type":"post_auth_message_response","response":"pw"}"#);
-        assert_eq!(j(&Request::PostAuthMessageResponse { response: None }), r#"{"type":"post_auth_message_response","response":null}"#);
         assert_eq!(
-            j(&Request::StartSession { cmd: vec!["niri-session".into()], env: vec!["XDG_SESSION_TYPE=wayland".into()] }),
+            j(&Request::CreateSession {
+                username: "hamdi".into()
+            }),
+            r#"{"type":"create_session","username":"hamdi"}"#
+        );
+        assert_eq!(
+            j(&Request::PostAuthMessageResponse {
+                response: Some("pw".into())
+            }),
+            r#"{"type":"post_auth_message_response","response":"pw"}"#
+        );
+        assert_eq!(
+            j(&Request::PostAuthMessageResponse { response: None }),
+            r#"{"type":"post_auth_message_response","response":null}"#
+        );
+        assert_eq!(
+            j(&Request::StartSession {
+                cmd: vec!["niri-session".into()],
+                env: vec!["XDG_SESSION_TYPE=wayland".into()]
+            }),
             r#"{"type":"start_session","cmd":["niri-session"],"env":["XDG_SESSION_TYPE=wayland"]}"#
         );
         assert_eq!(j(&Request::CancelSession), r#"{"type":"cancel_session"}"#);
@@ -371,11 +457,19 @@ mod tests {
         assert_eq!(p(r#"{"type":"success"}"#), Response::Success);
         assert_eq!(
             p(r#"{"type":"error","error_type":"auth_error","description":"nope"}"#),
-            Response::Error { error_type: ErrorType::AuthError, description: "nope".into() }
+            Response::Error {
+                error_type: ErrorType::AuthError,
+                description: "nope".into()
+            }
         );
         assert_eq!(
-            p(r#"{"type":"auth_message","auth_message_type":"secret","auth_message":"Password: "}"#),
-            Response::AuthMessage { auth_message_type: AuthMessageType::Secret, auth_message: "Password: ".into() }
+            p(
+                r#"{"type":"auth_message","auth_message_type":"secret","auth_message":"Password: "}"#
+            ),
+            Response::AuthMessage {
+                auth_message_type: AuthMessageType::Secret,
+                auth_message: "Password: ".into()
+            }
         );
     }
 
@@ -408,14 +502,29 @@ mod tests {
             let mut body = vec![0u8; u32::from_ne_bytes(len) as usize];
             s.read_exact(&mut body).unwrap();
             let req: Request = serde_json::from_slice(&body).unwrap();
-            assert_eq!(req, Request::CreateSession { username: "alice".into() });
+            assert_eq!(
+                req,
+                Request::CreateSession {
+                    username: "alice".into()
+                }
+            );
             let reply = br#"{"type":"auth_message","auth_message_type":"secret","auth_message":"Password:"}"#;
             s.write_all(&(reply.len() as u32).to_ne_bytes()).unwrap();
             s.write_all(reply).unwrap();
         });
         let mut sock = GreetdSocket::connect(&path).unwrap();
-        let res = sock.roundtrip(&Request::CreateSession { username: "alice".into() }).unwrap();
-        assert!(matches!(res, Response::AuthMessage { auth_message_type: AuthMessageType::Secret, .. }));
+        let res = sock
+            .roundtrip(&Request::CreateSession {
+                username: "alice".into(),
+            })
+            .unwrap();
+        assert!(matches!(
+            res,
+            Response::AuthMessage {
+                auth_message_type: AuthMessageType::Secret,
+                ..
+            }
+        ));
         server.join().unwrap();
     }
 
@@ -447,10 +556,15 @@ mod tests {
             done_rx.recv().unwrap();
             drop(silent);
         });
-        let mut sock = GreetdSocket::connect_with_timeout(&path, std::time::Duration::from_millis(100)).unwrap();
+        let mut sock =
+            GreetdSocket::connect_with_timeout(&path, std::time::Duration::from_millis(100))
+                .unwrap();
         let err = sock.roundtrip(&Request::CancelSession).unwrap_err();
         assert_eq!(err.kind(), io::ErrorKind::TimedOut);
-        assert_eq!(sock.roundtrip(&Request::CancelSession).unwrap(), Response::Success);
+        assert_eq!(
+            sock.roundtrip(&Request::CancelSession).unwrap(),
+            Response::Success
+        );
         done_tx.send(()).unwrap();
         server.join().unwrap();
     }
@@ -468,24 +582,47 @@ mod tests {
         }
     }
 
-    fn script(replies: Vec<Response>) -> (Conversation<Script>, std::sync::Arc<std::sync::Mutex<Vec<Request>>>) {
+    fn script(
+        replies: Vec<Response>,
+    ) -> (
+        Conversation<Script>,
+        std::sync::Arc<std::sync::Mutex<Vec<Request>>>,
+    ) {
         let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-        (Conversation::new(Script { replies: replies.into(), seen: seen.clone() }), seen)
+        (
+            Conversation::new(Script {
+                replies: replies.into(),
+                seen: seen.clone(),
+            }),
+            seen,
+        )
     }
 
     fn msg(kind: AuthMessageType, text: &str) -> Response {
-        Response::AuthMessage { auth_message_type: kind, auth_message: text.into() }
+        Response::AuthMessage {
+            auth_message_type: kind,
+            auth_message: text.into(),
+        }
     }
 
     #[test]
     fn password_login_answers_the_secret_prompt() {
-        let (mut c, seen) = script(vec![msg(AuthMessageType::Secret, "Password:"), Response::Success, Response::Success]);
+        let (mut c, seen) = script(vec![
+            msg(AuthMessageType::Secret, "Password:"),
+            Response::Success,
+            Response::Success,
+        ]);
         let (step, notes) = c.begin("alice", Some("hunter2".into()));
         assert_eq!(step, Step::Authenticated);
         assert_eq!(notes, Notes::default());
         c.start(vec!["sway".into()], vec![]).unwrap();
         let seen = seen.lock().unwrap();
-        assert_eq!(seen[1], Request::PostAuthMessageResponse { response: Some("hunter2".into()) });
+        assert_eq!(
+            seen[1],
+            Request::PostAuthMessageResponse {
+                response: Some("hunter2".into())
+            }
+        );
         assert!(matches!(seen[2], Request::StartSession { .. }));
     }
 
@@ -499,31 +636,62 @@ mod tests {
             Response::Success,
         ]);
         let (step, notes) = c.begin("bob", Some("pw".into()));
-        assert_eq!(step, Step::Prompt { secret: false, message: "Verification code:".into() });
+        assert_eq!(
+            step,
+            Step::Prompt {
+                secret: false,
+                message: "Verification code:".into()
+            }
+        );
         assert_eq!(notes.info, vec!["Welcome back".to_string()]);
-        assert_eq!(notes.errors, vec!["Your password expires in 3 days".to_string()]);
+        assert_eq!(
+            notes.errors,
+            vec!["Your password expires in 3 days".to_string()]
+        );
         let (step, _) = c.respond(Some("123456".into()));
         assert_eq!(step, Step::Authenticated);
         let seen = seen.lock().unwrap();
         // Info and error messages are acknowledged with a null response.
         assert_eq!(seen[1], Request::PostAuthMessageResponse { response: None });
-        assert_eq!(seen[2], Request::PostAuthMessageResponse { response: Some("pw".into()) });
+        assert_eq!(
+            seen[2],
+            Request::PostAuthMessageResponse {
+                response: Some("pw".into())
+            }
+        );
         assert_eq!(seen[3], Request::PostAuthMessageResponse { response: None });
-        assert_eq!(seen[4], Request::PostAuthMessageResponse { response: Some("123456".into()) });
+        assert_eq!(
+            seen[4],
+            Request::PostAuthMessageResponse {
+                response: Some("123456".into())
+            }
+        );
     }
 
     #[test]
     fn second_secret_prompt_goes_to_the_ui() {
-        let (mut c, _) = script(vec![msg(AuthMessageType::Secret, "Password:"), msg(AuthMessageType::Secret, "New password:")]);
+        let (mut c, _) = script(vec![
+            msg(AuthMessageType::Secret, "Password:"),
+            msg(AuthMessageType::Secret, "New password:"),
+        ]);
         let (step, _) = c.begin("carol", Some("old".into()));
-        assert_eq!(step, Step::Prompt { secret: true, message: "New password:".into() });
+        assert_eq!(
+            step,
+            Step::Prompt {
+                secret: true,
+                message: "New password:".into()
+            }
+        );
     }
 
     #[test]
     fn auth_failure_cancels_the_session() {
         let (mut c, seen) = script(vec![
             msg(AuthMessageType::Secret, "Password:"),
-            Response::Error { error_type: ErrorType::AuthError, description: "Authentication failed".into() },
+            Response::Error {
+                error_type: ErrorType::AuthError,
+                description: "Authentication failed".into(),
+            },
         ]);
         let (step, _) = c.begin("dave", Some("bad".into()));
         assert_eq!(step, Step::Denied("Authentication failed".into()));
@@ -537,9 +705,18 @@ mod tests {
         let mut c = Conversation::new(DemoGreetd::default());
         assert_eq!(c.begin("me", Some("demo".into())).0, Step::Authenticated);
         assert!(c.start(vec!["true".into()], vec![]).is_ok());
-        assert!(matches!(c.begin("me", Some(String::new())).0, Step::Denied(_)));
-        assert!(matches!(c.begin("me", Some("wrong".into())).0, Step::Denied(_)));
-        assert_eq!(c.begin("me", Some("anything".into())).0, Step::Authenticated);
+        assert!(matches!(
+            c.begin("me", Some(String::new())).0,
+            Step::Denied(_)
+        ));
+        assert!(matches!(
+            c.begin("me", Some("wrong".into())).0,
+            Step::Denied(_)
+        ));
+        assert_eq!(
+            c.begin("me", Some("anything".into())).0,
+            Step::Authenticated
+        );
     }
 
     #[test]

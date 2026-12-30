@@ -12,7 +12,7 @@
 
 use std::time::Duration;
 
-use image::{Rgba, RgbaImage, RgbImage};
+use image::{RgbImage, Rgba, RgbaImage};
 
 use super::{OUTPUT, Sandbox, demo};
 use crate::{Result, opt};
@@ -33,32 +33,65 @@ pub fn matte(sb: &Sandbox, args: &[String]) -> Result<()> {
     let out = args.first().filter(|a| !a.starts_with("--")).ok_or(usage)?;
     let region = match args.iter().position(|a| a == "--region") {
         Some(i) => {
-            let n: Vec<u32> = args.get(i + 1..i + 5).ok_or(usage)?.iter().map(|v| v.parse().map_err(|_| usage)).collect::<std::result::Result<_, _>>()?;
+            let n: Vec<u32> = args
+                .get(i + 1..i + 5)
+                .ok_or(usage)?
+                .iter()
+                .map(|v| v.parse().map_err(|_| usage))
+                .collect::<std::result::Result<_, _>>()?;
             Some((n[0], n[1], n[2], n[3]))
         }
         None => None,
     };
-    let margin = opt(args, "--margin").map(|m| m.parse::<u32>().map_err(|_| usage)).transpose()?;
+    let margin = opt(args, "--margin")
+        .map(|m| m.parse::<u32>().map_err(|_| usage))
+        .transpose()?;
 
     let (black, white) = demo::matte_paths(sb);
     let cap = sb.root.join("cap");
     std::fs::create_dir_all(&cap).map_err(|e| e.to_string())?;
     let mut shots = Vec::new();
     for (wall, name) in [(black, "matte-black.png"), (white, "matte-white.png")] {
-        sb.msg(&["wallpaper".into(), "output".into(), OUTPUT.into(), wall.display().to_string()], true)?;
+        sb.msg(
+            &[
+                "wallpaper".into(),
+                "output".into(),
+                OUTPUT.into(),
+                wall.display().to_string(),
+            ],
+            true,
+        )?;
         std::thread::sleep(WALLPAPER_SETTLE);
         let path = super::shot(sb, &cap.join(name).display().to_string())?;
-        shots.push(image::open(&path).map_err(|e| format!("{}: {e}", path.display()))?.to_rgb8());
+        shots.push(
+            image::open(&path)
+                .map_err(|e| format!("{}: {e}", path.display()))?
+                .to_rgb8(),
+        );
     }
-    sb.msg(&["wallpaper".into(), "output".into(), OUTPUT.into(), "clear".into()], true)?;
-    let img = compose(&shots[0], &shots[1], region, margin).ok_or("nothing to cut out: no opaque surface in the region")?;
+    sb.msg(
+        &[
+            "wallpaper".into(),
+            "output".into(),
+            OUTPUT.into(),
+            "clear".into(),
+        ],
+        true,
+    )?;
+    let img = compose(&shots[0], &shots[1], region, margin)
+        .ok_or("nothing to cut out: no opaque surface in the region")?;
     img.save(out).map_err(|e| format!("{out}: {e}"))?;
     println!("{out} {}x{}", img.width(), img.height());
     Ok(())
 }
 
 /// The cut-out from shots over black (`b`) and white (`w`).
-fn compose(b: &RgbImage, w: &RgbImage, region: Option<(u32, u32, u32, u32)>, margin: Option<u32>) -> Option<RgbaImage> {
+fn compose(
+    b: &RgbImage,
+    w: &RgbImage,
+    region: Option<(u32, u32, u32, u32)>,
+    margin: Option<u32>,
+) -> Option<RgbaImage> {
     let (width, height) = b.dimensions();
     let (x0, y0, x1, y1) = region.unwrap_or((0, 0, width, height));
     let (x1, y1) = (x1.min(width).min(w.width()), y1.min(height).min(w.height()));
@@ -69,7 +102,10 @@ fn compose(b: &RgbImage, w: &RgbImage, region: Option<(u32, u32, u32, u32)>, mar
     for y in 0..rh {
         for x in 0..rw {
             let (pb, pw) = (b.get_pixel(x0 + x, y0 + y).0, w.get_pixel(x0 + x, y0 + y).0);
-            let diff = (0..3).map(|i| f32::from(pw[i]) - f32::from(pb[i])).sum::<f32>() / 3.0;
+            let diff = (0..3)
+                .map(|i| f32::from(pw[i]) - f32::from(pb[i]))
+                .sum::<f32>()
+                / 3.0;
             let a = (1.0 - diff / f32::from(u8::MAX)).clamp(0.0, 1.0);
             alpha[idx(x, y)] = a;
             cut[idx(x, y)] = ((a - ALPHA_CUT) / (ALPHA_SOLID - ALPHA_CUT)).clamp(0.0, 1.0);
@@ -104,8 +140,19 @@ fn compose(b: &RgbImage, w: &RgbImage, region: Option<(u32, u32, u32, u32)>, mar
         let (sx, sy) = (l + x, t + y);
         let (a, c) = (alpha[idx(sx, sy)], cut[idx(sx, sy)]);
         let src = b.get_pixel(x0 + sx, y0 + sy).0;
-        let color = |v: u8| if c >= 1.0 { v } else { (f32::from(v) / a.max(MIN_ALPHA)).clamp(0.0, f32::from(u8::MAX)) as u8 };
-        *px = Rgba([color(src[0]), color(src[1]), color(src[2]), (c * f32::from(u8::MAX)) as u8]);
+        let color = |v: u8| {
+            if c >= 1.0 {
+                v
+            } else {
+                (f32::from(v) / a.max(MIN_ALPHA)).clamp(0.0, f32::from(u8::MAX)) as u8
+            }
+        };
+        *px = Rgba([
+            color(src[0]),
+            color(src[1]),
+            color(src[2]),
+            (c * f32::from(u8::MAX)) as u8,
+        ]);
     }
     Some(out)
 }
@@ -145,6 +192,9 @@ mod tests {
         }
         w.put_pixel(5, 5, Rgb([255, 255, 255]));
         assert!(compose(&b, &w, None, None).unwrap().get_pixel(3, 3).0[3] < u8::MAX);
-        assert_eq!(compose(&b, &w, None, Some(2)).unwrap().get_pixel(3, 3).0[3], u8::MAX);
+        assert_eq!(
+            compose(&b, &w, None, Some(2)).unwrap().get_pixel(3, 3).0[3],
+            u8::MAX
+        );
     }
 }

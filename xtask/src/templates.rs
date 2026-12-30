@@ -48,7 +48,10 @@ mod format;
 /// The shell's own template-manifest reader: a snapshot is checked the way
 /// the shell reads it, so a release never ships a catalog it refuses.
 #[path = "../../crates/mandara-services/src/app_themes/manifest.rs"]
-#[expect(dead_code, reason = "the shell's whole manifest module; the sync uses its reader, not its user-template entry points")]
+#[expect(
+    dead_code,
+    reason = "the shell's whole manifest module; the sync uses its reader, not its user-template entry points"
+)]
 mod manifest;
 
 use std::collections::BTreeMap;
@@ -89,8 +92,16 @@ struct Upstream {
     branch: &'static str,
 }
 
-const COMMUNITY: Upstream = Upstream { catalog: "community", repository: "noctalia-dev/community-templates", branch: "main" };
-const OFFICIAL: Upstream = Upstream { catalog: "official", repository: "noctalia-dev/noctalia", branch: "main" };
+const COMMUNITY: Upstream = Upstream {
+    catalog: "community",
+    repository: "noctalia-dev/community-templates",
+    branch: "main",
+};
+const OFFICIAL: Upstream = Upstream {
+    catalog: "official",
+    repository: "noctalia-dev/noctalia",
+    branch: "main",
+};
 /// Shared assets from the official repository, not offered as templates.
 const ASSETS: &str = "assets";
 const FIREFOX: &str = "firefox";
@@ -100,7 +111,10 @@ const OFFICIAL_DOCUMENT: &str = "builtin.toml";
 /// the names the installer writes.
 const FIREFOX_FILES: &[(&str, &str)] = &[
     ("assets/firefox_theme/css/userChrome.css", "userChrome.css"),
-    ("assets/firefox_theme/css/userContent.css", "userContent.css"),
+    (
+        "assets/firefox_theme/css/userContent.css",
+        "userContent.css",
+    ),
     ("LICENSE", "LICENSE"),
 ];
 
@@ -139,7 +153,9 @@ pub struct Output {
 pub fn templates(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
         Some("sync") => sync(&args[1..]),
-        _ => Err("usage: cargo xtask templates sync [--check | --pinned] [--keep-on-failure]".into()),
+        _ => {
+            Err("usage: cargo xtask templates sync [--check | --pinned] [--keep-on-failure]".into())
+        }
     }
 }
 
@@ -148,11 +164,18 @@ fn sync(args: &[String]) -> Result<()> {
     if flag(args, "--check") {
         return check(&dir, flag(args, "--keep-on-failure"));
     }
-    let pinned = if flag(args, "--pinned") { Some(recorded(&dir)?) } else { None };
+    let pinned = if flag(args, "--pinned") {
+        Some(recorded(&dir)?)
+    } else {
+        None
+    };
     let fetched = (|| -> Result<(Snapshot, Snapshot)> {
         let agent = agent();
         let commit = |upstream: &Upstream| match &pinned {
-            Some(commits) => commits.get(upstream.catalog).cloned().ok_or_else(|| format!("{SOURCES_FILE} records no {} commit", upstream.catalog)),
+            Some(commits) => commits
+                .get(upstream.catalog)
+                .cloned()
+                .ok_or_else(|| format!("{SOURCES_FILE} records no {} commit", upstream.catalog)),
             None => head(&agent, upstream),
         };
         let community = download(&agent, &COMMUNITY, &commit(&COMMUNITY)?, wanted_community)?;
@@ -163,7 +186,9 @@ fn sync(args: &[String]) -> Result<()> {
     let (community, official) = match fetched {
         Ok(snapshots) => snapshots,
         Err(error) if keep_on_failure => {
-            warn(&format!("could not download the app templates, keeping the committed snapshot: {error}"));
+            warn(&format!(
+                "could not download the app templates, keeping the committed snapshot: {error}"
+            ));
             return Ok(());
         }
         Err(error) => return Err(error),
@@ -173,7 +198,12 @@ fn sync(args: &[String]) -> Result<()> {
     };
     let bundle = Bundle::parse(&output.bundle)?;
     for catalog in &bundle.catalogs {
-        println!("{:<10} {} {:>4} folders", catalog.id, catalog.commit, catalog.packages.len());
+        println!(
+            "{:<10} {} {:>4} folders",
+            catalog.id,
+            catalog.commit,
+            catalog.packages.len()
+        );
     }
     println!(
         "{}: {} bytes, {}",
@@ -191,7 +221,12 @@ fn sync(args: &[String]) -> Result<()> {
 /// failed download: a release never fails because upstream broke. A write
 /// that failed and couldn't put the committed files back is an error even
 /// then: that snapshot is no longer whole.
-fn refresh(dir: &Path, community: &Snapshot, official: &Snapshot, keep_on_failure: bool) -> Result<Option<(Output, bool)>> {
+fn refresh(
+    dir: &Path,
+    community: &Snapshot,
+    official: &Snapshot,
+    keep_on_failure: bool,
+) -> Result<Option<(Output, bool)>> {
     refresh_with(dir, community, official, keep_on_failure, write)
 }
 
@@ -206,7 +241,9 @@ fn refresh_with(
     let output = match build(community, official) {
         Ok(output) => output,
         Err(error) if keep_on_failure => {
-            warn(&format!("could not build the app templates, keeping the committed snapshot: {error}"));
+            warn(&format!(
+                "could not build the app templates, keeping the committed snapshot: {error}"
+            ));
             return Ok(None);
         }
         Err(error) => return Err(error),
@@ -214,7 +251,10 @@ fn refresh_with(
     match write(dir, &output) {
         Ok(changed) => Ok(Some((output, changed))),
         Err(failed) if keep_on_failure && failed.restored => {
-            warn(&format!("could not write the app templates, keeping the committed snapshot: {}", failed.message));
+            warn(&format!(
+                "could not write the app templates, keeping the committed snapshot: {}",
+                failed.message
+            ));
             Ok(None)
         }
         Err(failed) => Err(failed.message),
@@ -223,7 +263,12 @@ fn refresh_with(
 
 /// The official templates' licence, which must still be MIT.
 fn licence(official: &Snapshot) -> Result<Vec<u8>> {
-    let license = official.files.iter().find(|file| file.path == "LICENSE").map(|file| file.bytes.clone()).unwrap_or_default();
+    let license = official
+        .files
+        .iter()
+        .find(|file| file.path == "LICENSE")
+        .map(|file| file.bytes.clone())
+        .unwrap_or_default();
     if !String::from_utf8_lossy(&license).contains("MIT License") {
         return Err("the official templates' LICENSE is no longer the MIT licence; review it before bundling".into());
     }
@@ -245,7 +290,10 @@ fn check(dir: &Path, keep_on_failure: bool) -> Result<()> {
             }
             Err(error) => return Err(error),
         };
-        let bundled = recorded.get(upstream.catalog).map(String::as_str).unwrap_or_default();
+        let bundled = recorded
+            .get(upstream.catalog)
+            .map(String::as_str)
+            .unwrap_or_default();
         if current == bundled {
             println!("{:<10} up to date at {current}", upstream.catalog);
         } else {
@@ -256,7 +304,10 @@ fn check(dir: &Path, keep_on_failure: bool) -> Result<()> {
     if moved.is_empty() {
         Ok(())
     } else {
-        Err(format!("upstream moved ({}); run `cargo xtask templates sync`", moved.join(", ")))
+        Err(format!(
+            "upstream moved ({}); run `cargo xtask templates sync`",
+            moved.join(", ")
+        ))
     }
 }
 
@@ -270,7 +321,9 @@ fn committed(dir: &Path) -> Result<BTreeMap<String, String>> {
     let recorded = recorded(dir)?;
     for (id, commit) in &recorded {
         if bundle.catalog(id).map(|catalog| catalog.commit) != Some(commit.as_str()) {
-            return Err(format!("{SOURCES_FILE} and {BUNDLE_FILE} disagree about the {id} commit"));
+            return Err(format!(
+                "{SOURCES_FILE} and {BUNDLE_FILE} disagree about the {id} commit"
+            ));
         }
     }
     Ok(recorded)
@@ -295,9 +348,14 @@ fn recorded(dir: &Path) -> Result<BTreeMap<String, String>> {
         id: String,
         commit: String,
     }
-    let text = std::fs::read_to_string(dir.join(SOURCES_FILE)).map_err(|e| format!("{SOURCES_FILE}: {e}"))?;
+    let text = std::fs::read_to_string(dir.join(SOURCES_FILE))
+        .map_err(|e| format!("{SOURCES_FILE}: {e}"))?;
     let sources: Sources = toml::from_str(&text).map_err(|e| format!("{SOURCES_FILE}: {e}"))?;
-    Ok(sources.catalog.into_iter().map(|catalog| (catalog.id, catalog.commit)).collect())
+    Ok(sources
+        .catalog
+        .into_iter()
+        .map(|catalog| (catalog.id, catalog.commit))
+        .collect())
 }
 
 fn agent() -> ureq::Agent {
@@ -309,17 +367,31 @@ fn agent() -> ureq::Agent {
 }
 
 fn get(agent: &ureq::Agent, url: &str, limit: u64) -> Result<impl Read> {
-    let response = agent.get(url).header("User-Agent", USER_AGENT).call().map_err(|e| format!("{url}: {e}"))?;
-    Ok(response.into_body().into_with_config().limit(limit).reader())
+    let response = agent
+        .get(url)
+        .header("User-Agent", USER_AGENT)
+        .call()
+        .map_err(|e| format!("{url}: {e}"))?;
+    Ok(response
+        .into_body()
+        .into_with_config()
+        .limit(limit)
+        .reader())
 }
 
 /// The commit a branch points at, from git's own ref advertisement (no
 /// API call, so no rate limit and no token).
 fn head(agent: &ureq::Agent, upstream: &Upstream) -> Result<String> {
-    let url = format!("https://github.com/{}.git/info/refs?service=git-upload-pack", upstream.repository);
+    let url = format!(
+        "https://github.com/{}.git/info/refs?service=git-upload-pack",
+        upstream.repository
+    );
     let mut text = String::new();
-    get(agent, &url, MAX_REFS_BYTES)?.read_to_string(&mut text).map_err(|e| format!("{url}: {e}"))?;
-    branch_commit(&text, upstream.branch).ok_or_else(|| format!("{} has no branch {}", upstream.repository, upstream.branch))
+    get(agent, &url, MAX_REFS_BYTES)?
+        .read_to_string(&mut text)
+        .map_err(|e| format!("{url}: {e}"))?;
+    branch_commit(&text, upstream.branch)
+        .ok_or_else(|| format!("{} has no branch {}", upstream.repository, upstream.branch))
 }
 
 /// Finds `refs/heads/<branch>` in a smart-HTTP ref advertisement.
@@ -331,18 +403,31 @@ fn branch_commit(advertisement: &str, branch: &str) -> Option<String> {
         let line = line.get(4..)?;
         let (commit, name) = line.split_once(' ')?;
         let name = name.split('\0').next()?;
-        (name == wanted && commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit())).then(|| commit.to_string())
+        (name == wanted && commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| commit.to_string())
     })
 }
 
-fn download(agent: &ureq::Agent, upstream: &Upstream, commit: &str, wanted: fn(&str) -> bool) -> Result<Snapshot> {
+fn download(
+    agent: &ureq::Agent,
+    upstream: &Upstream,
+    commit: &str,
+    wanted: fn(&str) -> bool,
+) -> Result<Snapshot> {
     if commit.len() != 40 || !commit.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(format!("{}: {commit} is not a commit", upstream.repository));
     }
-    let url = format!("https://codeload.github.com/{}/tar.gz/{commit}", upstream.repository);
+    let url = format!(
+        "https://codeload.github.com/{}/tar.gz/{commit}",
+        upstream.repository
+    );
     eprintln!("downloading {url}");
     let Tarball { files, rejected } = read_tarball(get(agent, &url, MAX_TARBALL_BYTES)?, wanted)?;
-    Ok(Snapshot { commit: commit.to_string(), files, rejected })
+    Ok(Snapshot {
+        commit: commit.to_string(),
+        files,
+        rejected,
+    })
 }
 
 /// The regular files of a repository tarball whose path (below its one
@@ -359,8 +444,14 @@ pub fn read_tarball(reader: impl Read, wanted: fn(&str) -> bool) -> Result<Tarba
         if entry.header().entry_type() != tar::EntryType::Regular {
             continue;
         }
-        let path = entry.path().map_err(|e| format!("tarball: {e}"))?.to_string_lossy().into_owned();
-        let Some((_, path)) = path.split_once('/') else { continue };
+        let path = entry
+            .path()
+            .map_err(|e| format!("tarball: {e}"))?
+            .to_string_lossy()
+            .into_owned();
+        let Some((_, path)) = path.split_once('/') else {
+            continue;
+        };
         if !wanted(path) {
             continue;
         }
@@ -370,8 +461,14 @@ pub fn read_tarball(reader: impl Read, wanted: fn(&str) -> bool) -> Result<Tarba
         }
         let executable = entry.header().mode().map_err(|e| format!("{path}: {e}"))? & 0o111 != 0;
         let mut bytes = Vec::with_capacity(entry.size() as usize);
-        entry.read_to_end(&mut bytes).map_err(|e| format!("{path}: {e}"))?;
-        files.push(RepoFile { path: path.to_string(), executable, bytes });
+        entry
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("{path}: {e}"))?;
+        files.push(RepoFile {
+            path: path.to_string(),
+            executable,
+            bytes,
+        });
     }
     files.sort_by(|a, b| a.path.cmp(&b.path));
     rejected.sort();
@@ -387,11 +484,14 @@ fn screenshot(inside: &str) -> bool {
 
 /// A file inside a template folder (not the repository's own files).
 fn wanted_community(path: &str) -> bool {
-    path.split_once('/').is_some_and(|(folder, inside)| !folder.starts_with('.') && !screenshot(inside))
+    path.split_once('/')
+        .is_some_and(|(folder, inside)| !folder.starts_with('.') && !screenshot(inside))
 }
 
 fn wanted_official(path: &str) -> bool {
-    path.strip_prefix(OFFICIAL_TEMPLATES).is_some_and(|rest| !screenshot(rest.split_once('/').map_or(rest, |(_, inside)| inside))) || FIREFOX_FILES.iter().any(|(from, _)| *from == path)
+    path.strip_prefix(OFFICIAL_TEMPLATES)
+        .is_some_and(|rest| !screenshot(rest.split_once('/').map_or(rest, |(_, inside)| inside)))
+        || FIREFOX_FILES.iter().any(|(from, _)| *from == path)
 }
 
 /// A template folder on its way into the bundle.
@@ -404,39 +504,75 @@ struct Folder<'a> {
 }
 
 fn image(name: &str) -> bool {
-    name.rsplit_once('.').is_some_and(|(_, ext)| IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
+    name.rsplit_once('.')
+        .is_some_and(|(_, ext)| IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
 }
 
 /// Whether a file of `files` other than an image or a Markdown page names
 /// `file` (by its file name): a template uses it.
 fn used(files: &[(&str, bool, &[u8])], file: &str) -> bool {
     let base = file.rsplit('/').next().unwrap_or(file);
-    files.iter().any(|(other, _, bytes)| !image(other) && !other.to_ascii_lowercase().ends_with(".md") && bytes.windows(base.len()).any(|window| window == base.as_bytes()))
+    files.iter().any(|(other, _, bytes)| {
+        !image(other)
+            && !other.to_ascii_lowercase().ends_with(".md")
+            && bytes
+                .windows(base.len())
+                .any(|window| window == base.as_bytes())
+    })
 }
 
 /// Drops images no other file of the folder names (README pictures).
 fn drop_unused_images(files: &mut Vec<(&str, bool, &[u8])>) {
-    let keep: Vec<bool> = files.iter().map(|(name, _, _)| !image(name) || used(files, name)).collect();
+    let keep: Vec<bool> = files
+        .iter()
+        .map(|(name, _, _)| !image(name) || used(files, name))
+        .collect();
     let mut keep = keep.into_iter();
     files.retain(|_| keep.next().unwrap_or(true));
 }
 
 /// `[catalog.<folder>]`'s display name and category in `template.toml`.
 fn catalog_metadata(folder: &str, manifest: &[u8]) -> Result<(String, String)> {
-    let text = std::str::from_utf8(manifest).map_err(|_| format!("{folder}/template.toml is not UTF-8"))?;
-    let table: toml::Table = text.parse().map_err(|e| format!("{folder}/template.toml: {e}"))?;
+    let text = std::str::from_utf8(manifest)
+        .map_err(|_| format!("{folder}/template.toml is not UTF-8"))?;
+    let table: toml::Table = text
+        .parse()
+        .map_err(|e| format!("{folder}/template.toml: {e}"))?;
     let entry = table.get("catalog").and_then(|catalog| catalog.get(folder));
-    let field = |key: &str| entry.and_then(|entry| entry.get(key)).and_then(toml::Value::as_str).unwrap_or_default().trim().to_string();
+    let field = |key: &str| {
+        entry
+            .and_then(|entry| entry.get(key))
+            .and_then(toml::Value::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_string()
+    };
     let name = field("name");
-    Ok((if name.is_empty() { folder.to_string() } else { name }, field("category")))
+    Ok((
+        if name.is_empty() {
+            folder.to_string()
+        } else {
+            name
+        },
+        field("category"),
+    ))
 }
 
 /// Groups `files` (paths below `prefix`) into folders, sorted by folder.
-fn folders<'a>(files: &'a [RepoFile], prefix: &str) -> BTreeMap<&'a str, Vec<(&'a str, bool, &'a [u8])>> {
+fn folders<'a>(
+    files: &'a [RepoFile],
+    prefix: &str,
+) -> BTreeMap<&'a str, Vec<(&'a str, bool, &'a [u8])>> {
     let mut out: BTreeMap<&str, Vec<_>> = BTreeMap::new();
     for file in files {
-        if let Some((folder, name)) = file.path.strip_prefix(prefix).and_then(|path| path.split_once('/')) {
-            out.entry(folder).or_default().push((name, file.executable, file.bytes.as_slice()));
+        if let Some((folder, name)) = file
+            .path
+            .strip_prefix(prefix)
+            .and_then(|path| path.split_once('/'))
+        {
+            out.entry(folder)
+                .or_default()
+                .push((name, file.executable, file.bytes.as_slice()));
         }
     }
     out
@@ -450,9 +586,13 @@ fn compress(bytes: &[u8]) -> Result<Vec<u8>> {
 /// most one byte past the recorded length), so a frame only the reference
 /// decoder accepts fails here and not on a user's machine.
 fn inflate(compressed: &[u8], unpacked: u32) -> Result<Vec<u8>> {
-    let mut decoder = ruzstd::decoding::StreamingDecoder::new(compressed).map_err(|e| format!("zstd: {e}"))?;
+    let mut decoder =
+        ruzstd::decoding::StreamingDecoder::new(compressed).map_err(|e| format!("zstd: {e}"))?;
     let mut bytes = Vec::with_capacity(unpacked as usize);
-    (&mut decoder).take(u64::from(unpacked) + 1).read_to_end(&mut bytes).map_err(|e| format!("zstd: {e}"))?;
+    (&mut decoder)
+        .take(u64::from(unpacked) + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("zstd: {e}"))?;
     if bytes.len() != unpacked as usize {
         return Err("a bundle frame has the wrong length".into());
     }
@@ -498,10 +638,13 @@ pub fn build(community: &Snapshot, official: &Snapshot) -> Result<Output> {
             continue;
         }
         if let Some(path) = rejected_file(community, "", folder, &files) {
-            warn(&format!("skipping community/{folder}: {path} is larger than a template file can be"));
+            warn(&format!(
+                "skipping community/{folder}: {path} is larger than a template file can be"
+            ));
             continue;
         }
-        let Some((_, _, manifest)) = files.iter().find(|(name, _, _)| *name == "template.toml") else {
+        let Some((_, _, manifest)) = files.iter().find(|(name, _, _)| *name == "template.toml")
+        else {
             warn(&format!("skipping community/{folder}: no template.toml"));
             continue;
         };
@@ -510,7 +653,16 @@ pub fn build(community: &Snapshot, official: &Snapshot) -> Result<Output> {
         let packed = catalog_metadata(folder, manifest).and_then(|(name, category)| {
             shell_manifest(&format!("{folder}/template.toml"), manifest)?;
             drop_unused_images(&mut files);
-            package(Folder { folder, name, category, files }, &mut frame, &mut community_counts)
+            package(
+                Folder {
+                    folder,
+                    name,
+                    category,
+                    files,
+                },
+                &mut frame,
+                &mut community_counts,
+            )
         });
         match packed {
             Ok(package) => packages.push(package),
@@ -535,69 +687,170 @@ pub fn build(community: &Snapshot, official: &Snapshot) -> Result<Output> {
             continue;
         }
         if let Some(path) = rejected_file(official, OFFICIAL_TEMPLATES, folder, &files) {
-            warn(&format!("skipping official/{folder}: {path} is larger than a template file can be"));
+            warn(&format!(
+                "skipping official/{folder}: {path} is larger than a template file can be"
+            ));
             continue;
         }
         drop_unused_images(&mut files);
-        let mut fits = |bytes: &[u8], _: &mut Counts| frame_size(bytes).map(|unpacked| Frame { unpacked, ..Frame::default() });
-        match package(Folder { folder, name: String::new(), category: String::new(), files: files.clone() }, &mut fits, &mut Counts::default()) {
+        let mut fits = |bytes: &[u8], _: &mut Counts| {
+            frame_size(bytes).map(|unpacked| Frame {
+                unpacked,
+                ..Frame::default()
+            })
+        };
+        match package(
+            Folder {
+                folder,
+                name: String::new(),
+                category: String::new(),
+                files: files.clone(),
+            },
+            &mut fits,
+            &mut Counts::default(),
+        ) {
             Ok(_) => bundled.push((folder, files)),
             Err(error) => warn(&format!("skipping official/{folder}: {error}")),
         }
     }
     // The shared manifest lists only what was bundled: an app whose folder
     // was left out could be reviewed but never installed.
-    let document = official_document(&document.bytes, |folder| bundled.iter().any(|(name, _)| *name == folder))?;
+    let document = official_document(&document.bytes, |folder| {
+        bundled.iter().any(|(name, _)| *name == folder)
+    })?;
     let document_frame = frame(document.as_bytes(), &mut official_counts)?;
     let mut official_packages = Vec::with_capacity(bundled.len());
     for (folder, files) in bundled {
-        official_packages.push(package(Folder { folder, name: String::new(), category: String::new(), files }, &mut frame, &mut official_counts).map_err(|error| format!("official/{folder}: {error}"))?);
+        official_packages.push(
+            package(
+                Folder {
+                    folder,
+                    name: String::new(),
+                    category: String::new(),
+                    files,
+                },
+                &mut frame,
+                &mut official_counts,
+            )
+            .map_err(|error| format!("official/{folder}: {error}"))?,
+        );
     }
     official_counts.packages = official_packages.len();
-    official_counts.files = official_packages.iter().map(|p| p.files.len()).sum::<usize>() + 1;
+    official_counts.files = official_packages
+        .iter()
+        .map(|p| p.files.len())
+        .sum::<usize>()
+        + 1;
 
     let mut assets_counts = Counts::default();
     let mut firefox = Vec::new();
     for (from, name) in FIREFOX_FILES {
-        let file = official.files.iter().find(|file| file.path == *from).ok_or_else(|| format!("{from} is missing"))?;
+        let file = official
+            .files
+            .iter()
+            .find(|file| file.path == *from)
+            .ok_or_else(|| format!("{from} is missing"))?;
         firefox.push((*name, file.executable, file.bytes.as_slice()));
     }
     firefox.sort_by(|a, b| a.0.cmp(b.0));
-    let firefox = package(Folder { folder: FIREFOX, name: String::new(), category: String::new(), files: firefox }, &mut frame, &mut assets_counts)?;
+    let firefox = package(
+        Folder {
+            folder: FIREFOX,
+            name: String::new(),
+            category: String::new(),
+            files: firefox,
+        },
+        &mut frame,
+        &mut assets_counts,
+    )?;
     assets_counts.packages = 1;
     assets_counts.files = firefox.files.len();
     let license = licence(official)?;
-    for (id, packages) in [(COMMUNITY.catalog, &packages), (OFFICIAL.catalog, &official_packages)] {
+    for (id, packages) in [
+        (COMMUNITY.catalog, &packages),
+        (OFFICIAL.catalog, &official_packages),
+    ] {
         if packages.len() > format::MAX_PACKAGES {
-            return Err(format!("the {id} catalog has more than {} templates", format::MAX_PACKAGES));
+            return Err(format!(
+                "the {id} catalog has more than {} templates",
+                format::MAX_PACKAGES
+            ));
         }
     }
 
     let specs = [
-        catalog_spec(COMMUNITY.catalog, COMMUNITY.repository, &community.commit, None, &packages),
-        catalog_spec(OFFICIAL.catalog, OFFICIAL.repository, &official.commit, Some(document_frame), &official_packages),
-        catalog_spec(ASSETS, OFFICIAL.repository, &official.commit, None, std::slice::from_ref(&firefox)),
+        catalog_spec(
+            COMMUNITY.catalog,
+            COMMUNITY.repository,
+            &community.commit,
+            None,
+            &packages,
+        ),
+        catalog_spec(
+            OFFICIAL.catalog,
+            OFFICIAL.repository,
+            &official.commit,
+            Some(document_frame),
+            &official_packages,
+        ),
+        catalog_spec(
+            ASSETS,
+            OFFICIAL.repository,
+            &official.commit,
+            None,
+            std::slice::from_ref(&firefox),
+        ),
     ];
     let bundle = format::encode(&specs, &data)?;
     verify(&bundle)?;
     let sources = sources_toml(&[
-        (COMMUNITY.catalog, COMMUNITY.repository, "", &community.commit, &community_counts),
-        (OFFICIAL.catalog, OFFICIAL.repository, OFFICIAL_TEMPLATES.trim_end_matches('/'), &official.commit, &official_counts),
-        (ASSETS, OFFICIAL.repository, "assets/firefox_theme/css", &official.commit, &assets_counts),
+        (
+            COMMUNITY.catalog,
+            COMMUNITY.repository,
+            "",
+            &community.commit,
+            &community_counts,
+        ),
+        (
+            OFFICIAL.catalog,
+            OFFICIAL.repository,
+            OFFICIAL_TEMPLATES.trim_end_matches('/'),
+            &official.commit,
+            &official_counts,
+        ),
+        (
+            ASSETS,
+            OFFICIAL.repository,
+            "assets/firefox_theme/css",
+            &official.commit,
+            &assets_counts,
+        ),
     ]);
-    Ok(Output { bundle, sources, license })
+    Ok(Output {
+        bundle,
+        sources,
+        license,
+    })
 }
 
 /// The unpacked length of a frame of `bytes`, if a package may be that large.
 fn frame_size(bytes: &[u8]) -> Result<u32> {
-    u32::try_from(bytes.len()).ok().filter(|len| *len <= format::MAX_UNPACKED_BYTES).ok_or_else(|| "larger than a template folder can be".to_string())
+    u32::try_from(bytes.len())
+        .ok()
+        .filter(|len| *len <= format::MAX_UNPACKED_BYTES)
+        .ok_or_else(|| "larger than a template folder can be".to_string())
 }
 
 /// A file of `folder` (below `prefix`) too large to read that the folder
 /// needs. An image no other file of `files` (the folder's) names is a README
 /// picture [`drop_unused_images`] would leave out anyway: it is left out
 /// instead of costing the folder.
-fn rejected_file<'a>(snapshot: &'a Snapshot, prefix: &str, folder: &str, files: &[(&str, bool, &[u8])]) -> Option<&'a str> {
+fn rejected_file<'a>(
+    snapshot: &'a Snapshot,
+    prefix: &str,
+    folder: &str,
+    files: &[(&str, bool, &[u8])],
+) -> Option<&'a str> {
     snapshot.rejected.iter().map(String::as_str).find(|path| {
         path.strip_prefix(prefix)
             .and_then(|path| path.split_once('/'))
@@ -620,29 +873,58 @@ fn shell_manifest(name: &str, bytes: &[u8]) -> Result<Manifest> {
 fn official_document(bytes: &[u8], bundled: impl Fn(&str) -> bool) -> Result<String> {
     let name = format!("{OFFICIAL_TEMPLATES}{OFFICIAL_DOCUMENT}");
     let manifest = shell_manifest(&name, bytes)?;
-    let (kept, dropped): (Vec<_>, Vec<_>) = manifest.apps().partition(|app| app.valid() && bundled(&app.folder));
+    let (kept, dropped): (Vec<_>, Vec<_>) = manifest
+        .apps()
+        .partition(|app| app.valid() && bundled(&app.folder));
     let text = std::str::from_utf8(bytes).map_err(|_| format!("{name} is not UTF-8"))?;
     if dropped.is_empty() {
         return Ok(text.to_string());
     }
-    let used: std::collections::BTreeSet<&str> = kept.iter().flat_map(|app| app.manifest.templates.keys().map(String::as_str)).collect();
+    let used: std::collections::BTreeSet<&str> = kept
+        .iter()
+        .flat_map(|app| app.manifest.templates.keys().map(String::as_str))
+        .collect();
     let mut document: toml_edit::DocumentMut = text.parse().map_err(|e| format!("{name}: {e}"))?;
     for app in &dropped {
-        let why = if app.valid() { "isn't bundled" } else { "is not a template id" };
-        warn(&format!("leaving official/{} out of the catalog: its folder {} {why}", app.id, app.folder));
-        if let Some(catalog) = document.get_mut("catalog").and_then(toml_edit::Item::as_table_like_mut) {
+        let why = if app.valid() {
+            "isn't bundled"
+        } else {
+            "is not a template id"
+        };
+        warn(&format!(
+            "leaving official/{} out of the catalog: its folder {} {why}",
+            app.id, app.folder
+        ));
+        if let Some(catalog) = document
+            .get_mut("catalog")
+            .and_then(toml_edit::Item::as_table_like_mut)
+        {
             catalog.remove(&app.id);
         }
-        if let Some(templates) = document.get_mut("templates").and_then(toml_edit::Item::as_table_like_mut) {
-            for key in app.manifest.templates.keys().filter(|key| !used.contains(key.as_str())) {
+        if let Some(templates) = document
+            .get_mut("templates")
+            .and_then(toml_edit::Item::as_table_like_mut)
+        {
+            for key in app
+                .manifest
+                .templates
+                .keys()
+                .filter(|key| !used.contains(key.as_str()))
+            {
                 templates.remove(key);
             }
         }
     }
     let text = document.to_string();
     let left = shell_manifest(&name, text.as_bytes())?;
-    if !left.apps().map(|app| app.id).eq(kept.into_iter().map(|app| app.id)) {
-        return Err(format!("{name}: leaving out what wasn't bundled changed the other apps"));
+    if !left
+        .apps()
+        .map(|app| app.id)
+        .eq(kept.into_iter().map(|app| app.id))
+    {
+        return Err(format!(
+            "{name}: leaving out what wasn't bundled changed the other apps"
+        ));
     }
     Ok(text)
 }
@@ -661,13 +943,19 @@ fn verify(bytes: &[u8]) -> Result<Bundle<'_>> {
         for package in &catalog.packages {
             let raw = inflate(bundle.frame(package.frame), package.frame.unpacked)?;
             if package.files().count() != package.file_count() {
-                return Err(format!("{}/{} has a damaged file list", catalog.id, package.folder));
+                return Err(format!(
+                    "{}/{} has a damaged file list",
+                    catalog.id, package.folder
+                ));
             }
             let mut manifest = None;
             for file in package.files() {
                 let bytes = &raw[file.offset as usize..file.offset as usize + file.len as usize];
                 if Sha256::digest(bytes)[..] != file.sha256 {
-                    return Err(format!("{}/{}/{} does not match its checksum", catalog.id, package.folder, file.name));
+                    return Err(format!(
+                        "{}/{}/{} does not match its checksum",
+                        catalog.id, package.folder, file.name
+                    ));
                 }
                 if file.name == "template.toml" {
                     manifest = Some(bytes);
@@ -675,10 +963,18 @@ fn verify(bytes: &[u8]) -> Result<Bundle<'_>> {
             }
             if listed {
                 if !valid_id(package.folder) {
-                    return Err(format!("{}/{} is not a template id", catalog.id, package.folder));
+                    return Err(format!(
+                        "{}/{} is not a template id",
+                        catalog.id, package.folder
+                    ));
                 }
-                let manifest = manifest.ok_or_else(|| format!("{}/{} has no template.toml", catalog.id, package.folder))?;
-                shell_manifest(&format!("{}/{}/template.toml", catalog.id, package.folder), manifest)?;
+                let manifest = manifest.ok_or_else(|| {
+                    format!("{}/{} has no template.toml", catalog.id, package.folder)
+                })?;
+                shell_manifest(
+                    &format!("{}/{}/template.toml", catalog.id, package.folder),
+                    manifest,
+                )?;
             }
         }
         let mut apps = if listed { catalog.packages.len() } else { 0 };
@@ -687,20 +983,33 @@ fn verify(bytes: &[u8]) -> Result<Bundle<'_>> {
             let text = inflate(bundle.frame(frame), frame.unpacked)?;
             for app in shell_manifest(&name, &text)?.apps() {
                 if !app.valid() {
-                    return Err(format!("{name} lists {} in {}, not template ids", app.id, app.folder));
+                    return Err(format!(
+                        "{name} lists {} in {}, not template ids",
+                        app.id, app.folder
+                    ));
                 }
                 if catalog.package(&app.folder).is_none() {
-                    return Err(format!("{name} lists {} but its folder {} isn't bundled", app.id, app.folder));
+                    return Err(format!(
+                        "{name} lists {} but its folder {} isn't bundled",
+                        app.id, app.folder
+                    ));
                 }
                 apps += 1;
             }
         }
         if apps > MAX_APPS {
-            return Err(format!("the {} catalog lists more than {MAX_APPS} templates", catalog.id));
+            return Err(format!(
+                "the {} catalog lists more than {MAX_APPS} templates",
+                catalog.id
+            ));
         }
     }
     // The installer looks the Firefox assets up by folder.
-    if bundle.catalog(ASSETS).and_then(|catalog| catalog.package(FIREFOX)).is_none() {
+    if bundle
+        .catalog(ASSETS)
+        .and_then(|catalog| catalog.package(FIREFOX))
+        .is_none()
+    {
         return Err("the bundle lost the Firefox assets".into());
     }
     Ok(bundle)
@@ -715,28 +1024,62 @@ struct Owned {
     files: Vec<(String, u16, u32, u32, [u8; 32])>,
 }
 
-fn package(mut folder: Folder<'_>, frame: &mut impl FnMut(&[u8], &mut Counts) -> Result<Frame>, counts: &mut Counts) -> Result<Owned> {
+fn package(
+    mut folder: Folder<'_>,
+    frame: &mut impl FnMut(&[u8], &mut Counts) -> Result<Frame>,
+    counts: &mut Counts,
+) -> Result<Owned> {
     folder.files.sort_by(|a, b| a.0.cmp(b.0));
     if folder.files.len() > format::MAX_FILES {
         return Err(format!("more than {} files", format::MAX_FILES));
     }
     // The index stores every string with a 16-bit length.
-    let names = [folder.folder, folder.name.as_str(), folder.category.as_str()].into_iter().chain(folder.files.iter().map(|(name, _, _)| *name));
-    if let Some(long) = names.into_iter().find(|text| text.len() > usize::from(u16::MAX)) {
-        return Err(format!("a name of {} bytes is longer than the bundle can store", long.len()));
+    let names = [
+        folder.folder,
+        folder.name.as_str(),
+        folder.category.as_str(),
+    ]
+    .into_iter()
+    .chain(folder.files.iter().map(|(name, _, _)| *name));
+    if let Some(long) = names
+        .into_iter()
+        .find(|text| text.len() > usize::from(u16::MAX))
+    {
+        return Err(format!(
+            "a name of {} bytes is longer than the bundle can store",
+            long.len()
+        ));
     }
     let mut raw = Vec::new();
     let mut files = Vec::with_capacity(folder.files.len());
     for (name, executable, bytes) in &folder.files {
         let offset = u32::try_from(raw.len()).map_err(|_| "template folder too large")?;
         let len = u32::try_from(bytes.len()).map_err(|_| "template file too large")?;
-        files.push((name.to_string(), if *executable { 0o755 } else { 0o644 }, offset, len, Sha256::digest(bytes).into()));
+        files.push((
+            name.to_string(),
+            if *executable { 0o755 } else { 0o644 },
+            offset,
+            len,
+            Sha256::digest(bytes).into(),
+        ));
         raw.extend_from_slice(bytes);
     }
-    Ok(Owned { folder: folder.folder.to_string(), name: folder.name, category: folder.category, frame: frame(&raw, counts)?, files })
+    Ok(Owned {
+        folder: folder.folder.to_string(),
+        name: folder.name,
+        category: folder.category,
+        frame: frame(&raw, counts)?,
+        files,
+    })
 }
 
-fn catalog_spec<'a>(id: &'a str, repository: &'a str, commit: &'a str, document: Option<Frame>, packages: &'a [Owned]) -> CatalogSpec<'a> {
+fn catalog_spec<'a>(
+    id: &'a str,
+    repository: &'a str,
+    commit: &'a str,
+    document: Option<Frame>,
+    packages: &'a [Owned],
+) -> CatalogSpec<'a> {
     CatalogSpec {
         id,
         repository,
@@ -752,7 +1095,13 @@ fn catalog_spec<'a>(id: &'a str, repository: &'a str, commit: &'a str, document:
                 files: package
                     .files
                     .iter()
-                    .map(|(name, mode, offset, len, sha256)| FileEntry { name, mode: *mode, offset: *offset, len: *len, sha256: *sha256 })
+                    .map(|(name, mode, offset, len, sha256)| FileEntry {
+                        name,
+                        mode: *mode,
+                        offset: *offset,
+                        len: *len,
+                        sha256: *sha256,
+                    })
                     .collect(),
             })
             .collect(),
@@ -768,9 +1117,15 @@ fn sources_toml(catalogs: &[(&str, &str, &str, &str, &Counts)]) -> String {
     );
     for (id, repository, path, commit, counts) in catalogs {
         let notice = match *id {
-            "community" => "Each template is the work of its authors in the repository above, bundled unchanged except that screenshots and preview images no template uses are left out. The repository has no licence file of its own; each folder's README.md credits and documents its template.",
-            "official" => "MIT licence, copyright the repository's authors: see LICENSE-official (bundled with the templates as well).",
-            _ => "MIT licence, copyright the repository's authors: see LICENSE-official. Installed with the Firefox template, with its LICENSE.",
+            "community" => {
+                "Each template is the work of its authors in the repository above, bundled unchanged except that screenshots and preview images no template uses are left out. The repository has no licence file of its own; each folder's README.md credits and documents its template."
+            }
+            "official" => {
+                "MIT licence, copyright the repository's authors: see LICENSE-official (bundled with the templates as well)."
+            }
+            _ => {
+                "MIT licence, copyright the repository's authors: see LICENSE-official. Installed with the Firefox template, with its LICENSE."
+            }
         };
         out.push_str(&format!(
             "\n[[catalog]]\nid = \"{id}\"\nrepository = \"https://github.com/{repository}\"\npath = \"{path}\"\ncommit = \"{commit}\"\nfolders = {}\nfiles = {}\nbytes = {}\npacked = {}\nnotice = \"{notice}\"\n",
@@ -802,16 +1157,27 @@ fn write(dir: &Path, output: &Output) -> std::result::Result<bool, WriteFailed> 
 }
 
 /// [`write`], moving files into place with `rename`.
-fn write_with(dir: &Path, output: &Output, rename: &mut dyn FnMut(&Path, &Path) -> std::io::Result<()>) -> std::result::Result<bool, WriteFailed> {
+fn write_with(
+    dir: &Path,
+    output: &Output,
+    rename: &mut dyn FnMut(&Path, &Path) -> std::io::Result<()>,
+) -> std::result::Result<bool, WriteFailed> {
     // Nothing is replaced before every file is staged.
-    let untouched = |message: String| WriteFailed { message, restored: true };
+    let untouched = |message: String| WriteFailed {
+        message,
+        restored: true,
+    };
     std::fs::create_dir_all(dir).map_err(|e| untouched(format!("{}: {e}", dir.display())))?;
     // Every changed file is written next to its target first and only then
     // renamed into place. If a rename fails, the files already replaced get
     // their committed bytes back, so the committed snapshot stays whole
     // rather than half replaced.
     let mut staged: Vec<Staged> = Vec::new();
-    for (name, bytes) in [(BUNDLE_FILE, output.bundle.as_slice()), (SOURCES_FILE, output.sources.as_bytes()), (LICENSE_FILE, output.license.as_slice())] {
+    for (name, bytes) in [
+        (BUNDLE_FILE, output.bundle.as_slice()),
+        (SOURCES_FILE, output.sources.as_bytes()),
+        (LICENSE_FILE, output.license.as_slice()),
+    ] {
         let path = dir.join(name);
         let original = match std::fs::read(&path) {
             Ok(original) if original == bytes => continue,
@@ -824,7 +1190,12 @@ fn write_with(dir: &Path, output: &Output, rename: &mut dyn FnMut(&Path, &Path) 
         };
         let partial = dir.join(format!(".{name}.partial"));
         let written = std::fs::write(&partial, bytes);
-        staged.push(Staged { name, partial, path, original });
+        staged.push(Staged {
+            name,
+            partial,
+            path,
+            original,
+        });
         if let Err(error) = written {
             discard(&staged);
             return Err(untouched(format!("{}: {error}", dir.join(name).display())));
@@ -835,8 +1206,16 @@ fn write_with(dir: &Path, output: &Output, rename: &mut dyn FnMut(&Path, &Path) 
             discard(&staged[done..]);
             let message = format!("{}: {error}", file.path.display());
             return Err(match restore(dir, &staged[..done], rename) {
-                Ok(()) => WriteFailed { message, restored: true },
-                Err(restore) => WriteFailed { message: format!("{message}; putting the committed snapshot back failed too: {restore}"), restored: false },
+                Ok(()) => WriteFailed {
+                    message,
+                    restored: true,
+                },
+                Err(restore) => WriteFailed {
+                    message: format!(
+                        "{message}; putting the committed snapshot back failed too: {restore}"
+                    ),
+                    restored: false,
+                },
             });
         }
     }
@@ -852,7 +1231,11 @@ fn discard(staged: &[Staged]) {
 
 /// Gives files already replaced their committed bytes back (a file that
 /// didn't exist is removed again), newest first; reports every failure.
-fn restore(dir: &Path, replaced: &[Staged], rename: &mut dyn FnMut(&Path, &Path) -> std::io::Result<()>) -> std::result::Result<(), String> {
+fn restore(
+    dir: &Path,
+    replaced: &[Staged],
+    rename: &mut dyn FnMut(&Path, &Path) -> std::io::Result<()>,
+) -> std::result::Result<(), String> {
     let mut failures = Vec::new();
     for file in replaced.iter().rev() {
         let restored = match &file.original {
@@ -870,7 +1253,11 @@ fn restore(dir: &Path, replaced: &[Staged], rename: &mut dyn FnMut(&Path, &Path)
             failures.push(format!("{}: {error}", file.path.display()));
         }
     }
-    if failures.is_empty() { Ok(()) } else { Err(failures.join("; ")) }
+    if failures.is_empty() {
+        Ok(())
+    } else {
+        Err(failures.join("; "))
+    }
 }
 
 #[cfg(test)]
@@ -880,25 +1267,34 @@ mod tests {
     /// A codeload-style tarball: one top-level `<repo>-<commit>/` folder,
     /// a pax global header and a symlink, which are skipped.
     fn tarball(top: &str, files: &[(&str, u32, &[u8])]) -> Vec<u8> {
-        let mut builder = tar::Builder::new(flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast()));
+        let mut builder = tar::Builder::new(flate2::write::GzEncoder::new(
+            Vec::new(),
+            flate2::Compression::fast(),
+        ));
         let mut global = tar::Header::new_ustar();
         global.set_entry_type(tar::EntryType::XGlobalHeader);
         global.set_size(0);
         global.set_cksum();
-        builder.append_data(&mut global, "pax_global_header", std::io::empty()).unwrap();
+        builder
+            .append_data(&mut global, "pax_global_header", std::io::empty())
+            .unwrap();
         for (path, mode, bytes) in files {
             let mut header = tar::Header::new_gnu();
             header.set_size(bytes.len() as u64);
             header.set_mode(*mode);
             header.set_mtime(1_700_000_000);
             header.set_cksum();
-            builder.append_data(&mut header, format!("{top}/{path}"), *bytes).unwrap();
+            builder
+                .append_data(&mut header, format!("{top}/{path}"), *bytes)
+                .unwrap();
         }
         let mut link = tar::Header::new_gnu();
         link.set_entry_type(tar::EntryType::Symlink);
         link.set_size(0);
         link.set_cksum();
-        builder.append_link(&mut link, format!("{top}/bat/link"), "template.toml").unwrap();
+        builder
+            .append_link(&mut link, format!("{top}/bat/link"), "template.toml")
+            .unwrap();
         builder.into_inner().unwrap().finish().unwrap()
     }
 
@@ -942,7 +1338,11 @@ mod tests {
 
     fn snapshot(commit: &str, tarball: &[u8], wanted: fn(&str) -> bool) -> Snapshot {
         let Tarball { files, rejected } = read_tarball(tarball, wanted).unwrap();
-        Snapshot { commit: commit.into(), files, rejected }
+        Snapshot {
+            commit: commit.into(),
+            files,
+            rejected,
+        }
     }
 
     fn snapshots() -> (Snapshot, Snapshot) {
@@ -964,12 +1364,25 @@ mod tests {
         assert_eq!(build(&again, &official_again).unwrap(), first);
         let dir = tempfile::tempdir().unwrap();
         assert!(write(dir.path(), &first).unwrap());
-        assert!(!write(dir.path(), &first).unwrap(), "an unchanged snapshot rewrites nothing");
+        assert!(
+            !write(dir.path(), &first).unwrap(),
+            "an unchanged snapshot rewrites nothing"
+        );
         assert_eq!(recorded(dir.path()).unwrap()["community"], COMMUNITY_COMMIT);
         assert_eq!(recorded(dir.path()).unwrap()["official"], OFFICIAL_COMMIT);
-        assert_eq!(std::fs::read(dir.path().join(LICENSE_FILE)).unwrap(), b"MIT License\n\nCopyright (c) the authors\n");
-        let other = Snapshot { commit: "3333333333333333333333333333333333333333".into(), ..community };
-        assert_ne!(build(&other, &official).unwrap().bundle, first.bundle, "the commit is recorded");
+        assert_eq!(
+            std::fs::read(dir.path().join(LICENSE_FILE)).unwrap(),
+            b"MIT License\n\nCopyright (c) the authors\n"
+        );
+        let other = Snapshot {
+            commit: "3333333333333333333333333333333333333333".into(),
+            ..community
+        };
+        assert_ne!(
+            build(&other, &official).unwrap().bundle,
+            first.bundle,
+            "the commit is recorded"
+        );
     }
 
     #[test]
@@ -980,10 +1393,27 @@ mod tests {
         let catalog = bundle.catalog("community").unwrap();
         assert_eq!(catalog.commit, COMMUNITY_COMMIT);
         assert_eq!(catalog.repository, "noctalia-dev/community-templates");
-        assert_eq!(catalog.packages.iter().map(|p| (p.folder, p.name, p.category)).collect::<Vec<_>>(), [("bat", "Bat", "terminal"), ("zed", "Zed", "editor")]);
+        assert_eq!(
+            catalog
+                .packages
+                .iter()
+                .map(|p| (p.folder, p.name, p.category))
+                .collect::<Vec<_>>(),
+            [("bat", "Bat", "terminal"), ("zed", "Zed", "editor")]
+        );
         let bat = catalog.package("bat").unwrap();
         let names: Vec<_> = bat.files().map(|f| (f.name, f.mode)).collect();
-        assert_eq!(names, [("README.md", 0o644), ("apply.sh", 0o755), ("bat.tmTheme", 0o644), ("template.toml", 0o644), ("wallpaper.png", 0o644)], "screenshots and unused previews are left out");
+        assert_eq!(
+            names,
+            [
+                ("README.md", 0o644),
+                ("apply.sh", 0o755),
+                ("bat.tmTheme", 0o644),
+                ("template.toml", 0o644),
+                ("wallpaper.png", 0o644)
+            ],
+            "screenshots and unused previews are left out"
+        );
         let raw = inflate(bundle.frame(bat.frame), bat.frame.unpacked).unwrap();
         for file in bat.files() {
             let bytes = &raw[file.offset as usize..(file.offset + file.len) as usize];
@@ -991,26 +1421,56 @@ mod tests {
         }
         let official_catalog = bundle.catalog("official").unwrap();
         let document = official_catalog.document.unwrap();
-        assert!(inflate(bundle.frame(document), document.unpacked).unwrap().starts_with(b"[catalog.gtk3]"));
-        assert_eq!(official_catalog.package("gtk").unwrap().files().map(|f| f.name).collect::<Vec<_>>(), ["apply.sh", "gtk3.css"]);
+        assert!(
+            inflate(bundle.frame(document), document.unpacked)
+                .unwrap()
+                .starts_with(b"[catalog.gtk3]")
+        );
+        assert_eq!(
+            official_catalog
+                .package("gtk")
+                .unwrap()
+                .files()
+                .map(|f| f.name)
+                .collect::<Vec<_>>(),
+            ["apply.sh", "gtk3.css"]
+        );
         let firefox = bundle.catalog(ASSETS).unwrap().package(FIREFOX).unwrap();
-        assert_eq!(firefox.files().map(|f| f.name).collect::<Vec<_>>(), ["LICENSE", "userChrome.css", "userContent.css"]);
-        assert!(output.sources.contains(&format!("commit = \"{OFFICIAL_COMMIT}\"")));
+        assert_eq!(
+            firefox.files().map(|f| f.name).collect::<Vec<_>>(),
+            ["LICENSE", "userChrome.css", "userContent.css"]
+        );
+        assert!(
+            output
+                .sources
+                .contains(&format!("commit = \"{OFFICIAL_COMMIT}\""))
+        );
         assert!(output.sources.contains("folders = 2"));
     }
 
     #[test]
     fn a_licence_that_is_no_longer_mit_stops_the_sync() {
         let (community, mut official) = snapshots();
-        official.files.iter_mut().find(|file| file.path == "LICENSE").unwrap().bytes = b"All rights reserved\n".to_vec();
+        official
+            .files
+            .iter_mut()
+            .find(|file| file.path == "LICENSE")
+            .unwrap()
+            .bytes = b"All rights reserved\n".to_vec();
         assert!(build(&community, &official).unwrap_err().contains("MIT"));
     }
 
     #[test]
     fn branch_heads_come_from_the_ref_advertisement() {
         let advertisement = "001e# service=git-upload-pack\n0000015b1234567890123456789012345678901234567890 HEAD\0multi_ack thin-pack side-band\n003fabcdefabcdefabcdefabcdefabcdefabcdefabcd refs/heads/develop\n003f0123456789abcdef0123456789abcdef01234567 refs/heads/main\n0000";
-        assert_eq!(branch_commit(advertisement, "main").as_deref(), Some("0123456789abcdef0123456789abcdef01234567"));
-        assert_eq!(branch_commit(advertisement, "develop").as_deref(), Some("abcdefabcdefabcdefabcdefabcdefabcdefabcd"));
+        assert_eq!(
+            branch_commit(advertisement, "main").as_deref(),
+            Some("0123456789abcdef0123456789abcdef01234567")
+        );
+        assert_eq!(
+            branch_commit(advertisement, "develop").as_deref(),
+            Some("abcdefabcdefabcdefabcdefabcdefabcdefabcd")
+        );
         assert!(branch_commit(advertisement, "missing").is_none());
         assert!(branch_commit("0000", "main").is_none());
     }
@@ -1024,45 +1484,80 @@ mod tests {
         let bytes = std::fs::read(dir.join(BUNDLE_FILE)).unwrap();
         let bundle = Bundle::parse(&bytes).unwrap();
         for catalog in &bundle.catalogs {
-            assert_eq!(recorded.get(catalog.id).map(String::as_str), Some(catalog.commit));
+            assert_eq!(
+                recorded.get(catalog.id).map(String::as_str),
+                Some(catalog.commit)
+            );
         }
-        assert!(std::fs::read_to_string(dir.join(LICENSE_FILE)).unwrap().contains("MIT License"));
+        assert!(
+            std::fs::read_to_string(dir.join(LICENSE_FILE))
+                .unwrap()
+                .contains("MIT License")
+        );
     }
 
     fn file(path: &str, bytes: &[u8]) -> RepoFile {
-        RepoFile { path: path.into(), executable: false, bytes: bytes.to_vec() }
+        RepoFile {
+            path: path.into(),
+            executable: false,
+            bytes: bytes.to_vec(),
+        }
     }
 
     #[test]
     fn one_broken_template_is_left_out_and_the_others_kept() {
         let (mut community, official) = snapshots();
         // Not UTF-8, not TOML.
-        community.files.push(file("broken/template.toml", b"\xff\xfe[catalog"));
-        community.files.push(file("unparsable/template.toml", b"[catalog.unparsable\nname ="));
+        community
+            .files
+            .push(file("broken/template.toml", b"\xff\xfe[catalog"));
+        community.files.push(file(
+            "unparsable/template.toml",
+            b"[catalog.unparsable\nname =",
+        ));
         // More files than a template may have.
         community.files.push(file("crowded/template.toml", b"[catalog.crowded]\nname = \"Crowded\"\n[templates.crowded]\ninput_path = \"part000.conf\"\noutput_path = \"~/.config/crowded.conf\"\n"));
         for i in 0..format::MAX_FILES {
-            community.files.push(file(&format!("crowded/part{i:03}.conf"), b"x"));
+            community
+                .files
+                .push(file(&format!("crowded/part{i:03}.conf"), b"x"));
         }
         // Valid TOML the shell still refuses (a template id that is no
         // directory name), so it could never be installed.
         community.files.push(file("refused/template.toml", b"[catalog.refused]\nname = \"Refused\"\n[templates.\"bad id\"]\ninput_path = \"x.conf\"\noutput_path = \"~/.config/x.conf\"\n"));
         // A display name longer than the index can store.
-        let long = format!("[catalog.verbose]\nname = \"{}\"\n[templates.verbose]\ninput_path = \"v.conf\"\noutput_path = \"~/.config/v.conf\"\n", "v".repeat(usize::from(u16::MAX) + 1));
-        community.files.push(file("verbose/template.toml", long.as_bytes()));
+        let long = format!(
+            "[catalog.verbose]\nname = \"{}\"\n[templates.verbose]\ninput_path = \"v.conf\"\noutput_path = \"~/.config/v.conf\"\n",
+            "v".repeat(usize::from(u16::MAX) + 1)
+        );
+        community
+            .files
+            .push(file("verbose/template.toml", long.as_bytes()));
         // Larger than a folder may unpack to (refused before compressing).
         community.files.push(file("huge/template.toml", b"[catalog.huge]\nname = \"Huge\"\n[templates.huge]\ninput_path = \"part0.bin\"\noutput_path = \"~/.config/huge.bin\"\n"));
         let chunk = vec![0u8; 7 << 20];
         for i in 0..5 {
-            community.files.push(file(&format!("huge/part{i}.bin"), &chunk));
+            community
+                .files
+                .push(file(&format!("huge/part{i}.bin"), &chunk));
         }
         community.files.sort_by(|a, b| a.path.cmp(&b.path));
         let output = build(&community, &official).unwrap();
         let bundle = Bundle::parse(&output.bundle).unwrap();
-        let folders: Vec<_> = bundle.catalog("community").unwrap().packages.iter().map(|p| p.folder).collect();
+        let folders: Vec<_> = bundle
+            .catalog("community")
+            .unwrap()
+            .packages
+            .iter()
+            .map(|p| p.folder)
+            .collect();
         assert_eq!(folders, ["bat", "zed"]);
         assert!(output.sources.contains("folders = 2"));
-        assert_eq!(output, build(&snapshots().0, &official).unwrap(), "the skipped folders leave no trace");
+        assert_eq!(
+            output,
+            build(&snapshots().0, &official).unwrap(),
+            "the skipped folders leave no trace"
+        );
     }
 
     #[test]
@@ -1071,23 +1566,57 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let committed = build(&community, &official).unwrap();
         write(dir.path(), &committed).unwrap();
-        let files = || [BUNDLE_FILE, SOURCES_FILE, LICENSE_FILE].map(|name| std::fs::read(dir.path().join(name)).unwrap());
+        let files = || {
+            [BUNDLE_FILE, SOURCES_FILE, LICENSE_FILE]
+                .map(|name| std::fs::read(dir.path().join(name)).unwrap())
+        };
         let before = files();
-        let newer = Snapshot { commit: "4444444444444444444444444444444444444444".into(), ..community.clone() };
-        for missing in [format!("{OFFICIAL_TEMPLATES}{OFFICIAL_DOCUMENT}"), "assets/firefox_theme/css/userChrome.css".to_string()] {
+        let newer = Snapshot {
+            commit: "4444444444444444444444444444444444444444".into(),
+            ..community.clone()
+        };
+        for missing in [
+            format!("{OFFICIAL_TEMPLATES}{OFFICIAL_DOCUMENT}"),
+            "assets/firefox_theme/css/userChrome.css".to_string(),
+        ] {
             let mut broken = official.clone();
             broken.files.retain(|file| file.path != missing);
-            assert!(refresh(dir.path(), &newer, &broken, false).unwrap_err().contains("missing"), "{missing}");
-            assert!(refresh(dir.path(), &newer, &broken, true).unwrap().is_none(), "{missing}");
-            assert_eq!(files(), before, "{missing}: the committed snapshot stays whole");
+            assert!(
+                refresh(dir.path(), &newer, &broken, false)
+                    .unwrap_err()
+                    .contains("missing"),
+                "{missing}"
+            );
+            assert!(
+                refresh(dir.path(), &newer, &broken, true)
+                    .unwrap()
+                    .is_none(),
+                "{missing}"
+            );
+            assert_eq!(
+                files(),
+                before,
+                "{missing}: the committed snapshot stays whole"
+            );
         }
         // The licence check is never excused.
         let mut relicensed = official.clone();
-        relicensed.files.iter_mut().find(|file| file.path == "LICENSE").unwrap().bytes = b"All rights reserved\n".to_vec();
-        assert!(refresh(dir.path(), &newer, &relicensed, true).unwrap_err().contains("MIT"));
+        relicensed
+            .files
+            .iter_mut()
+            .find(|file| file.path == "LICENSE")
+            .unwrap()
+            .bytes = b"All rights reserved\n".to_vec();
+        assert!(
+            refresh(dir.path(), &newer, &relicensed, true)
+                .unwrap_err()
+                .contains("MIT")
+        );
         assert_eq!(files(), before);
         // A good snapshot replaces it.
-        let (written, changed) = refresh(dir.path(), &newer, &official, true).unwrap().unwrap();
+        let (written, changed) = refresh(dir.path(), &newer, &official, true)
+            .unwrap()
+            .unwrap();
         assert!(changed);
         assert_eq!(files()[0], written.bundle);
         assert!(!dir.path().join(format!(".{BUNDLE_FILE}.partial")).exists());
@@ -1126,14 +1655,42 @@ mod tests {
             ],
         );
         let community = snapshot(COMMUNITY_COMMIT, &tarball, wanted_community);
-        assert_eq!(community.rejected, ["oversized/data.bin", "used/wallpaper.png", "zed/preview.gif"]);
-        assert!(community.files.iter().all(|file| !community.rejected.contains(&file.path)), "never read");
+        assert_eq!(
+            community.rejected,
+            [
+                "oversized/data.bin",
+                "used/wallpaper.png",
+                "zed/preview.gif"
+            ]
+        );
+        assert!(
+            community
+                .files
+                .iter()
+                .all(|file| !community.rejected.contains(&file.path)),
+            "never read"
+        );
         let (_, official) = snapshots();
         let output = build(&community, &official).unwrap();
         let bundle = Bundle::parse(&output.bundle).unwrap();
         let catalog = bundle.catalog("community").unwrap();
-        assert_eq!(catalog.packages.iter().map(|p| p.folder).collect::<Vec<_>>(), ["zed"]);
-        assert_eq!(catalog.package("zed").unwrap().files().map(|f| f.name).collect::<Vec<_>>(), ["README.md", "template.toml", "zed.json"]);
+        assert_eq!(
+            catalog
+                .packages
+                .iter()
+                .map(|p| p.folder)
+                .collect::<Vec<_>>(),
+            ["zed"]
+        );
+        assert_eq!(
+            catalog
+                .package("zed")
+                .unwrap()
+                .files()
+                .map(|f| f.name)
+                .collect::<Vec<_>>(),
+            ["README.md", "template.toml", "zed.json"]
+        );
     }
 
     /// The bundle leaves out what the shell would skip on install: any file
@@ -1170,13 +1727,25 @@ mod tests {
     /// uses, and holds a frame to its recorded length as the shell does.
     #[test]
     fn frames_are_read_back_with_the_shells_decoder() {
-        let text: Vec<u8> = (0..50_000u32).flat_map(|i| format!("color{} = #{:06x}\n", i % 977, i.wrapping_mul(2_654_435_761) >> 8).into_bytes()).collect();
+        let text: Vec<u8> = (0..50_000u32)
+            .flat_map(|i| {
+                format!(
+                    "color{} = #{:06x}\n",
+                    i % 977,
+                    i.wrapping_mul(2_654_435_761) >> 8
+                )
+                .into_bytes()
+            })
+            .collect();
         let packed = compress(&text).unwrap();
         let len = u32::try_from(text.len()).unwrap();
         assert_eq!(inflate(&packed, len).unwrap(), text);
         assert!(inflate(&packed, len - 1).is_err(), "longer than recorded");
         assert!(inflate(&packed, len + 1).is_err(), "shorter than recorded");
-        assert!(inflate(&packed[..packed.len() / 2], len).is_err(), "truncated");
+        assert!(
+            inflate(&packed[..packed.len() / 2], len).is_err(),
+            "truncated"
+        );
         assert!(inflate(b"not zstd", 8).is_err());
     }
 
@@ -1193,32 +1762,74 @@ mod tests {
             [templates.crowded]\ninput_path = \"crowded/a.conf\"\noutput_path = \"~/.config/crowded.conf\"\n\
             [templates.crowded_extra]\ninput_path = \"crowded/b.conf\"\noutput_path = \"~/.config/crowded-extra.conf\"\n\
             [templates.heavy]\ninput_path = \"heavy/a.conf\"\noutput_path = \"~/.config/heavy.conf\"\n";
-        official.files.iter_mut().find(|file| file.path.ends_with(OFFICIAL_DOCUMENT)).unwrap().bytes = upstream.as_bytes().to_vec();
-        official.files.push(file("assets/templates/gtk/gtk4.css", b"b {}\n"));
+        official
+            .files
+            .iter_mut()
+            .find(|file| file.path.ends_with(OFFICIAL_DOCUMENT))
+            .unwrap()
+            .bytes = upstream.as_bytes().to_vec();
+        official
+            .files
+            .push(file("assets/templates/gtk/gtk4.css", b"b {}\n"));
         // Too many files, and a file too large to read.
         for i in 0..=format::MAX_FILES {
-            official.files.push(file(&format!("assets/templates/crowded/{i:03}.conf"), b"x"));
+            official
+                .files
+                .push(file(&format!("assets/templates/crowded/{i:03}.conf"), b"x"));
         }
-        official.files.push(file("assets/templates/heavy/a.conf", b"x"));
-        official.rejected.push("assets/templates/heavy/huge.bin".into());
+        official
+            .files
+            .push(file("assets/templates/heavy/a.conf", b"x"));
+        official
+            .rejected
+            .push("assets/templates/heavy/huge.bin".into());
         official.files.sort_by(|a, b| a.path.cmp(&b.path));
         let output = build(&community, &official).unwrap();
         let bundle = Bundle::parse(&output.bundle).unwrap();
         let catalog = bundle.catalog("official").unwrap();
-        assert_eq!(catalog.packages.iter().map(|p| p.folder).collect::<Vec<_>>(), ["gtk"]);
+        assert_eq!(
+            catalog
+                .packages
+                .iter()
+                .map(|p| p.folder)
+                .collect::<Vec<_>>(),
+            ["gtk"]
+        );
         let frame = catalog.document.unwrap();
-        let document = String::from_utf8(inflate(bundle.frame(frame), frame.unpacked).unwrap()).unwrap();
+        let document =
+            String::from_utf8(inflate(bundle.frame(frame), frame.unpacked).unwrap()).unwrap();
         let manifest = Manifest::parse(&document).unwrap();
-        assert_eq!(manifest.apps().map(|app| (app.id, app.folder)).collect::<Vec<_>>(), [("gtk3".to_string(), "gtk".to_string()), ("gtk4".into(), "gtk".into())]);
-        assert_eq!(manifest.templates.keys().collect::<Vec<_>>(), ["gtk3", "gtk4"], "the templates only the left-out apps used are gone");
+        assert_eq!(
+            manifest
+                .apps()
+                .map(|app| (app.id, app.folder))
+                .collect::<Vec<_>>(),
+            [
+                ("gtk3".to_string(), "gtk".to_string()),
+                ("gtk4".into(), "gtk".into())
+            ]
+        );
+        assert_eq!(
+            manifest.templates.keys().collect::<Vec<_>>(),
+            ["gtk3", "gtk4"],
+            "the templates only the left-out apps used are gone"
+        );
         assert!(document.contains("# gtk3 and gtk4 share the gtk folder\n[templates.gtk3]\ninput_path = \"gtk/gtk3.css\""), "the rest is upstream's text:\n{document}");
         // Nothing left out: upstream's bytes exactly.
         let (community, official) = snapshots();
         let output = build(&community, &official).unwrap();
         let bundle = Bundle::parse(&output.bundle).unwrap();
         let frame = bundle.catalog("official").unwrap().document.unwrap();
-        let upstream = &official.files.iter().find(|file| file.path.ends_with(OFFICIAL_DOCUMENT)).unwrap().bytes;
-        assert_eq!(&inflate(bundle.frame(frame), frame.unpacked).unwrap(), upstream);
+        let upstream = &official
+            .files
+            .iter()
+            .find(|file| file.path.ends_with(OFFICIAL_DOCUMENT))
+            .unwrap()
+            .bytes;
+        assert_eq!(
+            &inflate(bundle.frame(frame), frame.unpacked).unwrap(),
+            upstream
+        );
     }
 
     /// A manifest the shell's reader refuses would cost the whole official
@@ -1233,8 +1844,16 @@ mod tests {
         refused.commit = "5555555555555555555555555555555555555555".into();
         refused.files.iter_mut().find(|file| file.path.ends_with(OFFICIAL_DOCUMENT)).unwrap().bytes =
             b"[catalog.gtk3]\nname = \"GTK 3\"\n[templates.\"gtk 3\"]\ninput_path = \"gtk/gtk3.css\"\noutput_path = \"~/x.css\"\n".to_vec();
-        assert!(build(&community, &refused).unwrap_err().contains("builtin.toml"));
-        assert!(refresh(dir.path(), &community, &refused, true).unwrap().is_none());
+        assert!(
+            build(&community, &refused)
+                .unwrap_err()
+                .contains("builtin.toml")
+        );
+        assert!(
+            refresh(dir.path(), &community, &refused, true)
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(std::fs::read(dir.path().join(BUNDLE_FILE)).unwrap(), before);
     }
 
@@ -1244,7 +1863,11 @@ mod tests {
         let mut data = Vec::new();
         let mut frame = |bytes: &[u8]| {
             let packed = compress(bytes).unwrap();
-            let frame = Frame { offset: data.len() as u32, len: packed.len() as u32, unpacked: bytes.len() as u32 };
+            let frame = Frame {
+                offset: data.len() as u32,
+                len: packed.len() as u32,
+                unpacked: bytes.len() as u32,
+            };
             data.extend_from_slice(&packed);
             frame
         };
@@ -1254,14 +1877,32 @@ mod tests {
             name: "",
             category: "",
             frame,
-            files: vec![FileEntry { name, mode: 0o644, offset: 0, len: bytes.len() as u32, sha256: Sha256::digest(bytes).into() }],
+            files: vec![FileEntry {
+                name,
+                mode: 0o644,
+                offset: 0,
+                len: bytes.len() as u32,
+                sha256: Sha256::digest(bytes).into(),
+            }],
         };
         let (css, licence) = (b"a {}\n", b"MIT License\n");
         let gtk = package("gtk", frame(css), "gtk3.css", css);
         let firefox = package(FIREFOX, frame(licence), "LICENSE", licence);
         let specs = [
-            CatalogSpec { id: "official", repository: "r", commit: OFFICIAL_COMMIT, document: Some(document), packages: vec![gtk] },
-            CatalogSpec { id: ASSETS, repository: "r", commit: OFFICIAL_COMMIT, document: None, packages: vec![firefox] },
+            CatalogSpec {
+                id: "official",
+                repository: "r",
+                commit: OFFICIAL_COMMIT,
+                document: Some(document),
+                packages: vec![gtk],
+            },
+            CatalogSpec {
+                id: ASSETS,
+                repository: "r",
+                commit: OFFICIAL_COMMIT,
+                document: None,
+                packages: vec![firefox],
+            },
         ];
         format::encode(&specs, &data).unwrap()
     }
@@ -1275,7 +1916,11 @@ mod tests {
         let good = b"[catalog.gtk3]\nname = 'GTK 3'\n[templates.gtk3]\ninput_path = 'gtk/gtk3.css'\noutput_path = '~/x.css'\n";
         verify(&bundle_with(good)).unwrap();
         let unbundled = b"[catalog.gtk3]\nname = 'GTK 3'\n[catalog.gone]\nname = 'Gone'\n[templates.gtk3]\ninput_path = 'gtk/gtk3.css'\noutput_path = '~/x.css'\n[templates.gone]\ninput_path = 'gone/a.css'\noutput_path = '~/y.css'\n";
-        assert!(verify(&bundle_with(unbundled)).unwrap_err().contains("gone"));
+        assert!(
+            verify(&bundle_with(unbundled))
+                .unwrap_err()
+                .contains("gone")
+        );
         let refused = b"[catalog.gtk3]\nname = 'GTK 3'\n[templates.'gtk 3']\ninput_path = 'gtk/gtk3.css'\noutput_path = '~/x.css'\n";
         assert!(verify(&bundle_with(refused)).is_err());
         // A damaged manifest frame, through `templates sync --check`'s
@@ -1285,7 +1930,12 @@ mod tests {
         write(dir.path(), &build(&community, &official).unwrap()).unwrap();
         committed(dir.path()).unwrap();
         let mut bytes = std::fs::read(dir.path().join(BUNDLE_FILE)).unwrap();
-        let frame = Bundle::parse(&bytes).unwrap().catalog("official").unwrap().document.unwrap();
+        let frame = Bundle::parse(&bytes)
+            .unwrap()
+            .catalog("official")
+            .unwrap()
+            .document
+            .unwrap();
         let data = 12 + u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
         // The frame's zstd magic number.
         bytes[data + frame.offset as usize] ^= 0xff;
@@ -1302,39 +1952,77 @@ mod tests {
         let (community, official) = snapshots();
         let dir = tempfile::tempdir().unwrap();
         write(dir.path(), &build(&community, &official).unwrap()).unwrap();
-        let files = || [BUNDLE_FILE, SOURCES_FILE, LICENSE_FILE].map(|name| std::fs::read(dir.path().join(name)).unwrap());
+        let files = || {
+            [BUNDLE_FILE, SOURCES_FILE, LICENSE_FILE]
+                .map(|name| std::fs::read(dir.path().join(name)).unwrap())
+        };
         let before = files();
-        let leftovers = || std::fs::read_dir(dir.path()).unwrap().filter(|entry| entry.as_ref().unwrap().file_name().to_string_lossy().starts_with('.')).count();
-        let newer = Snapshot { commit: "6666666666666666666666666666666666666666".into(), ..community.clone() };
+        let leftovers = || {
+            std::fs::read_dir(dir.path())
+                .unwrap()
+                .filter(|entry| {
+                    entry
+                        .as_ref()
+                        .unwrap()
+                        .file_name()
+                        .to_string_lossy()
+                        .starts_with('.')
+                })
+                .count()
+        };
+        let newer = Snapshot {
+            commit: "6666666666666666666666666666666666666666".into(),
+            ..community.clone()
+        };
         let output = build(&newer, &official).unwrap();
         // The bundle is renamed into place, then SOURCES.toml fails.
         let mut sources_fail = |from: &Path, to: &Path| {
-            if to.ends_with(SOURCES_FILE) { Err(std::io::Error::other("disk full")) } else { std::fs::rename(from, to) }
+            if to.ends_with(SOURCES_FILE) {
+                Err(std::io::Error::other("disk full"))
+            } else {
+                std::fs::rename(from, to)
+            }
         };
         let failed = write_with(dir.path(), &output, &mut sources_fail).unwrap_err();
-        assert!(failed.restored && failed.message.contains("disk full"), "{failed:?}");
+        assert!(
+            failed.restored && failed.message.contains("disk full"),
+            "{failed:?}"
+        );
         assert_eq!(files(), before, "the replaced bundle.bin is back");
         assert_eq!(leftovers(), 0, "no staged or restore copies stay");
         // Putting it back fails too: the snapshot is mixed, which is an error.
         let mut renames = 0;
         let mut then_nothing = |from: &Path, to: &Path| {
             renames += 1;
-            if renames == 1 { std::fs::rename(from, to) } else { Err(std::io::Error::other("read-only")) }
+            if renames == 1 {
+                std::fs::rename(from, to)
+            } else {
+                Err(std::io::Error::other("read-only"))
+            }
         };
         let failed = write_with(dir.path(), &output, &mut then_nothing).unwrap_err();
-        assert!(!failed.restored && failed.message.contains("failed too"), "{failed:?}");
+        assert!(
+            !failed.restored && failed.message.contains("failed too"),
+            "{failed:?}"
+        );
         assert_eq!(leftovers(), 0);
         // Through the sync: a restored failure keeps the snapshot with a
         // warning; an unrestored one is an error even with keep-on-failure.
         std::fs::write(dir.path().join(BUNDLE_FILE), &before[0]).unwrap();
-        let restored = refresh_with(dir.path(), &newer, &official, true, |dir, output| write_with(dir, output, &mut sources_fail));
+        let restored = refresh_with(dir.path(), &newer, &official, true, |dir, output| {
+            write_with(dir, output, &mut sources_fail)
+        });
         assert!(restored.unwrap().is_none());
         assert_eq!(files(), before);
         let mut renames = 0;
         let mixed = refresh_with(dir.path(), &newer, &official, true, |dir, output| {
             write_with(dir, output, &mut |from, to| {
                 renames += 1;
-                if renames == 1 { std::fs::rename(from, to) } else { Err(std::io::Error::other("read-only")) }
+                if renames == 1 {
+                    std::fs::rename(from, to)
+                } else {
+                    Err(std::io::Error::other("read-only"))
+                }
             })
         });
         assert!(mixed.unwrap_err().contains("failed too"));

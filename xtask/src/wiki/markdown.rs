@@ -34,7 +34,9 @@ impl Fence {
         let mark = line.chars().next().filter(|c| matches!(c, '`' | '~'));
         let run = mark.map_or(0, |mark| line.chars().take_while(|c| *c == mark).count());
         match (self.0, mark) {
-            (Some((open, length)), Some(mark)) if mark == open && run >= length && line.len() == run => {
+            (Some((open, length)), Some(mark))
+                if mark == open && run >= length && line.len() == run =>
+            {
                 self.0 = None;
                 true
             }
@@ -59,7 +61,11 @@ fn plain(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text.trim();
     while let Some(c) = rest.chars().next() {
-        if c == '[' && let Some((words, after)) = rest[1..].split_once("](") && !words.contains(']') && let Some((_, after)) = after.split_once(')') {
+        if c == '['
+            && let Some((words, after)) = rest[1..].split_once("](")
+            && !words.contains(']')
+            && let Some((_, after)) = after.split_once(')')
+        {
             out.push_str(&plain(words));
             rest = after;
             continue;
@@ -90,7 +96,9 @@ pub fn headings(text: &str) -> Vec<Heading> {
         if fence.holds(content) {
             continue;
         }
-        let Some(level) = level(content) else { continue };
+        let Some(level) = level(content) else {
+            continue;
+        };
         let words = plain(&content[level..]);
         let base = slug(&words);
         let mut slug = base.clone();
@@ -100,7 +108,12 @@ pub fn headings(text: &str) -> Vec<Heading> {
             slug = format!("{base}-{count}");
         }
         seen.insert(slug.clone(), 0);
-        out.push(Heading { line, level, text: words, slug });
+        out.push(Heading {
+            line,
+            level,
+            text: words,
+            slug,
+        });
     }
     out
 }
@@ -124,7 +137,10 @@ pub fn shift_headings(text: &str, by: isize) -> String {
 
 /// Rewrites the address of every link and picture outside code. `map`
 /// returns `None` to leave one as it is.
-pub fn map_links(text: &str, map: &mut dyn FnMut(Target<'_>) -> Result<Option<String>>) -> Result<String> {
+pub fn map_links(
+    text: &str,
+    map: &mut dyn FnMut(Target<'_>) -> Result<Option<String>>,
+) -> Result<String> {
     let mut fence = Fence::default();
     let mut out = String::with_capacity(text.len());
     let mut open = String::new();
@@ -142,8 +158,13 @@ pub fn map_links(text: &str, map: &mut dyn FnMut(Target<'_>) -> Result<Option<St
     Ok(out)
 }
 
-fn links(text: &str, out: &mut String, map: &mut dyn FnMut(Target<'_>) -> Result<Option<String>>) -> Result<()> {
-    const ATTRIBUTES: [(&str, bool); 3] = [(" href=\"", false), (" src=\"", true), (" srcset=\"", true)];
+fn links(
+    text: &str,
+    out: &mut String,
+    map: &mut dyn FnMut(Target<'_>) -> Result<Option<String>>,
+) -> Result<()> {
+    const ATTRIBUTES: [(&str, bool); 3] =
+        [(" href=\"", false), (" src=\"", true), (" srcset=\"", true)];
     let mut rest = text;
     // Whether each open bracket began a picture.
     let mut brackets: Vec<bool> = Vec::new();
@@ -153,7 +174,8 @@ fn links(text: &str, out: &mut String, map: &mut dyn FnMut(Target<'_>) -> Result
             let run = rest.bytes().take_while(|b| *b == b'`').count();
             // Code spans end at a run of the same length, in the same paragraph.
             let paragraph = rest.find("\n\n").unwrap_or(rest.len());
-            let end = closing(&rest[run..paragraph.max(run)], run).map_or(run, |end| run + end + run);
+            let end =
+                closing(&rest[run..paragraph.max(run)], run).map_or(run, |end| run + end + run);
             out.push_str(&rest[..end]);
             rest = &rest[end..];
             last = '`';
@@ -166,9 +188,14 @@ fn links(text: &str, out: &mut String, map: &mut dyn FnMut(Target<'_>) -> Result
             let picture = brackets.pop().unwrap_or(false);
             rest.starts_with("](").then_some((2, ')', picture))
         } else {
-            ATTRIBUTES.iter().find(|(name, _)| rest.starts_with(name)).map(|(name, picture)| (name.len(), '"', *picture))
+            ATTRIBUTES
+                .iter()
+                .find(|(name, _)| rest.starts_with(name))
+                .map(|(name, picture)| (name.len(), '"', *picture))
         };
-        if let Some((skip, close, picture)) = found && let Some(end) = rest[skip..].find(close) {
+        if let Some((skip, close, picture)) = found
+            && let Some(end) = rest[skip..].find(close)
+        {
             let inside = &rest[skip..skip + end];
             // An address may carry a title or a size after a space.
             let url = inside.split_whitespace().next().unwrap_or_default();

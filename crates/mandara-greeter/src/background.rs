@@ -17,7 +17,10 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, BoxShadow, Hsla, ImageSource, IntoElement, ObjectFit, ParentElement as _, RenderImage, Styled, StyledImage as _, div, img, point, px};
+use gpui::{
+    AnyElement, BoxShadow, Hsla, ImageSource, IntoElement, ObjectFit, ParentElement as _,
+    RenderImage, Styled, StyledImage as _, div, img, point, px,
+};
 use mandara_core::{ToGpui, oklab_gradient};
 use mandara_theme::{Color, MandaraPalette};
 
@@ -152,7 +155,9 @@ impl Layer {
     fn opacity(&self, now: Instant) -> f32 {
         match self.shown_at {
             None => 0.0,
-            Some(t) => ease(now.saturating_duration_since(t).as_secs_f32() / self.fade.as_secs_f32().max(1e-3)),
+            Some(t) => ease(
+                now.saturating_duration_since(t).as_secs_f32() / self.fade.as_secs_f32().max(1e-3),
+            ),
         }
     }
 }
@@ -190,7 +195,11 @@ pub struct Background {
 
 impl Background {
     pub fn new(mut opts: BackgroundOptions, shuffle: bool) -> Self {
-        let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(7) | 1;
+        let seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(7)
+            | 1;
         if shuffle {
             shuffle_paths(&mut opts.clips, seed);
             shuffle_paths(&mut opts.stills, seed.rotate_left(17));
@@ -219,7 +228,10 @@ impl Background {
     /// Switches to other sources (another person's wallpaper, or back to
     /// the configured clips and stills), fading over what is on screen.
     pub fn set_sources(&mut self, clips: Vec<PathBuf>, stills: Vec<PathBuf>, video_enabled: bool) {
-        if self.opts.clips == clips && self.opts.stills == stills && self.opts.video_enabled == video_enabled {
+        if self.opts.clips == clips
+            && self.opts.stills == stills
+            && self.opts.video_enabled == video_enabled
+        {
             return;
         }
         self.failed_clips = vec![false; clips.len()];
@@ -284,19 +296,24 @@ impl Background {
     /// Whether the backdrop's first picture is on screen (or there is
     /// nothing to wait for: aurora / solid only, or every source failed).
     pub fn ready(&self) -> bool {
-        let pending = self.video_active() || (!self.opts.stills.is_empty() && self.failed_stills < self.opts.stills.len());
+        let pending = self.video_active()
+            || (!self.opts.stills.is_empty() && self.failed_stills < self.opts.stills.len());
         !pending || self.layers.iter().any(|l| l.shown_at.is_some())
     }
 
     /// Whether a picture is still fading in (it needs frames until it's
     /// fully shown).
     pub fn fading(&self, now: Instant) -> bool {
-        self.layers.iter().any(|l| l.shown_at.is_some() && l.opacity(now) < 1.0)
+        self.layers
+            .iter()
+            .any(|l| l.shown_at.is_some() && l.opacity(now) < 1.0)
     }
 
     /// Whether a clip is playing (it needs every frame).
     pub fn has_video(&self) -> bool {
-        self.layers.iter().any(|l| matches!(l.content, Content::Video(_)))
+        self.layers
+            .iter()
+            .any(|l| matches!(l.content, Content::Video(_)))
     }
 
     /// The leading colour of the picture on top (`None` for a clip, the
@@ -312,15 +329,30 @@ impl Background {
     }
 
     fn top_seed(&self) -> Option<(Color, f32)> {
-        match self.layers.iter().rev().find(|l| l.shown_at.is_some()).map(|l| &l.content) {
+        match self
+            .layers
+            .iter()
+            .rev()
+            .find(|l| l.shown_at.is_some())
+            .map(|l| &l.content)
+        {
             Some(Content::Still(s)) => s.seed,
             _ => None,
         }
     }
 
     pub fn showing(&self) -> Showing {
-        match self.layers.iter().rev().find(|l| l.shown_at.is_some()).map(|l| &l.content) {
-            Some(Content::Video(v)) => Showing::Video { clip: v.clip, lite: v.lite },
+        match self
+            .layers
+            .iter()
+            .rev()
+            .find(|l| l.shown_at.is_some())
+            .map(|l| &l.content)
+        {
+            Some(Content::Video(v)) => Showing::Video {
+                clip: v.clip,
+                lite: v.lite,
+            },
             Some(Content::Still(_)) => Showing::Still(self.next_still.saturating_sub(1)),
             None => Showing::Aurora,
         }
@@ -332,8 +364,14 @@ impl Background {
             return;
         }
         // Next playable clip at or after `clip`.
-        let Some(clip) = (0..n).map(|i| (clip + i) % n).find(|i| !self.failed_clips[*i]) else { return };
-        let play_for = (n > 1).then(|| Duration::from_secs(self.opts.clip_seconds.max(MIN_CLIP_SECONDS) as u64));
+        let Some(clip) = (0..n)
+            .map(|i| (clip + i) % n)
+            .find(|i| !self.failed_clips[*i])
+        else {
+            return;
+        };
+        let play_for = (n > 1)
+            .then(|| Duration::from_secs(self.opts.clip_seconds.max(MIN_CLIP_SECONDS) as u64));
         let player = crate::media::spawn(PlayerOptions {
             path: self.opts.clips[clip].clone(),
             target: self.opts.target,
@@ -341,7 +379,11 @@ impl Background {
             play_for,
             queue: crate::media::FRAME_QUEUE,
         });
-        tracing::info!("background: playing {}{}", self.opts.clips[clip].display(), if lite { " (lite)" } else { "" });
+        tracing::info!(
+            "background: playing {}{}",
+            self.opts.clips[clip].display(),
+            if lite { " (lite)" } else { "" }
+        );
         let now = Instant::now();
         self.next_clip = (clip + 1) % n;
         self.layers.push(Layer {
@@ -368,7 +410,10 @@ impl Background {
     }
 
     fn request_still(&mut self) {
-        if self.loading_still.is_some() || self.opts.stills.is_empty() || self.failed_stills >= self.opts.stills.len() {
+        if self.loading_still.is_some()
+            || self.opts.stills.is_empty()
+            || self.failed_stills >= self.opts.stills.len()
+        {
             return;
         }
         let ix = self.next_still % self.opts.stills.len();
@@ -379,23 +424,47 @@ impl Background {
         let blur = self.opts.blur;
         let seed = self.opts.seed_colors;
         let (tx, rx) = std::sync::mpsc::channel();
-        let _ = std::thread::Builder::new().name("mandara-greeter-still".into()).spawn(move || {
-            let _ = tx.send(load_still(&path, target, blur, seed).map(|(img, size, seed)| (ix, img, size, seed)));
-        });
+        let _ = std::thread::Builder::new()
+            .name("mandara-greeter-still".into())
+            .spawn(move || {
+                let _ = tx.send(
+                    load_still(&path, target, blur, seed)
+                        .map(|(img, size, seed)| (ix, img, size, seed)),
+                );
+            });
         self.loading_still = Some(rx);
     }
 
-    fn push_still(&mut self, image: Arc<RenderImage>, size: (u32, u32), seed: Option<(Color, f32)>) {
+    fn push_still(
+        &mut self,
+        image: Arc<RenderImage>,
+        size: (u32, u32),
+        seed: Option<(Color, f32)>,
+    ) {
         // Alternate zoom direction and pick a pan diagonal per slide.
-        self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.seed = self
+            .seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         let r = |shift: u32| ((self.seed >> shift) & 0xFFFF) as f32 / 65535.0 * 2.0 - 1.0;
         let zoom_in = self.next_still % 2 == 1;
         let kb = self.opts.ken_burns;
-        let zoom = if zoom_in { (1.02, 1.02 + kb) } else { (1.02 + kb, 1.02) };
+        let zoom = if zoom_in {
+            (1.02, 1.02 + kb)
+        } else {
+            (1.02 + kb, 1.02)
+        };
         let a = (r(3) * 0.8, r(19) * 0.8);
         let pan = (a, (-a.0 * 0.9 + r(35) * 0.2, -a.1 * 0.9 + r(51) * 0.2));
         self.layers.push(Layer {
-            content: Content::Still(StillLayer { cycle: self.opts.stills.len() == 1, image, size: (size.0 as f32, size.1 as f32), zoom, pan, seed }),
+            content: Content::Still(StillLayer {
+                cycle: self.opts.stills.len() == 1,
+                image,
+                size: (size.0 as f32, size.1 as f32),
+                zoom,
+                pan,
+                seed,
+            }),
             shown_at: Some(Instant::now()),
             fade: self.opts.still_fade,
         });
@@ -410,7 +479,9 @@ impl Background {
         let mut give_up_video = false;
         let top_ix = self.layers.len().saturating_sub(1);
         for (i, layer) in self.layers.iter_mut().enumerate() {
-            let Content::Video(v) = &mut layer.content else { continue };
+            let Content::Video(v) = &mut layer.content else {
+                continue;
+            };
             pump(v, now, self.opts.rate, &mut self.trash);
             if layer.shown_at.is_none() && v.current.is_some() {
                 layer.shown_at = Some(now);
@@ -429,7 +500,9 @@ impl Background {
                     tracing::warn!("background: video too heavy even in lite mode; using stills");
                     give_up_video = true;
                 } else {
-                    tracing::warn!("background: decoder falling behind; switching to lite decoding");
+                    tracing::warn!(
+                        "background: decoder falling behind; switching to lite decoding"
+                    );
                     start_next = Some((v.clip, true));
                 }
                 continue;
@@ -438,12 +511,17 @@ impl Background {
             if clip_count > 1 && !v.successor_started {
                 let playing = v.origin.map(|o| now.saturating_duration_since(o));
                 let planned_end = v.info.as_ref().and_then(|i| i.duration).map(|d| {
-                    let min = Duration::from_secs(self.opts.clip_seconds.max(MIN_CLIP_SECONDS) as u64);
-                    let loops = (min.as_secs_f64() / d.as_secs_f64().max(0.1)).ceil().max(1.0);
+                    let min =
+                        Duration::from_secs(self.opts.clip_seconds.max(MIN_CLIP_SECONDS) as u64);
+                    let loops = (min.as_secs_f64() / d.as_secs_f64().max(0.1))
+                        .ceil()
+                        .max(1.0);
                     d.mul_f64(loops)
                 });
                 let near_end = match (playing, planned_end) {
-                    (Some(p), Some(end)) => p.mul_f32(self.opts.rate) + self.opts.video_fade + HANDOVER_LEAD >= end,
+                    (Some(p), Some(end)) => {
+                        p.mul_f32(self.opts.rate) + self.opts.video_fade + HANDOVER_LEAD >= end
+                    }
                     _ => false,
                 };
                 if near_end || v.ended {
@@ -488,9 +566,16 @@ impl Background {
                 }
             }
             let need = match self.layers.last() {
-                Some(Layer { content: Content::Still(_), shown_at, .. }) => {
-                    let age = shown_at.map(|t| now.saturating_duration_since(t)).unwrap_or_default();
-                    self.opts.stills.len() > 1 && age + self.opts.still_fade + STILL_PRELOAD_LEAD >= self.opts.still_life
+                Some(Layer {
+                    content: Content::Still(_),
+                    shown_at,
+                    ..
+                }) => {
+                    let age = shown_at
+                        .map(|t| now.saturating_duration_since(t))
+                        .unwrap_or_default();
+                    self.opts.stills.len() > 1
+                        && age + self.opts.still_fade + STILL_PRELOAD_LEAD >= self.opts.still_life
                 }
                 // Nothing yet, or a (given-up / failed) video on top.
                 _ => true,
@@ -549,13 +634,32 @@ impl Background {
     /// (the success transition).
     /// `shift` moves the picture (pointer parallax, px); it is overscanned
     /// so edges never show.
-    pub fn element(&self, vw: f32, vh: f32, zoom: f32, shift: (f32, f32), palette: &MandaraPalette, now: Instant) -> AnyElement {
+    pub fn element(
+        &self,
+        vw: f32,
+        vh: f32,
+        zoom: f32,
+        shift: (f32, f32),
+        palette: &MandaraPalette,
+        now: Instant,
+    ) -> AnyElement {
         let floor = self.opts.solid.unwrap_or(palette.surface_dim);
-        let mut root = div().absolute().top_0().left_0().w(px(vw)).h(px(vh)).overflow_hidden().bg(floor.hsla());
+        let mut root = div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .w(px(vw))
+            .h(px(vh))
+            .overflow_hidden()
+            .bg(floor.hsla());
         let over = 1.0 + 2.0 * shift.0.abs().max(shift.1.abs()) / vw.min(vh).max(1.0);
         let zoom = zoom * over;
         if self.aurora_visible(now) && self.opts.solid.is_none() {
-            let t = if self.opts.still_motion { 0.0 } else { now.saturating_duration_since(self.started).as_secs_f32() };
+            let t = if self.opts.still_motion {
+                0.0
+            } else {
+                now.saturating_duration_since(self.started).as_secs_f32()
+            };
             root = root.child(aurora(vw, vh, palette, t, shift));
         }
         for layer in &self.layers {
@@ -565,12 +669,27 @@ impl Background {
             }
             let el = match &layer.content {
                 Content::Video(v) => match &v.current {
-                    Some(f) => cover(f.image.clone(), (f.width as f32, f.height as f32), vw, vh, zoom, (0.0, 0.0), shift),
+                    Some(f) => cover(
+                        f.image.clone(),
+                        (f.width as f32, f.height as f32),
+                        vw,
+                        vh,
+                        zoom,
+                        (0.0, 0.0),
+                        shift,
+                    ),
                     None => continue,
                 },
                 Content::Still(s) => {
-                    let age = layer.shown_at.map(|t| now.saturating_duration_since(t).as_secs_f32()).unwrap_or(0.0);
-                    let phase = if self.opts.still_motion { 0.5 } else { age / self.opts.still_life.as_secs_f32() };
+                    let age = layer
+                        .shown_at
+                        .map(|t| now.saturating_duration_since(t).as_secs_f32())
+                        .unwrap_or(0.0);
+                    let phase = if self.opts.still_motion {
+                        0.5
+                    } else {
+                        age / self.opts.still_life.as_secs_f32()
+                    };
                     let e = if s.cycle {
                         // Triangle wave → eased: in, out, in…
                         ease(1.0 - ((phase % 2.0) - 1.0).abs())
@@ -579,12 +698,24 @@ impl Background {
                         // the next one fades in.
                         ease(phase.clamp(0.0, 1.3) / 1.3) * 1.3
                     };
-                    let z = s.zoom.0 + (s.zoom.1 - s.zoom.0) * e.min(1.0) + (e - 1.0).max(0.0) * 0.03;
-                    let p = (s.pan.0.0 + (s.pan.1.0 - s.pan.0.0) * e.min(1.0), s.pan.0.1 + (s.pan.1.1 - s.pan.0.1) * e.min(1.0));
+                    let z =
+                        s.zoom.0 + (s.zoom.1 - s.zoom.0) * e.min(1.0) + (e - 1.0).max(0.0) * 0.03;
+                    let p = (
+                        s.pan.0.0 + (s.pan.1.0 - s.pan.0.0) * e.min(1.0),
+                        s.pan.0.1 + (s.pan.1.1 - s.pan.0.1) * e.min(1.0),
+                    );
                     cover(s.image.clone(), s.size, vw, vh, z * zoom, p, shift)
                 }
             };
-            root = root.child(div().absolute().top_0().left_0().size_full().opacity(alpha).child(el));
+            root = root.child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full()
+                    .opacity(alpha)
+                    .child(el),
+            );
         }
         root.into_any_element()
     }
@@ -597,7 +728,9 @@ impl Background {
                 v.shown,
                 v.dropped,
                 v.player.stats.frame_cost(),
-                v.first_frame_at.map(|t| now.saturating_duration_since(t).as_secs_f32()).unwrap_or(0.0),
+                v.first_frame_at
+                    .map(|t| now.saturating_duration_since(t).as_secs_f32())
+                    .unwrap_or(0.0),
                 v.lite,
             )),
             _ => None,
@@ -609,7 +742,10 @@ impl Background {
 /// `now` unchanged when the playback rate goes from `old_rate` to
 /// `new_rate`, so a rate change neither jumps ahead nor stalls.
 fn rebase_origin(origin: Instant, now: Instant, old_rate: f32, new_rate: f32) -> Instant {
-    let (old_rate, new_rate) = (old_rate.max(MIN_PLAYBACK_RATE), new_rate.max(MIN_PLAYBACK_RATE));
+    let (old_rate, new_rate) = (
+        old_rate.max(MIN_PLAYBACK_RATE),
+        new_rate.max(MIN_PLAYBACK_RATE),
+    );
     if old_rate == new_rate {
         return origin;
     }
@@ -621,7 +757,13 @@ fn rebase_origin(origin: Instant, now: Instant, old_rate: f32, new_rate: f32) ->
 fn pump(v: &mut VideoLayer, now: Instant, rate: f32, trash: &mut Vec<Arc<RenderImage>>) {
     // Wall-clock time of a timestamp at this playback rate.
     let wall = |pts: Duration| pts.div_f32(rate.max(MIN_PLAYBACK_RATE));
-    let interval = wall(v.info.as_ref().filter(|i| i.fps > 0.0).map(|i| Duration::from_secs_f32(1.0 / i.fps)).unwrap_or(FALLBACK_FRAME_STEP));
+    let interval = wall(
+        v.info
+            .as_ref()
+            .filter(|i| i.fps > 0.0)
+            .map(|i| Duration::from_secs_f32(1.0 / i.fps))
+            .unwrap_or(FALLBACK_FRAME_STEP),
+    );
     loop {
         if v.next.is_none() {
             match v.player.try_recv() {
@@ -642,7 +784,9 @@ fn pump(v: &mut VideoLayer, now: Instant, rate: f32, trash: &mut Vec<Arc<RenderI
             }
         }
         let Some(next) = v.next.as_ref() else { break };
-        let origin = *v.origin.get_or_insert_with(|| now.checked_sub(wall(next.pts)).unwrap_or(now));
+        let origin = *v
+            .origin
+            .get_or_insert_with(|| now.checked_sub(wall(next.pts)).unwrap_or(now));
         if v.current.is_none() || origin + wall(next.pts) <= now {
             if v.current.is_some() && v.first_frame_at.is_some() {
                 // More than one frame due in this tick → the extras are dropped.
@@ -660,13 +804,17 @@ fn pump(v: &mut VideoLayer, now: Instant, rate: f32, trash: &mut Vec<Arc<RenderI
         }
     }
     // Stall: the next frame is overdue and nothing is queued.
-    if let (Some(origin), Some(cur), None, false) = (v.origin, v.current.as_ref(), v.next.as_ref(), v.ended) {
+    if let (Some(origin), Some(cur), None, false) =
+        (v.origin, v.current.as_ref(), v.next.as_ref(), v.ended)
+    {
         let late = now.saturating_duration_since(origin + wall(cur.pts));
         if late > interval * 2 {
             let pause = late - interval * 2;
             // Pause the clock rather than jump ahead later.
             v.origin = Some(origin + pause);
-            let warm = v.first_frame_at.is_some_and(|t| now.saturating_duration_since(t) > WARMUP);
+            let warm = v
+                .first_frame_at
+                .is_some_and(|t| now.saturating_duration_since(t) > WARMUP);
             if warm {
                 v.stall_window.1 += pause;
             }
@@ -698,14 +846,33 @@ fn release(layer: Layer, trash: &mut Vec<Arc<RenderImage>>) {
 
 /// An image scaled to cover the viewport, zoomed and panned (`pan` in
 /// −1…1 of the available overflow on each axis).
-fn cover(image: Arc<RenderImage>, size: (f32, f32), vw: f32, vh: f32, zoom: f32, pan: (f32, f32), shift: (f32, f32)) -> AnyElement {
+fn cover(
+    image: Arc<RenderImage>,
+    size: (f32, f32),
+    vw: f32,
+    vh: f32,
+    zoom: f32,
+    pan: (f32, f32),
+    shift: (f32, f32),
+) -> AnyElement {
     let (iw, ih) = (size.0.max(1.0), size.1.max(1.0));
     let scale = (vw / iw).max(vh / ih) * zoom.max(1.0);
     let (w, h) = (iw * scale, ih * scale);
     let (ox, oy) = ((w - vw) / 2.0, (h - vh) / 2.0);
-    let x = (-ox + pan.0.clamp(-1.0, 1.0) * ox * 0.8 + shift.0).max(vw - w).min(0.0);
-    let y = (-oy + pan.1.clamp(-1.0, 1.0) * oy * 0.8 + shift.1).max(vh - h).min(0.0);
-    img(ImageSource::Render(image)).absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h)).object_fit(ObjectFit::Fill).into_any_element()
+    let x = (-ox + pan.0.clamp(-1.0, 1.0) * ox * 0.8 + shift.0)
+        .max(vw - w)
+        .min(0.0);
+    let y = (-oy + pan.1.clamp(-1.0, 1.0) * oy * 0.8 + shift.1)
+        .max(vh - h)
+        .min(0.0);
+    img(ImageSource::Render(image))
+        .absolute()
+        .left(px(x))
+        .top(px(y))
+        .w(px(w))
+        .h(px(h))
+        .object_fit(ObjectFit::Fill)
+        .into_any_element()
 }
 
 /// Soft blob: a shadow-only circle (no fill), so its edge is a Gaussian.
@@ -716,7 +883,13 @@ fn blob(cx: f32, cy: f32, r: f32, color: Hsla) -> AnyElement {
         .top(px(cy - r * 0.5))
         .size(px(r))
         .rounded_full()
-        .shadow(vec![BoxShadow { color, offset: point(px(0.0), px(0.0)), blur_radius: px(r * 0.9), spread_radius: px(r * 0.15), inset: false }])
+        .shadow(vec![BoxShadow {
+            color,
+            offset: point(px(0.0), px(0.0)),
+            blur_radius: px(r * 0.9),
+            spread_radius: px(r * 0.15),
+            inset: false,
+        }])
         .into_any_element()
 }
 
@@ -726,8 +899,19 @@ pub fn aurora(vw: f32, vh: f32, p: &MandaraPalette, t: f32, shift: (f32, f32)) -
     // Hues from the theme (achromatic tokens fall back to rotations of the
     // primary), at fixed vivid OKLCH lightness / chroma so every theme gets
     // a luminous sky rather than muddy glows.
-    let hue = |c: Color, fallback: f32| if c.chroma() < 0.02 { (p.primary.hue() + fallback).rem_euclid(360.0) } else { c.hue() };
-    let (h1, h2, h3, h4) = (hue(p.primary, 0.0), hue(p.tertiary, 70.0), hue(p.secondary, -60.0), hue(p.accent_gradient_end, 30.0));
+    let hue = |c: Color, fallback: f32| {
+        if c.chroma() < 0.02 {
+            (p.primary.hue() + fallback).rem_euclid(360.0)
+        } else {
+            c.hue()
+        }
+    };
+    let (h1, h2, h3, h4) = (
+        hue(p.primary, 0.0),
+        hue(p.tertiary, 70.0),
+        hue(p.secondary, -60.0),
+        hue(p.accent_gradient_end, 30.0),
+    );
     // The sky takes the surface's hue (indigo for Montaza Twilight, sea
     // blue for Corniche); glows take the accents.
     let hs = hue(p.surface_base, 180.0);
@@ -737,17 +921,53 @@ pub fn aurora(vw: f32, vh: f32, p: &MandaraPalette, t: f32, shift: (f32, f32)) -
     let wobble = |period: f32, phase: f32| (t / period * std::f32::consts::TAU + phase).sin();
     let glow = |l: f32, c: f32, h: f32, a: f32| Color::oklcha(l, c, h, a).hsla();
     let glows = [
-        (0.50 + 0.22 * wobble(89.0, 1.7), 0.42 + 0.10 * wobble(31.0, 0.9), 0.75, glow(0.50, 0.19, (hs + 25.0).rem_euclid(360.0), 0.95)),
-        (0.18 + 0.10 * wobble(47.0, 0.0), 0.30 + 0.08 * wobble(61.0, 1.0), 0.50, glow(0.68, 0.17, h1, 0.9)),
-        (0.82 + 0.08 * wobble(53.0, 2.0), 0.22 + 0.10 * wobble(43.0, 0.5), 0.46, glow(0.64, 0.16, h2, 0.85)),
-        (0.58 + 0.14 * wobble(71.0, 4.0), 0.84 + 0.06 * wobble(37.0, 3.0), 0.56, glow(0.60, 0.16, h4, 0.75)),
-        (0.08 + 0.06 * wobble(59.0, 5.0), 0.88 + 0.05 * wobble(67.0, 2.5), 0.38, glow(0.74, 0.14, h3, 0.7)),
+        (
+            0.50 + 0.22 * wobble(89.0, 1.7),
+            0.42 + 0.10 * wobble(31.0, 0.9),
+            0.75,
+            glow(0.50, 0.19, (hs + 25.0).rem_euclid(360.0), 0.95),
+        ),
+        (
+            0.18 + 0.10 * wobble(47.0, 0.0),
+            0.30 + 0.08 * wobble(61.0, 1.0),
+            0.50,
+            glow(0.68, 0.17, h1, 0.9),
+        ),
+        (
+            0.82 + 0.08 * wobble(53.0, 2.0),
+            0.22 + 0.10 * wobble(43.0, 0.5),
+            0.46,
+            glow(0.64, 0.16, h2, 0.85),
+        ),
+        (
+            0.58 + 0.14 * wobble(71.0, 4.0),
+            0.84 + 0.06 * wobble(37.0, 3.0),
+            0.56,
+            glow(0.60, 0.16, h4, 0.75),
+        ),
+        (
+            0.08 + 0.06 * wobble(59.0, 5.0),
+            0.88 + 0.05 * wobble(67.0, 2.5),
+            0.38,
+            glow(0.74, 0.14, h3, 0.7),
+        ),
     ];
-    let mut root = div().absolute().top_0().left_0().w(px(vw)).h(px(vh)).bg(oklab_gradient(160.0, base_top, base_bottom));
+    let mut root = div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .w(px(vw))
+        .h(px(vh))
+        .bg(oklab_gradient(160.0, base_top, base_bottom));
     for (x, y, r, color) in glows {
         // Bigger glows sit deeper: they parallax less.
         let depth = 1.4 - r;
-        root = root.child(blob(x * vw + shift.0 * depth, y * vh + shift.1 * depth, r * m * 0.55, color));
+        root = root.child(blob(
+            x * vw + shift.0 * depth,
+            y * vh + shift.1 * depth,
+            r * m * 0.55,
+            color,
+        ));
     }
     root.child(grain(vw, vh)).into_any_element()
 }
@@ -756,7 +976,10 @@ pub fn aurora(vw: f32, vh: f32, p: &MandaraPalette, t: f32, shift: (f32, f32)) -
 /// noise pixel ≈ 1 logical px), generated once per size. Tiling a small
 /// tile shows seams at fractional scales and stretching it shows blotches.
 pub fn grain(vw: f32, vh: f32) -> AnyElement {
-    let size = ((vw.ceil() as u32).clamp(1, 4096), (vh.ceil() as u32).clamp(1, 4096));
+    let size = (
+        (vw.ceil() as u32).clamp(1, 4096),
+        (vh.ceil() as u32).clamp(1, 4096),
+    );
     let image = GRAIN.with(|c| {
         let mut c = c.borrow_mut();
         if let Some((s, img)) = c.as_ref()
@@ -772,11 +995,20 @@ pub fn grain(vw: f32, vh: f32) -> AnyElement {
             let v = if state & 1 == 0 { 255 } else { 0 };
             image::Rgba([v, v, v, 4 - ((state >> 8) & 1) as u8])
         });
-        let img = Arc::new(RenderImage::new(smallvec::smallvec![image::Frame::new(buf)]));
+        let img = Arc::new(RenderImage::new(smallvec::smallvec![image::Frame::new(
+            buf
+        )]));
         *c = Some((size, img.clone()));
         img
     });
-    img(ImageSource::Render(image)).absolute().top_0().left_0().w(px(vw)).h(px(vh)).object_fit(ObjectFit::Fill).into_any_element()
+    img(ImageSource::Render(image))
+        .absolute()
+        .top_0()
+        .left_0()
+        .w(px(vw))
+        .h(px(vh))
+        .object_fit(ObjectFit::Fill)
+        .into_any_element()
 }
 
 thread_local! {
@@ -795,18 +1027,32 @@ pub fn take_grain() -> Option<Arc<RenderImage>> {
 /// zooms in up to 16 %), as BGRA, with its leading colour when `seed`
 /// (Material's ranking, taken from a small copy of the already-shrunk
 /// picture before it is softened).
-fn load_still(path: &std::path::Path, target: (u32, u32), blur: f32, seed: bool) -> Option<(Arc<RenderImage>, (u32, u32), Option<(Color, f32)>)> {
+fn load_still(
+    path: &std::path::Path,
+    target: (u32, u32),
+    blur: f32,
+    seed: bool,
+) -> Option<(Arc<RenderImage>, (u32, u32), Option<(Color, f32)>)> {
     let img = image::ImageReader::open(path)
         .and_then(|r| r.with_guessed_format())
         .map_err(image::ImageError::IoError)
-        .and_then(|r| r.decode()).map_err(|e| tracing::warn!("background {}: {e}", path.display())).ok()?;
-    let (tw, th) = ((target.0.max(640) as f32 * 1.25) as u32, (target.1.max(360) as f32 * 1.25) as u32);
+        .and_then(|r| r.decode())
+        .map_err(|e| tracing::warn!("background {}: {e}", path.display()))
+        .ok()?;
+    let (tw, th) = (
+        (target.0.max(640) as f32 * 1.25) as u32,
+        (target.1.max(360) as f32 * 1.25) as u32,
+    );
     let scale = (tw as f32 / img.width() as f32).max(th as f32 / img.height() as f32);
     // Shrunk in place (no float copy of the whole picture: 28 MB for a
     // 1080p still in Studio's preview), and each larger picture dropped as
     // soon as its smaller one exists.
     let img = if scale < 1.0 {
-        let smaller = mandara_ui::wallpaper::fit_within(&img, (img.width() as f32 * scale) as u32, (img.height() as f32 * scale) as u32);
+        let smaller = mandara_ui::wallpaper::fit_within(
+            &img,
+            (img.width() as f32 * scale) as u32,
+            (img.height() as f32 * scale) as u32,
+        );
         drop(img);
         smaller
     } else {
@@ -814,13 +1060,20 @@ fn load_still(path: &std::path::Path, target: (u32, u32), blur: f32, seed: bool)
     };
     let seed = seed
         .then(|| {
-            let lead = mandara_theme::material::extract_seeds_from_image(&img, 1).ok()?.first()?.color;
+            let lead = mandara_theme::material::extract_seeds_from_image(&img, 1)
+                .ok()?
+                .first()?
+                .color;
             Some((lead, mandara_theme::material::mean_luma(&img, LUMA_SHARE)))
         })
         .flatten();
     // Soften: blur a quarter-size copy (the GPU's upscale adds the rest).
     let img = if blur > 0.01 {
-        let small = mandara_ui::wallpaper::fit_within(&img, (img.width() / 4).max(16), (img.height() / 4).max(9));
+        let small = mandara_ui::wallpaper::fit_within(
+            &img,
+            (img.width() / 4).max(16),
+            (img.height() / 4).max(9),
+        );
         drop(img);
         small.blur(0.5 + blur * 9.0)
     } else {
@@ -831,7 +1084,13 @@ fn load_still(path: &std::path::Path, target: (u32, u32), blur: f32, seed: bool)
         px.swap(0, 2);
     }
     let size = (rgba.width(), rgba.height());
-    Some((Arc::new(RenderImage::new(smallvec::smallvec![image::Frame::new(rgba)])), size, seed))
+    Some((
+        Arc::new(RenderImage::new(smallvec::smallvec![image::Frame::new(
+            rgba
+        )])),
+        size,
+        seed,
+    ))
 }
 
 fn shuffle_paths(v: &mut [PathBuf], mut seed: u64) {
@@ -871,7 +1130,10 @@ mod tests {
     fn shuffle_is_a_permutation() {
         let mut v: Vec<PathBuf> = (0..20).map(|i| PathBuf::from(i.to_string())).collect();
         shuffle_paths(&mut v, 12345);
-        let mut sorted: Vec<u32> = v.iter().map(|p| p.to_string_lossy().parse().unwrap()).collect();
+        let mut sorted: Vec<u32> = v
+            .iter()
+            .map(|p| p.to_string_lossy().parse().unwrap())
+            .collect();
         assert_ne!(sorted, (0..20).collect::<Vec<_>>());
         sorted.sort();
         assert_eq!(sorted, (0..20).collect::<Vec<_>>());
@@ -889,14 +1151,28 @@ mod tests {
         let bad = dir.path().join("bad.webm");
         std::fs::write(&bad, b"nope").unwrap();
         let still = dir.path().join("s.png");
-        image::RgbaImage::from_pixel(64, 36, image::Rgba([10, 20, 200, 255])).save(&still).unwrap();
-        let mut bg = Background::new(BackgroundOptions { clips: vec![bad], stills: vec![still], target: (640, 360), ..Default::default() }, false);
+        image::RgbaImage::from_pixel(64, 36, image::Rgba([10, 20, 200, 255]))
+            .save(&still)
+            .unwrap();
+        let mut bg = Background::new(
+            BackgroundOptions {
+                clips: vec![bad],
+                stills: vec![still],
+                target: (640, 360),
+                ..Default::default()
+            },
+            false,
+        );
         let deadline = Instant::now() + Duration::from_secs(10);
         while Instant::now() < deadline && !matches!(bg.showing(), Showing::Still(_)) {
             bg.tick(Instant::now());
             std::thread::sleep(Duration::from_millis(10));
         }
-        assert!(matches!(bg.showing(), Showing::Still(_)), "{:?}", bg.showing());
+        assert!(
+            matches!(bg.showing(), Showing::Still(_)),
+            "{:?}",
+            bg.showing()
+        );
         assert!(bg.last_error.is_some());
     }
 
@@ -906,12 +1182,19 @@ mod tests {
     fn stills_shrink_to_the_output_and_soften_small() {
         let dir = tempfile::tempdir().unwrap();
         let still = dir.path().join("s.png");
-        image::RgbaImage::from_pixel(1920, 1080, image::Rgba([10, 20, 200, 255])).save(&still).unwrap();
-        let near = |(w, h): (u32, u32), (ew, eh): (u32, u32)| w.abs_diff(ew) <= 1 && h.abs_diff(eh) <= 1;
+        image::RgbaImage::from_pixel(1920, 1080, image::Rgba([10, 20, 200, 255]))
+            .save(&still)
+            .unwrap();
+        let near =
+            |(w, h): (u32, u32), (ew, eh): (u32, u32)| w.abs_diff(ew) <= 1 && h.abs_diff(eh) <= 1;
         let (image, size, seed) = load_still(&still, (800, 450), 0.0, false).unwrap();
         assert!(near(size, (1000, 562)), "{size:?}: 1.25× the output");
         assert_eq!(image.size(0).width.0 as u32, size.0);
-        assert_eq!(&image.as_bytes(0).unwrap()[..4], &[200, 20, 10, 255], "BGRA");
+        assert_eq!(
+            &image.as_bytes(0).unwrap()[..4],
+            &[200, 20, 10, 255],
+            "BGRA"
+        );
         assert_eq!(seed, None, "colours only when asked");
         let (_, soft, _) = load_still(&still, (800, 450), 0.5, false).unwrap();
         assert!(near(soft, (250, 140)), "{soft:?}: a quarter of that");
@@ -925,12 +1208,26 @@ mod tests {
     fn stills_bring_their_leading_colour_when_asked() {
         let dir = tempfile::tempdir().unwrap();
         let still = dir.path().join("blue.png");
-        image::RgbaImage::from_pixel(640, 360, image::Rgba([20, 60, 210, 255])).save(&still).unwrap();
+        image::RgbaImage::from_pixel(640, 360, image::Rgba([20, 60, 210, 255]))
+            .save(&still)
+            .unwrap();
         let (_, _, seed) = load_still(&still, (640, 360), 0.3, true).unwrap();
         let (seed, luma) = seed.expect("a leading colour");
-        assert!((220.0..300.0).contains(&seed.hue()), "blue: hue {}", seed.hue());
+        assert!(
+            (220.0..300.0).contains(&seed.hue()),
+            "blue: hue {}",
+            seed.hue()
+        );
         assert!(luma < 0.4, "a deep blue is dark: {luma}");
-        let mut bg = Background::new(BackgroundOptions { stills: vec![still], seed_colors: true, still_motion: true, ..Default::default() }, false);
+        let mut bg = Background::new(
+            BackgroundOptions {
+                stills: vec![still],
+                seed_colors: true,
+                still_motion: true,
+                ..Default::default()
+            },
+            false,
+        );
         assert_eq!(bg.seed(), None, "nothing shown yet");
         for _ in 0..400 {
             bg.tick(Instant::now());
@@ -950,8 +1247,17 @@ mod tests {
     fn take_images_empties_the_backdrop() {
         let dir = tempfile::tempdir().unwrap();
         let still = dir.path().join("s.png");
-        image::RgbaImage::from_pixel(64, 36, image::Rgba([10, 20, 200, 255])).save(&still).unwrap();
-        let mut bg = Background::new(BackgroundOptions { stills: vec![still], target: (640, 360), ..Default::default() }, false);
+        image::RgbaImage::from_pixel(64, 36, image::Rgba([10, 20, 200, 255]))
+            .save(&still)
+            .unwrap();
+        let mut bg = Background::new(
+            BackgroundOptions {
+                stills: vec![still],
+                target: (640, 360),
+                ..Default::default()
+            },
+            false,
+        );
         let deadline = Instant::now() + Duration::from_secs(10);
         while Instant::now() < deadline && !matches!(bg.showing(), Showing::Still(_)) {
             bg.tick(Instant::now());

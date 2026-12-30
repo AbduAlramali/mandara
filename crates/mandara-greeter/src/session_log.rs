@@ -63,7 +63,12 @@ fn stream(socket: &Path, identifier: &str, priority: u8) -> io::Result<UnixStrea
 
 /// [`stream`] that gives up after `limit`: a journal that doesn't take the
 /// connection or the header in time is treated as no journal.
-fn stream_within(socket: &Path, identifier: &str, priority: u8, limit: Duration) -> io::Result<UnixStream> {
+fn stream_within(
+    socket: &Path,
+    identifier: &str,
+    priority: u8,
+    limit: Duration,
+) -> io::Result<UnixStream> {
     let deadline = Instant::now() + limit;
     let stream = connect_by(socket, deadline)?;
     let header = header(identifier, priority);
@@ -89,7 +94,13 @@ fn stream_within(socket: &Path, identifier: &str, priority: u8, limit: Duration)
 fn connect_by(socket: &Path, deadline: Instant) -> io::Result<UnixStream> {
     use std::os::unix::ffi::OsStrExt as _;
     // SAFETY: a plain socket(2) call; the fd is owned right away.
-    let fd = unsafe { libc::socket(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_NONBLOCK | libc::SOCK_CLOEXEC, 0) };
+    let fd = unsafe {
+        libc::socket(
+            libc::AF_UNIX,
+            libc::SOCK_STREAM | libc::SOCK_NONBLOCK | libc::SOCK_CLOEXEC,
+            0,
+        )
+    };
     if fd < 0 {
         return Err(io::Error::last_os_error());
     }
@@ -100,7 +111,10 @@ fn connect_by(socket: &Path, deadline: Instant) -> io::Result<UnixStream> {
     addr.sun_family = libc::AF_UNIX as libc::sa_family_t;
     let path = socket.as_os_str().as_bytes();
     if path.len() >= addr.sun_path.len() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "journal socket path too long"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "journal socket path too long",
+        ));
     }
     for (to, from) in addr.sun_path.iter_mut().zip(path) {
         *to = *from as libc::c_char;
@@ -118,7 +132,10 @@ fn connect_by(socket: &Path, deadline: Instant) -> io::Result<UnixStream> {
             Some(libc::EAGAIN) => {
                 let left = deadline.saturating_duration_since(Instant::now());
                 if left.is_zero() {
-                    return Err(io::Error::new(io::ErrorKind::TimedOut, "the journal didn't take the connection in time"));
+                    return Err(io::Error::new(
+                        io::ErrorKind::TimedOut,
+                        "the journal didn't take the connection in time",
+                    ));
                 }
                 std::thread::sleep(RETRY.min(left));
             }
@@ -140,9 +157,16 @@ fn wait_writable(stream: &UnixStream, deadline: Instant) -> io::Result<()> {
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
-            return Err(io::Error::new(io::ErrorKind::TimedOut, "the journal didn't take the stream in time"));
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "the journal didn't take the stream in time",
+            ));
         }
-        let mut fds = libc::pollfd { fd: stream.as_raw_fd(), events: libc::POLLOUT, revents: 0 };
+        let mut fds = libc::pollfd {
+            fd: stream.as_raw_fd(),
+            events: libc::POLLOUT,
+            revents: 0,
+        };
         let ms = libc::c_int::try_from(left.as_millis().max(1)).unwrap_or(libc::c_int::MAX);
         // SAFETY: one pollfd that lives across the call.
         match unsafe { libc::poll(&raw mut fds, 1, ms) } {
@@ -162,7 +186,9 @@ fn wait_writable(stream: &UnixStream, deadline: Instant) -> io::Result<()> {
 /// systemd sets it for a service (`sd_journal_stream_fd(3)`).
 fn stream_id(stream: &UnixStream) -> Option<String> {
     use std::os::unix::fs::MetadataExt as _;
-    let meta = std::fs::File::from(std::os::fd::OwnedFd::from(stream.try_clone().ok()?)).metadata().ok()?;
+    let meta = std::fs::File::from(std::os::fd::OwnedFd::from(stream.try_clone().ok()?))
+        .metadata()
+        .ok()?;
     Some(format!("{}:{}", meta.dev(), meta.ino()))
 }
 
@@ -175,7 +201,14 @@ pub fn redirect_at(socket: &Path, identifier: &str) -> Option<String> {
             let id = stream_id(&stream);
             (stream.into_raw_fd(), id)
         }
-        Err(_) => (std::fs::OpenOptions::new().write(true).open("/dev/null").ok()?.into_raw_fd(), None),
+        Err(_) => (
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open("/dev/null")
+                .ok()?
+                .into_raw_fd(),
+            None,
+        ),
     };
     // SAFETY: `target` is an fd this process just opened and owns; dup2
     // replaces 1 and 2 atomically, then the original is closed.
@@ -205,8 +238,14 @@ mod tests {
     #[test]
     fn the_header_follows_the_stdout_stream_protocol() {
         assert_eq!(PRIORITY, 6);
-        assert_eq!(header(SESSION_IDENTIFIER, PRIORITY), b"mandara-session\n\n6\n1\n0\n0\n0\n");
-        assert_eq!(header(GREETER_IDENTIFIER, PRIORITY), b"mandara-greeter\n\n6\n1\n0\n0\n0\n");
+        assert_eq!(
+            header(SESSION_IDENTIFIER, PRIORITY),
+            b"mandara-session\n\n6\n1\n0\n0\n0\n"
+        );
+        assert_eq!(
+            header(GREETER_IDENTIFIER, PRIORITY),
+            b"mandara-greeter\n\n6\n1\n0\n0\n0\n"
+        );
     }
 
     #[test]
@@ -216,8 +255,13 @@ mod tests {
         let socket = dir.path().join("stdout");
         let _listener = UnixListener::bind(&socket).unwrap();
         let client = stream(&socket, SESSION_IDENTIFIER, PRIORITY).unwrap();
-        let meta = std::fs::File::from(std::os::fd::OwnedFd::from(client.try_clone().unwrap())).metadata().unwrap();
-        assert_eq!(stream_id(&client), Some(format!("{}:{}", meta.dev(), meta.ino())));
+        let meta = std::fs::File::from(std::os::fd::OwnedFd::from(client.try_clone().unwrap()))
+            .metadata()
+            .unwrap();
+        assert_eq!(
+            stream_id(&client),
+            Some(format!("{}:{}", meta.dev(), meta.ino()))
+        );
     }
 
     #[test]
@@ -226,12 +270,17 @@ mod tests {
         let socket = dir.path().join("stdout");
         let listener = UnixListener::bind(&socket).unwrap();
         let mut client = stream(&socket, SESSION_IDENTIFIER, PRIORITY).unwrap();
-        client.write_all(b"cage: hello\n<3>cage: no outputs\n").unwrap();
+        client
+            .write_all(b"cage: hello\n<3>cage: no outputs\n")
+            .unwrap();
         drop(client);
         let (mut peer, _) = listener.accept().unwrap();
         let mut got = Vec::new();
         peer.read_to_end(&mut got).unwrap();
-        assert_eq!(got, b"mandara-session\n\n6\n1\n0\n0\n0\ncage: hello\n<3>cage: no outputs\n");
+        assert_eq!(
+            got,
+            b"mandara-session\n\n6\n1\n0\n0\n0\ncage: hello\n<3>cage: no outputs\n"
+        );
     }
 
     #[test]
@@ -274,6 +323,10 @@ mod tests {
             assert!(held.len() < 64, "the backlog never filled");
         };
         assert_eq!(stuck.0.kind(), io::ErrorKind::TimedOut, "{}", stuck.0);
-        assert!((limit..limit * 10).contains(&stuck.1), "gave up after {:?}", stuck.1);
+        assert!(
+            (limit..limit * 10).contains(&stuck.1),
+            "gave up after {:?}",
+            stuck.1
+        );
     }
 }

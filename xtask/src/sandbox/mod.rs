@@ -73,7 +73,16 @@ const STUDIO_RADIUS: u32 = 12;
 /// The headless output's name.
 pub const OUTPUT: &str = "HEADLESS-1";
 /// Processes stopped by `down`, in order.
-const STOP_ORDER: [&str; 8] = ["run", "shell", "player", "wireplumber", "pipewire-pulse", "pipewire", "mango", "dbus"];
+const STOP_ORDER: [&str; 8] = [
+    "run",
+    "shell",
+    "player",
+    "wireplumber",
+    "pipewire-pulse",
+    "pipewire",
+    "mango",
+    "dbus",
+];
 /// Audio processes stopped by `audio stop`, in order.
 const AUDIO_ORDER: [&str; 4] = ["player", "wireplumber", "pipewire-pulse", "pipewire"];
 /// How long the sound server's sockets may take to appear.
@@ -91,11 +100,36 @@ const MANGO_REPLY_TIMEOUT: Duration = Duration::from_secs(1);
 /// Variables of the real environment passed through (no session data;
 /// `MANDARA_FRAME_STATS` logs Studio's frame pacing for measurements;
 /// `MANDARA_WALLPAPER_RENDERER=gpui` picks the GPU wallpaper).
-const PASSTHROUGH: [&str; 19] = ["PATH", "LANG", "LC_ALL", "LC_MESSAGES", "TERM", "RUST_LOG", "RUST_BACKTRACE", "WLR_RENDERER", "WLR_RENDER_DRM_DEVICE", "MANDARA_FRAME_STATS", "MANDARA_UPDATE_API", "MANDARA_MOCK_RELEASE_KEYS", "MANDARA_FAKE_SYSTEM_UPDATE", "MANDARA_FAKE_SYSTEM_UPDATE_DELAY_MS", "MANDARA_FAKE_SYSTEM_UPDATE_HOLD", "MANDARA_FAKE_AUR", "MANDARA_REDDIT_API", "MANDARA_BOOT_FIXTURE", "MANDARA_WALLPAPER_RENDERER"];
+const PASSTHROUGH: [&str; 19] = [
+    "PATH",
+    "LANG",
+    "LC_ALL",
+    "LC_MESSAGES",
+    "TERM",
+    "RUST_LOG",
+    "RUST_BACKTRACE",
+    "WLR_RENDERER",
+    "WLR_RENDER_DRM_DEVICE",
+    "MANDARA_FRAME_STATS",
+    "MANDARA_UPDATE_API",
+    "MANDARA_MOCK_RELEASE_KEYS",
+    "MANDARA_FAKE_SYSTEM_UPDATE",
+    "MANDARA_FAKE_SYSTEM_UPDATE_DELAY_MS",
+    "MANDARA_FAKE_SYSTEM_UPDATE_HOLD",
+    "MANDARA_FAKE_AUR",
+    "MANDARA_REDDIT_API",
+    "MANDARA_BOOT_FIXTURE",
+    "MANDARA_WALLPAPER_RENDERER",
+];
 /// `PATH` when the real environment has none.
 const FALLBACK_PATH: &str = "/usr/local/bin:/usr/bin:/bin";
 /// Flags that force dry runs of everything that would change the system.
-const DRY_RUN_VARS: [&str; 4] = ["MANDARA_RESOURCES_DEMO", "MANDARA_UNINSTALL_DRY_RUN", "MANDARA_GREETER_DRY_RUN", "MANDARA_INSTALL_DRY_RUN"];
+const DRY_RUN_VARS: [&str; 4] = [
+    "MANDARA_RESOURCES_DEMO",
+    "MANDARA_UNINSTALL_DRY_RUN",
+    "MANDARA_GREETER_DRY_RUN",
+    "MANDARA_INSTALL_DRY_RUN",
+];
 /// The demo account inside bwrap.
 const DEMO_USER: &str = "demo";
 const DEMO_HOME: &str = "/home/demo";
@@ -133,7 +167,10 @@ struct State {
 impl State {
     /// The output layout in logical pixels.
     fn layout(&self) -> (u32, u32) {
-        ((f64::from(self.width) / self.scale).round() as u32, (f64::from(self.height) / self.scale).round() as u32)
+        (
+            (f64::from(self.width) / self.scale).round() as u32,
+            (f64::from(self.height) / self.scale).round() as u32,
+        )
     }
 }
 
@@ -149,7 +186,9 @@ impl Sandbox {
     fn locate() -> Result<Self> {
         let root = crate::root().join("target/sandbox");
         let uid = rustix::process::getuid().as_raw();
-        let runtime = std::env::var_os(RUNTIME_ENV).map(PathBuf::from).unwrap_or_else(|| PathBuf::from(format!("/tmp/mandara-sandbox-{uid}")));
+        let runtime = std::env::var_os(RUNTIME_ENV)
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(format!("/tmp/mandara-sandbox-{uid}")));
         check_runtime_path(&runtime)?;
         Ok(Self { root, runtime })
     }
@@ -176,12 +215,21 @@ impl Sandbox {
     /// Fails unless the runtime dir exists, is private to this user and
     /// carries this sandbox's marker.
     fn verify(&self) -> Result<()> {
-        let refuse = |why: &str| Err(format!("refusing: {} {why} (start the sandbox with `cargo xtask sandbox up`)", self.runtime.display()));
-        let Ok(meta) = std::fs::symlink_metadata(&self.runtime) else { return refuse("does not exist") };
+        let refuse = |why: &str| {
+            Err(format!(
+                "refusing: {} {why} (start the sandbox with `cargo xtask sandbox up`)",
+                self.runtime.display()
+            ))
+        };
+        let Ok(meta) = std::fs::symlink_metadata(&self.runtime) else {
+            return refuse("does not exist");
+        };
         if !meta.is_dir() {
             return refuse("is not a directory");
         }
-        if meta.uid() != rustix::process::getuid().as_raw() || meta.mode() & MODE_BITS != RUNTIME_MODE {
+        if meta.uid() != rustix::process::getuid().as_raw()
+            || meta.mode() & MODE_BITS != RUNTIME_MODE
+        {
             return refuse("is not a private (0700) directory of this user");
         }
         match std::fs::read_to_string(self.runtime.join(MARKER)) {
@@ -197,7 +245,8 @@ impl Sandbox {
     }
 
     fn state(&self) -> Result<State> {
-        let text = std::fs::read_to_string(self.runtime.join(STATE)).map_err(|_| "the sandbox is not up (cargo xtask sandbox up)".to_string())?;
+        let text = std::fs::read_to_string(self.runtime.join(STATE))
+            .map_err(|_| "the sandbox is not up (cargo xtask sandbox up)".to_string())?;
         toml::from_str(&text).map_err(|e| format!("{STATE}: {e}"))
     }
 
@@ -212,10 +261,14 @@ impl Sandbox {
                 env.insert(var.to_string(), v);
             }
         }
-        env.entry("PATH".to_string()).or_insert_with(|| FALLBACK_PATH.to_string());
+        env.entry("PATH".to_string())
+            .or_insert_with(|| FALLBACK_PATH.to_string());
         let pairs = [
             (RUNTIME_ENV, rt.clone()),
-            ("TZ", std::env::var(TZ_ENV).unwrap_or_else(|_| DEFAULT_TZ.to_string())),
+            (
+                "TZ",
+                std::env::var(TZ_ENV).unwrap_or_else(|_| DEFAULT_TZ.to_string()),
+            ),
             ("HOME", p(home.clone())),
             ("XDG_CONFIG_HOME", p(home.join("config"))),
             ("XDG_DATA_HOME", p(home.join("data"))),
@@ -224,7 +277,10 @@ impl Sandbox {
             ("XDG_RUNTIME_DIR", rt.clone()),
             ("XDG_DATA_DIRS", p(self.share())),
             ("DBUS_SYSTEM_BUS_ADDRESS", DEAD_SYSTEM_BUS.to_string()),
-            ("DBUS_SESSION_BUS_ADDRESS", headless::bus_address(&self.runtime)),
+            (
+                "DBUS_SESSION_BUS_ADDRESS",
+                headless::bus_address(&self.runtime),
+            ),
             ("XDG_CURRENT_DESKTOP", "mango".to_string()),
             ("XDG_SESSION_TYPE", "wayland".to_string()),
             ("PIPEWIRE_REMOTE", format!("{rt}/pipewire-0")),
@@ -236,7 +292,14 @@ impl Sandbox {
             env.insert(var.to_string(), "1".to_string());
         }
         if let Some(wayland) = headless::wayland_socket(&self.runtime) {
-            env.insert("WAYLAND_DISPLAY".to_string(), wayland.file_name().unwrap_or_default().to_string_lossy().into_owned());
+            env.insert(
+                "WAYLAND_DISPLAY".to_string(),
+                wayland
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned(),
+            );
         }
         if let Some(mango) = headless::mango_socket(&self.runtime) {
             env.insert("MANGO_INSTANCE_SIGNATURE".to_string(), p(mango));
@@ -254,11 +317,19 @@ impl Sandbox {
     /// Starts `cmd` detached as `name`, logging to `logs/<name>.log`, and
     /// records its pid.
     fn start(&self, name: &str, cmd: &mut Command) -> Result<i32> {
-        let child = proc::spawn(cmd, &self.logs().join(format!("{name}.log")), Lifetime::Detached)?;
+        let child = proc::spawn(
+            cmd,
+            &self.logs().join(format!("{name}.log")),
+            Lifetime::Detached,
+        )?;
         let pid = i32::try_from(child.id()).map_err(|e| e.to_string())?;
         let dir = self.runtime.join(PIDS);
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(name)).map_err(|e| e.to_string())?;
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join(name))
+            .map_err(|e| e.to_string())?;
         writeln!(f, "{pid}").map_err(|e| e.to_string())?;
         Ok(pid)
     }
@@ -267,7 +338,11 @@ impl Sandbox {
     /// sandbox), children first.
     fn stop(&self, name: &str) {
         let file = self.runtime.join(PIDS).join(name);
-        let pids: Vec<i32> = std::fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|l| l.trim().parse().ok()).collect();
+        let pids: Vec<i32> = std::fs::read_to_string(&file)
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|l| l.trim().parse().ok())
+            .collect();
         for pid in pids {
             if !proc::alive(pid) || !self.ours(pid) {
                 continue;
@@ -291,17 +366,23 @@ impl Sandbox {
 
     /// A Wayland connection to the sandbox compositor (never the session's).
     fn wayland(&self) -> Result<wayland_client::Connection> {
-        let socket = headless::wayland_socket(&self.runtime).ok_or("the sandbox compositor is not running")?;
-        let stream = UnixStream::connect(&socket).map_err(|e| format!("{}: {e}", socket.display()))?;
+        let socket = headless::wayland_socket(&self.runtime)
+            .ok_or("the sandbox compositor is not running")?;
+        let stream =
+            UnixStream::connect(&socket).map_err(|e| format!("{}: {e}", socket.display()))?;
         wayland_client::Connection::from_socket(stream).map_err(|e| e.to_string())
     }
 
     /// Sends one IPC command to the sandbox MangoWM and returns its reply.
     fn mango(&self, command: &str) -> Result<String> {
-        let socket = headless::mango_socket(&self.runtime).ok_or("the sandbox compositor is not running")?;
-        let mut s = UnixStream::connect(&socket).map_err(|e| format!("{}: {e}", socket.display()))?;
-        s.set_read_timeout(Some(MANGO_REPLY_TIMEOUT)).map_err(|e| e.to_string())?;
-        s.write_all(format!("{command}\n").as_bytes()).map_err(|e| e.to_string())?;
+        let socket =
+            headless::mango_socket(&self.runtime).ok_or("the sandbox compositor is not running")?;
+        let mut s =
+            UnixStream::connect(&socket).map_err(|e| format!("{}: {e}", socket.display()))?;
+        s.set_read_timeout(Some(MANGO_REPLY_TIMEOUT))
+            .map_err(|e| e.to_string())?;
+        s.write_all(format!("{command}\n").as_bytes())
+            .map_err(|e| e.to_string())?;
         let mut buf = [0u8; 256];
         let n = s.read(&mut buf).unwrap_or(0);
         Ok(String::from_utf8_lossy(&buf[..n]).trim().to_string())
@@ -315,15 +396,26 @@ impl Sandbox {
         if quiet {
             cmd.stdout(std::process::Stdio::null());
         }
-        let status = cmd.status().map_err(|e| format!("{}: {e}", state.bin.display()))?;
+        let status = cmd
+            .status()
+            .map_err(|e| format!("{}: {e}", state.bin.display()))?;
         Ok(status.code().unwrap_or(crate::EXIT_FAILURE))
     }
 }
 
 /// Rejects runtime dirs that could be a real session's.
 fn check_runtime_path(runtime: &Path) -> Result<()> {
-    let bad = |why: &str| Err(format!("refusing sandbox runtime dir {}: {why}", runtime.display()));
-    if !runtime.is_absolute() || runtime.components().any(|c| matches!(c, Component::ParentDir | Component::CurDir)) {
+    let bad = |why: &str| {
+        Err(format!(
+            "refusing sandbox runtime dir {}: {why}",
+            runtime.display()
+        ))
+    };
+    if !runtime.is_absolute()
+        || runtime
+            .components()
+            .any(|c| matches!(c, Component::ParentDir | Component::CurDir))
+    {
         return bad("must be an absolute, normalized path");
     }
     if runtime.starts_with("/run") || runtime.components().count() < 3 {
@@ -395,23 +487,37 @@ fn parse_size(s: &str) -> Result<(u32, u32)> {
 /// sandbox (then wiped). Anything else is refused.
 fn fresh_runtime(sb: &Sandbox) -> Result<()> {
     if sb.runtime.exists() {
-        let empty = std::fs::read_dir(&sb.runtime).map(|mut d| d.next().is_none()).unwrap_or(false);
+        let empty = std::fs::read_dir(&sb.runtime)
+            .map(|mut d| d.next().is_none())
+            .unwrap_or(false);
         if !empty {
             sb.verify()?;
-            if headless::wayland_socket(&sb.runtime).is_some() && (sb.running("mango") || sb.running("shell")) {
+            if headless::wayland_socket(&sb.runtime).is_some()
+                && (sb.running("mango") || sb.running("shell"))
+            {
                 return Err("the sandbox is already up (cargo xtask sandbox down)".into());
             }
             std::fs::remove_dir_all(&sb.runtime).map_err(|e| e.to_string())?;
         }
     }
     std::fs::create_dir_all(&sb.runtime).map_err(|e| format!("{}: {e}", sb.runtime.display()))?;
-    std::fs::set_permissions(&sb.runtime, std::fs::Permissions::from_mode(RUNTIME_MODE)).map_err(|e| e.to_string())?;
-    std::fs::write(sb.runtime.join(MARKER), sb.root.display().to_string()).map_err(|e| e.to_string())?;
+    std::fs::set_permissions(&sb.runtime, std::fs::Permissions::from_mode(RUNTIME_MODE))
+        .map_err(|e| e.to_string())?;
+    std::fs::write(sb.runtime.join(MARKER), sb.root.display().to_string())
+        .map_err(|e| e.to_string())?;
     sb.verify()
 }
 
 fn mango_config(state: &State, studio: (u32, u32)) -> String {
-    let second = state.second.map(|(w, h)| format!("\n{}", headless::second_monitor_rule(w, h, REFRESH, state.layout().0))).unwrap_or_default();
+    let second = state
+        .second
+        .map(|(w, h)| {
+            format!(
+                "\n{}",
+                headless::second_monitor_rule(w, h, REFRESH, state.layout().0)
+            )
+        })
+        .unwrap_or_default();
     format!(
         "{}{second}\nanimations=0\nborder_px=0\nshadows=0\nborder_radius={STUDIO_RADIUS}\n{}\n",
         headless::monitor_rule(state.width, state.height, REFRESH, state.scale),
@@ -424,13 +530,31 @@ fn studio_rule((w, h): (u32, u32)) -> String {
 }
 
 fn up(sb: &Sandbox, args: &[String]) -> Result<()> {
-    let bin = opt(args, "--bin").map(PathBuf::from).unwrap_or_else(|| crate::root().join("target/release/mandara"));
-    let bin = std::fs::canonicalize(&bin).map_err(|e| format!("{}: {e} (build it, or pass --bin PATH)", bin.display()))?;
-    let (width, height) = opt(args, "--size").map(|s| parse_size(&s)).transpose()?.unwrap_or(DEFAULT_SIZE);
-    let scale = opt(args, "--scale").map(|s| s.parse::<f64>().map_err(|e| format!("--scale: {e}"))).transpose()?.unwrap_or(DEFAULT_SCALE);
-    let studio = opt(args, "--studio-size").map(|s| parse_size(&s)).transpose()?.unwrap_or(STUDIO_SIZE);
+    let bin = opt(args, "--bin")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| crate::root().join("target/release/mandara"));
+    let bin = std::fs::canonicalize(&bin)
+        .map_err(|e| format!("{}: {e} (build it, or pass --bin PATH)", bin.display()))?;
+    let (width, height) = opt(args, "--size")
+        .map(|s| parse_size(&s))
+        .transpose()?
+        .unwrap_or(DEFAULT_SIZE);
+    let scale = opt(args, "--scale")
+        .map(|s| s.parse::<f64>().map_err(|e| format!("--scale: {e}")))
+        .transpose()?
+        .unwrap_or(DEFAULT_SCALE);
+    let studio = opt(args, "--studio-size")
+        .map(|s| parse_size(&s))
+        .transpose()?
+        .unwrap_or(STUDIO_SIZE);
     let second = opt(args, "--second").map(|s| parse_size(&s)).transpose()?;
-    let state = State { bin, width, height, scale, second };
+    let state = State {
+        bin,
+        width,
+        height,
+        scale,
+        second,
+    };
 
     fresh_runtime(sb)?;
     demo::ensure(sb)?;
@@ -440,7 +564,8 @@ fn up(sb: &Sandbox, args: &[String]) -> Result<()> {
     let locales = sb.home().join("data").join(mandara_i18n::packs::DIR);
     let _ = std::fs::remove_dir_all(&locales);
     if !crate::flag(args, "--no-langpacks") {
-        let version = crate::langpacks::binary_version(&state.bin).ok_or_else(|| format!("{} --version didn't report a version", state.bin.display()))?;
+        let version = crate::langpacks::binary_version(&state.bin)
+            .ok_or_else(|| format!("{} --version didn't report a version", state.bin.display()))?;
         crate::langpacks::write_dir(&locales.join(&version), &version)?;
     }
     let config = sb.home().join("config/mandara/config.toml");
@@ -454,26 +579,52 @@ fn up(sb: &Sandbox, args: &[String]) -> Result<()> {
         None => {}
     }
     write(&sb.mango_conf(), &mango_config(&state, studio))?;
-    write(&sb.runtime.join(STATE), &toml::to_string(&state).map_err(|e| e.to_string())?)?;
+    write(
+        &sb.runtime.join(STATE),
+        &toml::to_string(&state).map_err(|e| e.to_string())?,
+    )?;
 
     let bus_conf = sb.runtime.join("bus.conf");
     write(&bus_conf, &headless::bus_config(&sb.runtime))?;
     let mut dbus = sb.command("dbus-daemon");
-    dbus.arg(format!("--config-file={}", bus_conf.display())).arg("--nofork");
+    dbus.arg(format!("--config-file={}", bus_conf.display()))
+        .arg("--nofork");
     sb.start("dbus", &mut dbus)?;
     if !proc::wait_until(headless::COMPOSITOR_TIMEOUT, || sb.bus_socket().exists()) {
-        return Err(format!("dbus-daemon did not start (see {})", sb.logs().join("dbus.log").display()));
+        return Err(format!(
+            "dbus-daemon did not start (see {})",
+            sb.logs().join("dbus.log").display()
+        ));
     }
 
     let mut mango = sb.command("mango");
-    mango.env("WLR_BACKENDS", "headless").env("WLR_LIBINPUT_NO_DEVICES", "1").env("WLR_HEADLESS_OUTPUTS", if state.second.is_some() { "2" } else { "1" }).arg("-c").arg(sb.mango_conf());
+    mango
+        .env("WLR_BACKENDS", "headless")
+        .env("WLR_LIBINPUT_NO_DEVICES", "1")
+        .env(
+            "WLR_HEADLESS_OUTPUTS",
+            if state.second.is_some() { "2" } else { "1" },
+        )
+        .arg("-c")
+        .arg(sb.mango_conf());
     sb.start("mango", &mut mango)?;
-    let ready = || headless::wayland_socket(&sb.runtime).is_some() && headless::mango_socket(&sb.runtime).is_some();
+    let ready = || {
+        headless::wayland_socket(&sb.runtime).is_some()
+            && headless::mango_socket(&sb.runtime).is_some()
+    };
     if !proc::wait_until(headless::COMPOSITOR_TIMEOUT, ready) {
-        return Err(format!("mango did not start (see {})", sb.logs().join("mango.log").display()));
+        return Err(format!(
+            "mango did not start (see {})",
+            sb.logs().join("mango.log").display()
+        ));
     }
     let env = sb.env();
-    println!("up {} {}", env.get("WAYLAND_DISPLAY").map_or("", String::as_str), env.get("MANGO_INSTANCE_SIGNATURE").map_or("", String::as_str));
+    println!(
+        "up {} {}",
+        env.get("WAYLAND_DISPLAY").map_or("", String::as_str),
+        env.get("MANGO_INSTANCE_SIGNATURE")
+            .map_or("", String::as_str)
+    );
     start_shell(sb, &state)
 }
 
@@ -483,7 +634,13 @@ fn start_shell(sb: &Sandbox, state: &State) -> Result<()> {
         return Err("the sandbox compositor is not running".into());
     }
     let mut cmd = sb.command("bwrap");
-    cmd.args(bwrap_args(sb, &state.bin)).arg(&state.bin).arg("run").env("RUST_LOG", std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()));
+    cmd.args(bwrap_args(sb, &state.bin))
+        .arg(&state.bin)
+        .arg("run")
+        .env(
+            "RUST_LOG",
+            std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()),
+        );
     let pid = sb.start("shell", &mut cmd)?;
     println!("shell {pid}");
     Ok(())
@@ -502,7 +659,13 @@ fn run_bin(sb: &Sandbox, args: &[String]) -> Result<()> {
     }
     let state = sb.state()?;
     let mut cmd = sb.command("bwrap");
-    cmd.args(bwrap_args(sb, &state.bin)).arg(&state.bin).args(args).env("RUST_LOG", std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()));
+    cmd.args(bwrap_args(sb, &state.bin))
+        .arg(&state.bin)
+        .args(args)
+        .env(
+            "RUST_LOG",
+            std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()),
+        );
     let pid = sb.start("run", &mut cmd)?;
     println!("run {pid}");
     Ok(())
@@ -510,16 +673,43 @@ fn run_bin(sb: &Sandbox, args: &[String]) -> Result<()> {
 
 /// `--ro-bind /dev/null /dev/i2c-N` for every I2C bus node under `dev`.
 fn i2c_masks(dev: &Path) -> Vec<String> {
-    let mut nodes: Vec<String> = std::fs::read_dir(dev).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("i2c-")).collect();
+    let mut nodes: Vec<String> = std::fs::read_dir(dev)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.starts_with("i2c-"))
+        .collect();
     nodes.sort();
-    nodes.into_iter().flat_map(|n| ["--ro-bind".to_string(), "/dev/null".to_string(), dev.join(n).to_string_lossy().into_owned()]).collect()
+    nodes
+        .into_iter()
+        .flat_map(|n| {
+            [
+                "--ro-bind".to_string(),
+                "/dev/null".to_string(),
+                dev.join(n).to_string_lossy().into_owned(),
+            ]
+        })
+        .collect()
 }
 
 /// bwrap arguments for running `bin` as the demo user on the demo machine.
 fn bwrap_args(sb: &Sandbox, bin: &Path) -> Vec<String> {
     let s = |p: PathBuf| p.to_string_lossy().into_owned();
     let etc = sb.etc();
-    let mut a: Vec<String> = ["--dev-bind", "/", "/", "--unshare-pid", "--proc", "/proc", "--unshare-uts", "--hostname", DEMO_HOST].map(String::from).to_vec();
+    let mut a: Vec<String> = [
+        "--dev-bind",
+        "/",
+        "/",
+        "--unshare-pid",
+        "--proc",
+        "/proc",
+        "--unshare-uts",
+        "--hostname",
+        DEMO_HOST,
+    ]
+    .map(String::from)
+    .to_vec();
     for f in ["passwd", "group", "hostname"] {
         a.extend(["--ro-bind".into(), s(etc.join(f)), format!("/etc/{f}")]);
     }
@@ -585,8 +775,14 @@ fn shot(sb: &Sandbox, out: &str) -> Result<PathBuf> {
     if headless::wayland_socket(&sb.runtime).is_none() {
         return Err("the sandbox compositor is not running".into());
     }
-    let out = std::env::current_dir().map_err(|e| e.to_string())?.join(out);
-    let status = sb.command("grim").arg(&out).status().map_err(|e| format!("grim: {e}"))?;
+    let out = std::env::current_dir()
+        .map_err(|e| e.to_string())?
+        .join(out);
+    let status = sb
+        .command("grim")
+        .arg(&out)
+        .status()
+        .map_err(|e| format!("grim: {e}"))?;
     if !status.success() {
         return Err(format!("grim failed ({status})"));
     }
@@ -596,7 +792,10 @@ fn shot(sb: &Sandbox, out: &str) -> Result<PathBuf> {
 fn pointer(sb: &Sandbox, args: &[String]) -> Result<()> {
     sb.verify()?;
     let gesture = vpointer::Gesture::parse(args).map_err(|e| e.to_string())?;
-    let options = vpointer::Options { layout: sb.state()?.layout(), ..vpointer::Options::from_env() };
+    let options = vpointer::Options {
+        layout: sb.state()?.layout(),
+        ..vpointer::Options::from_env()
+    };
     vpointer::perform(&sb.wayland()?, &gesture, &options).map_err(|e| e.to_string())
 }
 
@@ -606,7 +805,11 @@ fn stop_studio(sb: &Sandbox) -> Result<()> {
     let bin_name = state.bin.file_name().map(|n| n.to_os_string());
     for pid in proc::all_pids() {
         let argv = proc::cmdline(pid);
-        let is_studio = argv.get(1).is_some_and(|a| a == "studio") && argv.first().and_then(|a| Path::new(a).file_name().map(|n| n.to_os_string())) == bin_name;
+        let is_studio = argv.get(1).is_some_and(|a| a == "studio")
+            && argv
+                .first()
+                .and_then(|a| Path::new(a).file_name().map(|n| n.to_os_string()))
+                == bin_name;
         if is_studio && proc::alive(pid) && sb.ours(pid) {
             proc::terminate(pid);
             println!("stopped studio {pid}");
@@ -643,7 +846,11 @@ fn studio(sb: &Sandbox, args: &[String]) -> Result<()> {
 fn set_studio_size(sb: &Sandbox, size: (u32, u32)) -> Result<()> {
     let conf = sb.mango_conf();
     let text = std::fs::read_to_string(&conf).map_err(|e| e.to_string())?;
-    let mut lines: Vec<String> = text.lines().filter(|l| !l.starts_with("window_rule=")).map(String::from).collect();
+    let mut lines: Vec<String> = text
+        .lines()
+        .filter(|l| !l.starts_with("window_rule="))
+        .map(String::from)
+        .collect();
     lines.push(studio_rule(size));
     write(&conf, &(lines.join("\n") + "\n"))?;
     println!("{}", sb.mango("dispatch reload_config")?);
@@ -663,16 +870,31 @@ fn audio_play(sb: &Sandbox) -> Result<()> {
     let pw_socket = sb.runtime.join("pipewire-0");
     sb.start("pipewire", &mut sb.command("pipewire"))?;
     if !proc::wait_until(AUDIO_TIMEOUT, || pw_socket.exists()) {
-        return Err(format!("pipewire did not start (see {})", sb.logs().join("pipewire.log").display()));
+        return Err(format!(
+            "pipewire did not start (see {})",
+            sb.logs().join("pipewire.log").display()
+        ));
     }
     let pulse_socket = sb.runtime.join("pulse/native");
     sb.start("pipewire-pulse", &mut sb.command("pipewire-pulse"))?;
     if !proc::wait_until(AUDIO_TIMEOUT, || pulse_socket.exists()) {
-        return Err(format!("pipewire-pulse did not start (see {})", sb.logs().join("pipewire-pulse.log").display()));
+        return Err(format!(
+            "pipewire-pulse did not start (see {})",
+            sb.logs().join("pipewire-pulse.log").display()
+        ));
     }
     sb.start("wireplumber", &mut sb.command("wireplumber"))?;
     std::thread::sleep(WIREPLUMBER_SETTLE);
-    pactl(sb, &["load-module", "module-null-sink", "sink_name=speakers", "sink_properties=device.description=Speakers"], true)?;
+    pactl(
+        sb,
+        &[
+            "load-module",
+            "module-null-sink",
+            "sink_name=speakers",
+            "sink_properties=device.description=Speakers",
+        ],
+        true,
+    )?;
     pactl(sb, &["set-default-sink", "speakers"], true)?;
     pactl(sb, &["set-sink-volume", "speakers", SPEAKER_VOLUME], true)?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -739,17 +961,27 @@ mod tests {
         assert!(check_runtime_path(Path::new("/tmp")).is_err());
         assert!(check_runtime_path(Path::new("relative/dir")).is_err());
         assert!(check_runtime_path(Path::new("/tmp/a/../b")).is_err());
-        assert!(check_runtime_path(&PathBuf::from(format!("/tmp/{}", "x".repeat(MAX_SOCKET_PATH)))).is_err());
+        assert!(
+            check_runtime_path(&PathBuf::from(format!(
+                "/tmp/{}",
+                "x".repeat(MAX_SOCKET_PATH)
+            )))
+            .is_err()
+        );
         assert!(check_runtime_path(Path::new("/tmp/mandara-sandbox-1000")).is_ok());
     }
 
     #[test]
     fn verify_needs_the_marker() {
         let base = std::env::temp_dir().join(format!("xtask-sandbox-test-{}", std::process::id()));
-        let sb = Sandbox { root: base.join("root"), runtime: base.join("rt") };
+        let sb = Sandbox {
+            root: base.join("root"),
+            runtime: base.join("rt"),
+        };
         assert!(sb.verify().is_err(), "missing dir");
         std::fs::create_dir_all(&sb.runtime).unwrap();
-        std::fs::set_permissions(&sb.runtime, std::fs::Permissions::from_mode(RUNTIME_MODE)).unwrap();
+        std::fs::set_permissions(&sb.runtime, std::fs::Permissions::from_mode(RUNTIME_MODE))
+            .unwrap();
         assert!(sb.verify().is_err(), "no marker");
         std::fs::write(sb.runtime.join(MARKER), "/somewhere/else").unwrap();
         assert!(sb.verify().is_err(), "another sandbox's marker");
@@ -762,7 +994,10 @@ mod tests {
 
     #[test]
     fn environment_is_built_from_scratch() {
-        let sb = Sandbox { root: PathBuf::from("/tmp/sbx-root"), runtime: PathBuf::from("/tmp/sbx-rt") };
+        let sb = Sandbox {
+            root: PathBuf::from("/tmp/sbx-root"),
+            runtime: PathBuf::from("/tmp/sbx-rt"),
+        };
         let env = sb.env();
         assert_eq!(env["XDG_RUNTIME_DIR"], "/tmp/sbx-rt");
         assert_eq!(env["DBUS_SESSION_BUS_ADDRESS"], "unix:path=/tmp/sbx-rt/bus");
@@ -777,30 +1012,48 @@ mod tests {
     #[test]
     fn mango_checker_finds_the_compositors_native_config() {
         let root = tempfile::tempdir().unwrap();
-        let sb = Sandbox { root: root.path().to_path_buf(), runtime: root.path().join("runtime") };
+        let sb = Sandbox {
+            root: root.path().to_path_buf(),
+            runtime: root.path().join("runtime"),
+        };
         let config = sb.mango_conf();
         write(&config, "animations=0\n").unwrap();
         let env = sb.env();
-        let discovered = mandara_config::compositor::Target::Mango.user_config_in(Path::new(&env["XDG_CONFIG_HOME"]), &sb.home());
-        assert_eq!(discovered, config, "display confirmation must validate the config Mango reads");
+        let discovered = mandara_config::compositor::Target::Mango
+            .user_config_in(Path::new(&env["XDG_CONFIG_HOME"]), &sb.home());
+        assert_eq!(
+            discovered, config,
+            "display confirmation must validate the config Mango reads"
+        );
     }
 
     #[test]
     fn layout_is_logical() {
-        let s = State { bin: PathBuf::new(), width: 2560, height: 1440, scale: 1.5, second: None };
+        let s = State {
+            bin: PathBuf::new(),
+            width: 2560,
+            height: 1440,
+            scale: 1.5,
+            second: None,
+        };
         assert_eq!(s.layout(), (1707, 960));
     }
 
     #[test]
     fn bwrap_hides_home_and_sets_the_demo_identity() {
-        let sb = Sandbox { root: PathBuf::from("/mnt/x/target/sandbox"), runtime: PathBuf::from("/tmp/sbx-rt") };
+        let sb = Sandbox {
+            root: PathBuf::from("/mnt/x/target/sandbox"),
+            runtime: PathBuf::from("/tmp/sbx-rt"),
+        };
         let a = bwrap_args(&sb, Path::new("/mnt/x/target/release/mandara")).join(" ");
         assert!(a.contains("--unshare-pid"));
         assert!(a.contains("--hostname mandara-demo"));
         assert!(a.contains("--tmpfs /home --bind /mnt/x/target/sandbox/home /home/demo"));
         assert!(a.contains("--setenv USER demo"));
         let under_home = bwrap_args(&sb, Path::new("/home/u/.local/bin/mandara")).join(" ");
-        assert!(under_home.contains("--bind /home/u/.local/bin/mandara /home/u/.local/bin/mandara"));
+        assert!(
+            under_home.contains("--bind /home/u/.local/bin/mandara /home/u/.local/bin/mandara")
+        );
     }
 
     #[test]
@@ -811,7 +1064,10 @@ mod tests {
         }
         let a = i2c_masks(dev.path()).join(" ");
         let d = dev.path().display();
-        assert_eq!(a, format!("--ro-bind /dev/null {d}/i2c-0 --ro-bind /dev/null {d}/i2c-7"));
+        assert_eq!(
+            a,
+            format!("--ro-bind /dev/null {d}/i2c-0 --ro-bind /dev/null {d}/i2c-7")
+        );
     }
 
     #[test]
@@ -824,9 +1080,18 @@ mod tests {
                 continue;
             }
             let text = std::fs::read_to_string(&path).unwrap();
-            let table: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-            assert!(text.starts_with('#') && text.contains("sandbox up --config"), "{}: the header says how it is shot", path.display());
-            assert!(table.get("wallpaper").and_then(|w| w.get("path")).is_some(), "{}: a wallpaper of its own", path.display());
+            let table: toml::Table =
+                toml::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            assert!(
+                text.starts_with('#') && text.contains("sandbox up --config"),
+                "{}: the header says how it is shot",
+                path.display()
+            );
+            assert!(
+                table.get("wallpaper").and_then(|w| w.get("path")).is_some(),
+                "{}: a wallpaper of its own",
+                path.display()
+            );
             seen += 1;
         }
         assert!(seen >= 9, "the README's setups and widget shots");

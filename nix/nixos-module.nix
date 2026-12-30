@@ -115,6 +115,18 @@ in
         defaultText = literalExpression "config.services.gnome.gnome-keyring.enable";
         description = "Unlock GNOME Keyring with the password you type at Mandara Login.";
       };
+
+      displayMode = mkOption {
+        type = types.nullOr (types.enum [ "all" "selected" ]);
+        default = null;
+        description = "Which outputs Mandara Login is shown on. Null means read from /etc/mandara/greeter.toml (managed by Studio / apply-config).";
+      };
+
+      displayOutputs = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = "Output identifiers used when displayMode is selected.";
+      };
     };
   };
 
@@ -185,18 +197,20 @@ in
     })
 
     (mkIf cfg.greeter.enable {
+      environment.etc."mandara/greeter-niri.kdl".text = ''
+        // Niri as the login screen compositor (supports layer-shell per output).
+        hotkey-overlay { skip-at-startup; }
+        prefer-no-csd
+        animations { off; }
+        // Output arrangement (Studio -> Displays), installed by `mandara greeter apply-config`.
+        include optional=true "/etc/mandara/outputs-niri.kdl"
+        spawn-at-startup "sh" "-c" "${lib.getExe' pkgs.coreutils "env"} XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share:/run/current-system/sw/share ${lib.getExe cfg.package} greeter --layer-shell${lib.optionalString (cfg.greeter.displayMode != null) " --display-mode ${cfg.greeter.displayMode} --display-outputs ${lib.concatStringsSep "," cfg.greeter.displayOutputs}"}; ${lib.getExe' pkgs.niri "niri"} msg action quit --skip-confirmation"
+      '';
+
       services.greetd = {
         enable = true;
         settings.default_session = {
-          # One output (`-m last`), like `mandara greeter install`; the
-          # sessions come from the display-manager session data, which is
-          # where NixOS puts every enabled compositor's session file.
-          command = lib.concatStringsSep " " [
-            "${lib.getExe' pkgs.cage "cage"} -s -m last --"
-            "${lib.getExe' pkgs.coreutils "env"}"
-            "XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share:/run/current-system/sw/share"
-            "${lib.getExe cfg.package} greeter"
-          ];
+          command = "${lib.getExe' pkgs.niri "niri"} -c /etc/mandara/greeter-niri.kdl";
           user = mkDefault "greeter";
         };
       };

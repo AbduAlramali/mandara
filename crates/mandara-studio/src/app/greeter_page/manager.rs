@@ -14,9 +14,14 @@
 use std::ffi::OsString;
 use std::path::Path;
 
-use gpui::{AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px};
+use gpui::{
+    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
+};
 use mandara_core::ToGpui;
-use mandara_greeter::manager::{self, Availability, Detection, Kind, LoginManager, Missing, SysRoot};
+use mandara_greeter::manager::{
+    self, Availability, Detection, Kind, LoginManager, Missing, SysRoot,
+};
 use mandara_i18n::{t, tf};
 use mandara_theme::MandaraPalette;
 use mandara_ui::bidi::Bidi as _;
@@ -53,7 +58,10 @@ pub(super) struct ManagerState {
 impl ManagerState {
     /// The state while the first detection (see [`spawn_detection`]) runs.
     pub(super) fn detecting() -> ManagerState {
-        ManagerState { detecting: true, ..ManagerState::default() }
+        ManagerState {
+            detecting: true,
+            ..ManagerState::default()
+        }
     }
 
     /// A plan or a pkexec switch is running (keeps the page alive).
@@ -65,18 +73,41 @@ impl ManagerState {
 /// argv for `greeter use <id>`: the dry run directly, the real switch
 /// through pkexec; `install` first installs what the choice is missing
 /// (the login manager or greeter, greetd, its kiosk compositor).
-pub(super) fn use_command(exe: &Path, id: &str, dry_run: bool, install: bool) -> (OsString, Vec<OsString>) {
-    let mut tail: Vec<OsString> = ["greeter", "use", id, if dry_run { "--dry-run" } else { "--apply" }].map(OsString::from).to_vec();
+pub(super) fn use_command(
+    exe: &Path,
+    id: &str,
+    dry_run: bool,
+    install: bool,
+) -> (OsString, Vec<OsString>) {
+    let mut tail: Vec<OsString> = [
+        "greeter",
+        "use",
+        id,
+        if dry_run { "--dry-run" } else { "--apply" },
+    ]
+    .map(OsString::from)
+    .to_vec();
     if install {
         tail.push("--install".into());
     }
-    if dry_run { (exe.as_os_str().to_owned(), tail) } else { (PKEXEC.into(), std::iter::once(exe.as_os_str().to_owned()).chain(tail).collect()) }
+    if dry_run {
+        (exe.as_os_str().to_owned(), tail)
+    } else {
+        (
+            PKEXEC.into(),
+            std::iter::once(exe.as_os_str().to_owned())
+                .chain(tail)
+                .collect(),
+        )
+    }
 }
 
 /// Detects the login manager on a background thread and stores it in the
 /// page (usable while the page is being created).
 pub(super) fn spawn_detection(cx: &mut Context<GreeterPage>) {
-    let task = cx.background_executor().spawn(async move { manager::detect(&SysRoot::system()) });
+    let task = cx
+        .background_executor()
+        .spawn(async move { manager::detect(&SysRoot::system()) });
     cx.spawn(async move |this, cx| {
         let d = task.await;
         let _ = this.update(cx, |this, cx| {
@@ -96,7 +127,10 @@ fn kind_label(m: &LoginManager) -> &'static str {
 }
 
 fn missing_label(m: &Missing) -> String {
-    tf("{name} isn't installed — Install & use adds it (package {package})", &[("name", &m.what), ("package", &m.package)])
+    tf(
+        "{name} isn't installed — Install & use adds it (package {package})",
+        &[("name", &m.what), ("package", &m.package)],
+    )
 }
 
 impl GreeterPage {
@@ -121,7 +155,9 @@ impl GreeterPage {
         self.message = Some((true, t("Preparing the plan…").to_string()));
         let exe = std::env::current_exe().unwrap_or_else(|_| "mandara".into());
         let (prog, args) = use_command(&exe, id, true, install);
-        let task = cx.background_executor().spawn(async move { super::super::admin_run::run(prog, args) });
+        let task = cx
+            .background_executor()
+            .spawn(async move { super::super::admin_run::run(prog, args) });
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
@@ -131,7 +167,12 @@ impl GreeterPage {
                     Ok(plan) => (plan, true),
                     Err(plan) => (plan, false),
                 };
-                this.manager.confirm = Some(Confirm { id, install, plan, runnable });
+                this.manager.confirm = Some(Confirm {
+                    id,
+                    install,
+                    plan,
+                    runnable,
+                });
                 cx.notify();
             });
         })
@@ -142,19 +183,34 @@ impl GreeterPage {
     /// "Switch": runs the confirmed plan through pkexec (or, with
     /// `MANDARA_GREETER_DRY_RUN`, as a dry run).
     fn run_switch(&mut self, cx: &mut Context<Self>) {
-        let Some(confirm) = self.manager.confirm.take() else { return };
+        let Some(confirm) = self.manager.confirm.take() else {
+            return;
+        };
         if self.manager.busy.is_some() || !confirm.runnable {
             return;
         }
         let dry = manager::forced_dry_run();
         self.manager.busy = Some(confirm.id);
-        self.message = Some((true, if dry { t("Preparing the plan…").to_string() } else { super::super::admin_run::waiting_message() }));
+        self.message = Some((
+            true,
+            if dry {
+                t("Preparing the plan…").to_string()
+            } else {
+                super::super::admin_run::waiting_message()
+            },
+        ));
         let exe = std::env::current_exe().unwrap_or_else(|_| "mandara".into());
         let (prog, args) = use_command(&exe, confirm.id, dry, confirm.install);
         let name = manager::find(confirm.id).map_or(confirm.id, |m| m.name);
         // The real switch runs as root through a root-owned Mandara, never
         // this (user-writable) binary: `[exe, args…]` → `args…`.
-        let task = cx.background_executor().spawn(async move { if dry { super::super::admin_run::run(prog, args) } else { super::super::admin_run::as_root(args.into_iter().skip(1).collect()) } });
+        let task = cx.background_executor().spawn(async move {
+            if dry {
+                super::super::admin_run::run(prog, args)
+            } else {
+                super::super::admin_run::as_root(args.into_iter().skip(1).collect())
+            }
+        });
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
@@ -173,10 +229,171 @@ impl GreeterPage {
     }
 
     /// The Login manager tab.
-    pub(super) fn manager_group(&mut self, p: &MandaraPalette, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub(super) fn manager_group(
+        &mut self,
+        p: &MandaraPalette,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
         let mut out = Vec::new();
+        self.load_display_outputs(cx);
+        if super::is_nixos() {
+            out.push(div()
+                .px(px(SPACE_14_PX)).py(px(SPACE_10_PX)).rounded(px(RADIUS_14_PX))
+                .bg(p.warning_amber.with_alpha(ALPHA_14).hsla())
+                .row().items_center().gap(px(SPACE_10_PX))
+                .child(icon("alert", ICON_16_PX, p.warning_amber))
+                .child(div().flex_1().text_size(px(TEXT_12_PX)).text_color(p.on_surface.hsla()).child(mandara_ui::bidi::paragraph(t("NixOS detected. \"Apply to login screen\" asks for your password and installs these settings."))))
+                .into_any_element());
+        }
+        // Display selection (greeter surfaces).
+        let mode_all = self.draft.display.mode == mandara_greeter::config::DisplayMode::All;
+        let mut disp_rows: Vec<AnyElement> = Vec::new();
+        let mode_row = {
+            let all = mode_all;
+            let mk = |id: &'static str, label: String, on: bool| {
+                div()
+                    .id(id)
+                    .px(px(SPACE_10_PX))
+                    .py(px(SPACE_6_PX))
+                    .rounded(px(RADIUS_10_PX))
+                    .cursor_pointer()
+                    .text_size(px(TEXT_12_PX))
+                    .when(on, |el: gpui::Stateful<gpui::Div>| {
+                        el.bg(p.primary.with_alpha(ALPHA_16).hsla())
+                            .text_color(p.primary.hsla())
+                    })
+                    .when(!on, |el: gpui::Stateful<gpui::Div>| {
+                        el.bg(p.surface_container_high.hsla())
+                            .text_color(p.on_surface_variant.hsla())
+                            .hover(|s| s.bg(p.surface_container.hsla()))
+                    })
+                    .child(label)
+            };
+            div()
+                .row()
+                .items_center()
+                .gap(px(SPACE_8_PX))
+                .child(
+                    mk("greeter-display-all", t("All displays").to_string(), all).on_click(
+                        cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.edit(cx, |c| {
+                                c.display.mode = mandara_greeter::config::DisplayMode::All;
+                            });
+                        }),
+                    ),
+                )
+                .child(
+                    mk(
+                        "greeter-display-selected",
+                        t("Selected displays").to_string(),
+                        !all,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.edit(cx, |c| {
+                            c.display.mode = mandara_greeter::config::DisplayMode::Selected;
+                        });
+                    })),
+                )
+                .into_any_element()
+        };
+        disp_rows.push(Self::row(
+            p,
+            t("Show login screen on").to_string(),
+            mode_row,
+        ));
+        if !mode_all {
+            match &self.display_outputs {
+                None => {
+                    disp_rows.push(Self::row(
+                        p,
+                        t("Displays").to_string(),
+                        div()
+                            .text_size(px(TEXT_12_PX))
+                            .text_color(p.on_surface_variant.hsla())
+                            .child(t("Detecting displays…"))
+                            .into_any_element(),
+                    ));
+                }
+                Some(names) if names.is_empty() => {
+                    disp_rows.push(Self::row(
+                        p,
+                        t("Displays").to_string(),
+                        div()
+                            .text_size(px(TEXT_12_PX))
+                            .text_color(p.on_surface_variant.hsla())
+                            .child(t("No displays detected"))
+                            .into_any_element(),
+                    ));
+                }
+                Some(names) => {
+                    for name in names.clone() {
+                        let name2 = name.clone();
+                        let on = self.draft.display.outputs.iter().any(|o| o == &name);
+                        let row = div()
+                            .id(SharedString::from(format!("greeter-out-{name}")))
+                            .min_h(px(DIM_44_PX))
+                            .px(px(SPACE_14_PX))
+                            .row()
+                            .items_center()
+                            .gap(px(SPACE_10_PX))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(p.surface_container_high.hsla()))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.edit(cx, |c| {
+                                    if let Some(pos) =
+                                        c.display.outputs.iter().position(|o| o == &name2)
+                                    {
+                                        c.display.outputs.remove(pos);
+                                    } else {
+                                        c.display.outputs.push(name2.clone());
+                                    }
+                                });
+                            }))
+                            .child(
+                                div()
+                                    .size(px(DIM_18_PX))
+                                    .rounded(px(RADIUS_4_PX))
+                                    .border_1()
+                                    .border_color(if on {
+                                        p.primary.hsla()
+                                    } else {
+                                        p.outline.with_alpha(ALPHA_40).hsla()
+                                    })
+                                    .bg(if on {
+                                        p.primary.with_alpha(ALPHA_16).hsla()
+                                    } else {
+                                        gpui::transparent_black()
+                                    })
+                                    .row()
+                                    .items_center()
+                                    .justify_center()
+                                    .when(on, |el| el.child(icon("check", ICON_12_PX, p.primary))),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .text_size(px(TEXT_13_PX))
+                                    .text_color(p.on_surface.hsla())
+                                    .child(name.clone()),
+                            )
+                            .into_any_element();
+                        disp_rows.push(row);
+                    }
+                }
+            }
+        }
+        out.push(Self::card(p, t("Displays").to_string(), disp_rows));
+
         let Some(d) = self.manager.detection.clone() else {
-            out.push(Self::card(p, t("Active now").to_string(), vec![Self::row(p, t("Detecting login managers…").to_string(), div().into_any_element())]));
+            out.push(Self::card(
+                p,
+                t("Active now").to_string(),
+                vec![Self::row(
+                    p,
+                    t("Detecting login managers…").to_string(),
+                    div().into_any_element(),
+                )],
+            ));
             return out;
         };
         if let Some(c) = self.manager.confirm.clone() {
@@ -186,18 +403,35 @@ impl GreeterPage {
         let active = d.active.and_then(manager::find);
         let (name, sub, ic) = match (active, d.display_manager.as_deref()) {
             (Some(m), _) => (m.name.to_string(), kind_label(m).to_string(), m.icon),
-            (None, Some("greetd")) => (t("Custom greetd greeter").to_string(), d.greetd.command.clone().unwrap_or_default(), "terminal"),
+            (None, Some("greetd")) => (
+                t("Custom greetd greeter").to_string(),
+                d.greetd.command.clone().unwrap_or_default(),
+                "terminal",
+            ),
             (None, Some(dm)) => (dm.to_string(), t("Display manager").to_string(), "monitor"),
-            (None, None) => (t("No login manager is enabled").to_string(), String::new(), "alert"),
+            (None, None) => (
+                t("No login manager is enabled").to_string(),
+                String::new(),
+                "alert",
+            ),
         };
-        let refresh = Self::button(p, "lm-refresh", t("Refresh").to_string(), "refresh", false).on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.detect_managers(cx)));
-        out.push(Self::card(p, t("Active now").to_string(), vec![self.entry_row(p, ic, name, sub, None, refresh.into_any_element())]));
+        let refresh = Self::button(p, "lm-refresh", t("Refresh").to_string(), "refresh", false)
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.detect_managers(cx)));
+        out.push(Self::card(
+            p,
+            t("Active now").to_string(),
+            vec![self.entry_row(p, ic, name, sub, None, refresh.into_any_element())],
+        ));
         // Every choice.
         let mut rows = Vec::new();
         for o in &d.options {
             rows.push(self.option_row(p, &d, o, cx));
         }
-        out.push(Self::card(p, t("Available login screens").to_string(), rows));
+        out.push(Self::card(
+            p,
+            t("Available login screens").to_string(),
+            rows,
+        ));
         out.push(
             div()
                 .px(px(SPACE_6_PX))
@@ -210,7 +444,15 @@ impl GreeterPage {
     }
 
     /// Icon, name, subtitle (+ badge) and a control on the right.
-    fn entry_row(&self, p: &MandaraPalette, ic: &'static str, name: String, sub: String, badge: Option<String>, control: AnyElement) -> AnyElement {
+    fn entry_row(
+        &self,
+        p: &MandaraPalette,
+        ic: &'static str,
+        name: String,
+        sub: String,
+        badge: Option<String>,
+        control: AnyElement,
+    ) -> AnyElement {
         div()
             .min_h(px(DIM_52_PX))
             .px(px(SPACE_14_PX))
@@ -218,7 +460,17 @@ impl GreeterPage {
             .row()
             .items_center()
             .gap(px(SPACE_12_PX))
-            .child(div().size(px(DIM_32_PX)).flex_none().rounded(px(RADIUS_10_PX)).bg(p.surface_container_high.hsla()).row().items_center().justify_center().child(icon(ic, ICON_15_PX, p.primary)))
+            .child(
+                div()
+                    .size(px(DIM_32_PX))
+                    .flex_none()
+                    .rounded(px(RADIUS_10_PX))
+                    .bg(p.surface_container_high.hsla())
+                    .row()
+                    .items_center()
+                    .justify_center()
+                    .child(icon(ic, ICON_15_PX, p.primary)),
+            )
             .child(
                 div()
                     .flex_1()
@@ -231,25 +483,59 @@ impl GreeterPage {
                             .row()
                             .items_center()
                             .gap(px(SPACE_8_PX))
-                            .child(div().font_weight(FontWeight::MEDIUM).text_color(p.on_surface.hsla()).child(name))
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(p.on_surface.hsla())
+                                    .child(name),
+                            )
                             .when_some(badge, |el, b| {
-                                el.child(div().px(px(SPACE_7_PX)).py(px(SPACE_3_PX)).rounded(px(RADIUS_8_PX)).text_size(px(TEXT_11_PX)).bg(p.primary.with_alpha(ALPHA_16).hsla()).text_color(p.primary.hsla()).child(b))
+                                el.child(
+                                    div()
+                                        .px(px(SPACE_7_PX))
+                                        .py(px(SPACE_3_PX))
+                                        .rounded(px(RADIUS_8_PX))
+                                        .text_size(px(TEXT_11_PX))
+                                        .bg(p.primary.with_alpha(ALPHA_16).hsla())
+                                        .text_color(p.primary.hsla())
+                                        .child(b),
+                                )
                             }),
                     )
-                    .when(!sub.is_empty(), |el| el.child(div().text_size(px(TEXT_12_PX)).text_color(p.on_surface_variant.hsla()).child(sub))),
+                    .when(!sub.is_empty(), |el| {
+                        el.child(
+                            div()
+                                .text_size(px(TEXT_12_PX))
+                                .text_color(p.on_surface_variant.hsla())
+                                .child(sub),
+                        )
+                    }),
             )
             .child(control)
             .into_any_element()
     }
 
-    fn option_row(&self, p: &MandaraPalette, d: &Detection, o: &Availability, cx: &mut Context<Self>) -> AnyElement {
+    fn option_row(
+        &self,
+        p: &MandaraPalette,
+        d: &Detection,
+        o: &Availability,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let m = o.manager();
         let id = m.id;
         let is_active = d.active == Some(id);
-        let badge = m.is_mandara().then(|| t("Recommended · default").to_string());
+        let badge = m
+            .is_mandara()
+            .then(|| t("Recommended · default").to_string());
         let mut sub = kind_label(m).to_string();
         if !o.available() {
-            sub = o.missing.iter().map(missing_label).collect::<Vec<_>>().join(" · ");
+            sub = o
+                .missing
+                .iter()
+                .map(missing_label)
+                .collect::<Vec<_>>()
+                .join(" · ");
         }
         let busy = self.manager.busy == Some(id);
         let control = if is_active {
@@ -266,15 +552,39 @@ impl GreeterPage {
                 .child(t("Active"))
                 .into_any_element()
         } else if o.available() {
-            Self::button(p, id, if busy { t("Preparing the plan…").to_string() } else { t("Use").to_string() }, "arrow", m.is_mandara())
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.plan_switch(id, false, cx)))
-                .into_any_element()
+            Self::button(
+                p,
+                id,
+                if busy {
+                    t("Preparing the plan…").to_string()
+                } else {
+                    t("Use").to_string()
+                },
+                "arrow",
+                m.is_mandara(),
+            )
+            .on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.plan_switch(id, false, cx)),
+            )
+            .into_any_element()
         } else {
             // Missing pieces are installed with the system's package manager
             // as part of the switch (the plan lists them before it runs).
-            Self::button(p, id, if busy { t("Preparing the plan…").to_string() } else { t("Install & use").to_string() }, "download", m.is_mandara())
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.plan_switch(id, true, cx)))
-                .into_any_element()
+            Self::button(
+                p,
+                id,
+                if busy {
+                    t("Preparing the plan…").to_string()
+                } else {
+                    t("Install & use").to_string()
+                },
+                "download",
+                m.is_mandara(),
+            )
+            .on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.plan_switch(id, true, cx)),
+            )
+            .into_any_element()
         };
         self.entry_row(p, m.icon, m.name.to_string(), sub, badge, control)
     }
@@ -282,8 +592,13 @@ impl GreeterPage {
     fn confirm_card(&self, p: &MandaraPalette, c: &Confirm, cx: &mut Context<Self>) -> AnyElement {
         let name = manager::find(c.id).map_or(c.id, |m| m.name);
         let mono = mandara_ui::fonts::fonts(cx).mono.clone();
-        let switch = Self::button(p, "lm-switch", t("Switch").to_string(), "check", true).when(!c.runnable, |el| el.opacity(ALPHA_40).cursor_default());
-        let switch = if c.runnable { switch.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.run_switch(cx))) } else { switch };
+        let switch = Self::button(p, "lm-switch", t("Switch").to_string(), "check", true)
+            .when(!c.runnable, |el| el.opacity(ALPHA_40).cursor_default());
+        let switch = if c.runnable {
+            switch.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.run_switch(cx)))
+        } else {
+            switch
+        };
         div()
             .row()
             .flex_col()
@@ -340,15 +655,42 @@ mod tests {
         let exe = Path::new("/opt/mandara/bin/mandara");
         let (prog, args) = use_command(exe, "sddm", false, false);
         assert_eq!(prog, PKEXEC);
-        assert_eq!(args, ["/opt/mandara/bin/mandara", "greeter", "use", "sddm", "--apply"].map(OsString::from));
+        assert_eq!(
+            args,
+            [
+                "/opt/mandara/bin/mandara",
+                "greeter",
+                "use",
+                "sddm",
+                "--apply"
+            ]
+            .map(OsString::from)
+        );
         let (prog, args) = use_command(exe, "mandara", true, false);
         assert_eq!(prog, exe.as_os_str());
-        assert_eq!(args, ["greeter", "use", "mandara", "--dry-run"].map(OsString::from));
+        assert_eq!(
+            args,
+            ["greeter", "use", "mandara", "--dry-run"].map(OsString::from)
+        );
         // "Install & use" installs what's missing as part of the switch.
         let (prog, args) = use_command(exe, "regreet", false, true);
         assert_eq!(prog, PKEXEC);
-        assert_eq!(args, ["/opt/mandara/bin/mandara", "greeter", "use", "regreet", "--apply", "--install"].map(OsString::from));
+        assert_eq!(
+            args,
+            [
+                "/opt/mandara/bin/mandara",
+                "greeter",
+                "use",
+                "regreet",
+                "--apply",
+                "--install"
+            ]
+            .map(OsString::from)
+        );
         let (_, args) = use_command(exe, "regreet", true, true);
-        assert_eq!(args, ["greeter", "use", "regreet", "--dry-run", "--install"].map(OsString::from));
+        assert_eq!(
+            args,
+            ["greeter", "use", "regreet", "--dry-run", "--install"].map(OsString::from)
+        );
     }
 }

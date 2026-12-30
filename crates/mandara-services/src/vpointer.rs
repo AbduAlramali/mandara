@@ -33,7 +33,9 @@ use anyhow::{Context as _, Result, anyhow};
 use wayland_client::globals::{GlobalListContents, registry_queue_init};
 use wayland_client::protocol::{wl_pointer, wl_registry, wl_seat};
 use wayland_client::{Connection, Dispatch, QueueHandle};
-use wayland_protocols_wlr::virtual_pointer::v1::client::{zwlr_virtual_pointer_manager_v1 as mgr, zwlr_virtual_pointer_v1 as vp};
+use wayland_protocols_wlr::virtual_pointer::v1::client::{
+    zwlr_virtual_pointer_manager_v1 as mgr, zwlr_virtual_pointer_v1 as vp,
+};
 
 /// Keeps the device alive this many ms after the gesture.
 pub const HOLD_ENV: &str = "VPOINTER_HOLD_MS";
@@ -96,14 +98,24 @@ pub enum Action {
     Move,
     Click(Button),
     /// Press `button`, move to `to`, release.
-    Drag { to: (u32, u32), button: Button },
+    Drag {
+        to: (u32, u32),
+        button: Button,
+    },
     /// Rest at the point for `rest`, then leave for the layout's centre.
-    Flyby { rest: Duration },
+    Flyby {
+        rest: Duration,
+    },
     /// Wheel notches (negative: up).
-    Scroll { steps: i32 },
+    Scroll {
+        steps: i32,
+    },
     /// A quick back-and-forth: `strokes` horizontal strokes `width` px
     /// wide around the point, one frame per step (Stash's shake gesture).
-    Shake { width: u32, strokes: u32 },
+    Shake {
+        width: u32,
+        strokes: u32,
+    },
 }
 
 /// A pointer gesture at a logical point of the output layout.
@@ -117,16 +129,32 @@ impl Gesture {
     /// Parses `VERB X Y [ARGS]` (see [`USAGE`]).
     pub fn parse(args: &[String]) -> Result<Self> {
         let usage = || anyhow!("usage: {USAGE}");
-        let num = |i: usize| -> Result<u32> { args.get(i).ok_or_else(usage)?.parse().with_context(usage) };
+        let num = |i: usize| -> Result<u32> {
+            args.get(i).ok_or_else(usage)?.parse().with_context(usage)
+        };
         let verb = args.first().ok_or_else(usage)?.as_str();
         let at = (num(1)?, num(2)?);
         let action = match verb {
             "move" => Action::Move,
             "click" => Action::Click(button(args.get(3)).ok_or_else(usage)?),
-            "drag" => Action::Drag { to: (num(3)?, num(4)?), button: button(args.get(5)).ok_or_else(usage)? },
-            "flyby" => Action::Flyby { rest: Duration::from_millis(num(3)?.into()) },
-            "scroll" => Action::Scroll { steps: args.get(3).ok_or_else(usage)?.parse().with_context(usage)? },
-            "shake" => Action::Shake { width: args.get(3).map_or(Ok(120), |a| a.parse().with_context(usage))?, strokes: args.get(4).map_or(Ok(6), |a| a.parse().with_context(usage))? },
+            "drag" => Action::Drag {
+                to: (num(3)?, num(4)?),
+                button: button(args.get(5)).ok_or_else(usage)?,
+            },
+            "flyby" => Action::Flyby {
+                rest: Duration::from_millis(num(3)?.into()),
+            },
+            "scroll" => Action::Scroll {
+                steps: args.get(3).ok_or_else(usage)?.parse().with_context(usage)?,
+            },
+            "shake" => Action::Shake {
+                width: args
+                    .get(3)
+                    .map_or(Ok(120), |a| a.parse().with_context(usage))?,
+                strokes: args
+                    .get(4)
+                    .map_or(Ok(6), |a| a.parse().with_context(usage))?,
+            },
             _ => return Err(usage()),
         };
         Ok(Self { at, action })
@@ -161,10 +189,28 @@ impl Options {
     /// `MANDARA_LAYOUT`, `VPOINTER_HOLD_MS`, `VPOINTER_DRAG_HOLD_MS`,
     /// `VPOINTER_DRAG_STEPS` and `VPOINTER_DRAG_STEP_MS`.
     pub fn from_env() -> Self {
-        let ms = |name: &str| std::env::var(name).ok().and_then(|v| v.parse::<u64>().ok()).map(Duration::from_millis);
-        let layout = std::env::var(LAYOUT_ENV).ok().and_then(|s| parse_size(&s)).unwrap_or(DEFAULT_LAYOUT);
-        let steps = std::env::var(DRAG_STEPS_ENV).ok().and_then(|v| v.parse::<u32>().ok()).filter(|n| *n > 0).unwrap_or(DRAG_STEPS);
-        Self { layout, hold: ms(HOLD_ENV), drag_hold: ms(DRAG_HOLD_ENV), drag_steps: steps, drag_step: ms(DRAG_STEP_MS_ENV).unwrap_or(FRAME) }
+        let ms = |name: &str| {
+            std::env::var(name)
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+                .map(Duration::from_millis)
+        };
+        let layout = std::env::var(LAYOUT_ENV)
+            .ok()
+            .and_then(|s| parse_size(&s))
+            .unwrap_or(DEFAULT_LAYOUT);
+        let steps = std::env::var(DRAG_STEPS_ENV)
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .filter(|n| *n > 0)
+            .unwrap_or(DRAG_STEPS);
+        Self {
+            layout,
+            hold: ms(HOLD_ENV),
+            drag_hold: ms(DRAG_HOLD_ENV),
+            drag_steps: steps,
+            drag_step: ms(DRAG_STEP_MS_ENV).unwrap_or(FRAME),
+        }
     }
 }
 
@@ -176,20 +222,55 @@ pub fn parse_size(s: &str) -> Option<(u32, u32)> {
 
 struct State;
 impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for State {
-    fn event(_: &mut Self, _: &wl_registry::WlRegistry, _: wl_registry::Event, _: &GlobalListContents, _: &Connection, _: &QueueHandle<Self>) {}
+    fn event(
+        _: &mut Self,
+        _: &wl_registry::WlRegistry,
+        _: wl_registry::Event,
+        _: &GlobalListContents,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
 }
 impl Dispatch<wl_seat::WlSeat, ()> for State {
-    fn event(_: &mut Self, _: &wl_seat::WlSeat, _: wl_seat::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
+    fn event(
+        _: &mut Self,
+        _: &wl_seat::WlSeat,
+        _: wl_seat::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
 }
 impl Dispatch<mgr::ZwlrVirtualPointerManagerV1, ()> for State {
-    fn event(_: &mut Self, _: &mgr::ZwlrVirtualPointerManagerV1, _: mgr::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
+    fn event(
+        _: &mut Self,
+        _: &mgr::ZwlrVirtualPointerManagerV1,
+        _: mgr::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
 }
 impl Dispatch<vp::ZwlrVirtualPointerV1, ()> for State {
-    fn event(_: &mut Self, _: &vp::ZwlrVirtualPointerV1, _: vp::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
+    fn event(
+        _: &mut Self,
+        _: &vp::ZwlrVirtualPointerV1,
+        _: vp::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
 }
 
 fn now_ms() -> u32 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u32).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u32)
+        .unwrap_or(0)
 }
 
 /// Performs `gesture` with a fresh virtual pointer on `conn`'s compositor.
@@ -197,7 +278,9 @@ pub fn perform(conn: &Connection, gesture: &Gesture, opts: &Options) -> Result<(
     let (globals, mut queue) = registry_queue_init::<State>(conn)?;
     let qh = queue.handle();
     let seat: wl_seat::WlSeat = globals.bind(&qh, SEAT_VERSIONS, ())?;
-    let manager: mgr::ZwlrVirtualPointerManagerV1 = globals.bind(&qh, MANAGER_VERSIONS, ()).context("compositor lacks zwlr_virtual_pointer_manager_v1")?;
+    let manager: mgr::ZwlrVirtualPointerManagerV1 = globals
+        .bind(&qh, MANAGER_VERSIONS, ())
+        .context("compositor lacks zwlr_virtual_pointer_manager_v1")?;
     let pointer = manager.create_virtual_pointer(Some(&seat), &qh, ());
     let mut state = State;
     let (w, h) = opts.layout;
@@ -211,9 +294,19 @@ pub fn perform(conn: &Connection, gesture: &Gesture, opts: &Options) -> Result<(
     // Approach in two steps so the target sees enter + motion like a hand
     // would (a fly-by arrives in one step: its time there is all it gets).
     let flyby = matches!(gesture.action, Action::Flyby { .. });
-    let approach: &[(i32, i32)] = if flyby { &[(0, 0)] } else { &[(APPROACH_OFFSET, APPROACH_OFFSET), (0, 0)] };
+    let approach: &[(i32, i32)] = if flyby {
+        &[(0, 0)]
+    } else {
+        &[(APPROACH_OFFSET, APPROACH_OFFSET), (0, 0)]
+    };
     for &(dx, dy) in approach {
-        pointer.motion_absolute(now_ms(), (x as i32 + dx).max(0) as u32, (y as i32 + dy).max(0) as u32, w, h);
+        pointer.motion_absolute(
+            now_ms(),
+            (x as i32 + dx).max(0) as u32,
+            (y as i32 + dy).max(0) as u32,
+            w,
+            h,
+        );
         flush(&pointer)?;
         if !flyby {
             std::thread::sleep(APPROACH_PAUSE);
@@ -227,13 +320,19 @@ pub fn perform(conn: &Connection, gesture: &Gesture, opts: &Options) -> Result<(
             pointer.motion_absolute(now_ms(), w / 2, h / 2, w, h);
             flush(&pointer)?;
         }
-        Action::Drag { to: (x2, y2), button } => {
+        Action::Drag {
+            to: (x2, y2),
+            button,
+        } => {
             pointer.button(now_ms(), button.code(), wl_pointer::ButtonState::Pressed);
             flush(&pointer)?;
             std::thread::sleep(DRAG_START_PAUSE);
             for step in 1..=opts.drag_steps {
                 let t = step as f32 / opts.drag_steps as f32;
-                let (cx, cy) = (x as f32 + (x2 as f32 - x as f32) * t, y as f32 + (y2 as f32 - y as f32) * t);
+                let (cx, cy) = (
+                    x as f32 + (x2 as f32 - x as f32) * t,
+                    y as f32 + (y2 as f32 - y as f32) * t,
+                );
                 pointer.motion_absolute(now_ms(), cx as u32, cy as u32, w, h);
                 flush(&pointer)?;
                 std::thread::sleep(opts.drag_step);
@@ -249,7 +348,11 @@ pub fn perform(conn: &Connection, gesture: &Gesture, opts: &Options) -> Result<(
             const STEPS: u32 = 8;
             let half = width as f32 / 2.0;
             for stroke in 0..strokes {
-                let (from, to) = if stroke % 2 == 0 { (-half, half) } else { (half, -half) };
+                let (from, to) = if stroke % 2 == 0 {
+                    (-half, half)
+                } else {
+                    (half, -half)
+                };
                 for step in 1..=STEPS {
                     let dx = from + (to - from) * step as f32 / STEPS as f32;
                     pointer.motion_absolute(now_ms(), (x as f32 + dx).max(0.0) as u32, y, w, h);
@@ -270,7 +373,11 @@ pub fn perform(conn: &Connection, gesture: &Gesture, opts: &Options) -> Result<(
             // carry its notch count (`axis_discrete`, which the compositor
             // forwards as `axis_value120`): clients such as GPUI ignore plain
             // `axis` values from a wheel source, as real mice always send both.
-            let (notch, discrete) = if steps < 0 { (-SCROLL_NOTCH, -1) } else { (SCROLL_NOTCH, 1) };
+            let (notch, discrete) = if steps < 0 {
+                (-SCROLL_NOTCH, -1)
+            } else {
+                (SCROLL_NOTCH, 1)
+            };
             for _ in 0..steps.unsigned_abs() {
                 pointer.axis_source(wl_pointer::AxisSource::Wheel);
                 pointer.axis_discrete(now_ms(), wl_pointer::Axis::VerticalScroll, notch, discrete);
@@ -297,13 +404,42 @@ mod tests {
 
     #[test]
     fn parses_gestures() {
-        assert_eq!(Gesture::parse(&args("click 10 20")).unwrap(), Gesture { at: (10, 20), action: Action::Click(Button::Left) });
-        assert_eq!(Gesture::parse(&args("click 1 2 right")).unwrap().action, Action::Click(Button::Right));
-        assert_eq!(Gesture::parse(&args("drag 1 2 3 4")).unwrap().action, Action::Drag { to: (3, 4), button: Button::Left });
-        assert_eq!(Gesture::parse(&args("drag 1 2 3 4 right")).unwrap().action, Action::Drag { to: (3, 4), button: Button::Right });
+        assert_eq!(
+            Gesture::parse(&args("click 10 20")).unwrap(),
+            Gesture {
+                at: (10, 20),
+                action: Action::Click(Button::Left)
+            }
+        );
+        assert_eq!(
+            Gesture::parse(&args("click 1 2 right")).unwrap().action,
+            Action::Click(Button::Right)
+        );
+        assert_eq!(
+            Gesture::parse(&args("drag 1 2 3 4")).unwrap().action,
+            Action::Drag {
+                to: (3, 4),
+                button: Button::Left
+            }
+        );
+        assert_eq!(
+            Gesture::parse(&args("drag 1 2 3 4 right")).unwrap().action,
+            Action::Drag {
+                to: (3, 4),
+                button: Button::Right
+            }
+        );
         assert!(Gesture::parse(&args("drag 1 2 3 4 thumb")).is_err());
-        assert_eq!(Gesture::parse(&args("scroll 1 2 -3")).unwrap().action, Action::Scroll { steps: -3 });
-        assert_eq!(Gesture::parse(&args("flyby 1 2 250")).unwrap().action, Action::Flyby { rest: Duration::from_millis(250) });
+        assert_eq!(
+            Gesture::parse(&args("scroll 1 2 -3")).unwrap().action,
+            Action::Scroll { steps: -3 }
+        );
+        assert_eq!(
+            Gesture::parse(&args("flyby 1 2 250")).unwrap().action,
+            Action::Flyby {
+                rest: Duration::from_millis(250)
+            }
+        );
         assert!(Gesture::parse(&args("click 1")).is_err());
         assert!(Gesture::parse(&args("wiggle 1 2")).is_err());
         assert!(Gesture::parse(&args("click 1 2 thumb")).is_err());

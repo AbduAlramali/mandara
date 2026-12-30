@@ -59,12 +59,42 @@ pub struct Syntax {
     pub char_literals: bool,
 }
 
-const DOUBLE_QUOTE: Quote = Quote { byte: b'"', escapes: true };
-const SINGLE_QUOTE_LITERAL: Quote = Quote { byte: b'\'', escapes: false };
+const DOUBLE_QUOTE: Quote = Quote {
+    byte: b'"',
+    escapes: true,
+};
+const SINGLE_QUOTE_LITERAL: Quote = Quote {
+    byte: b'\'',
+    escapes: false,
+};
 
-pub const RUST: Syntax = Syntax { line: &["//"], block: Some(("/*", "*/")), nested: true, quotes: &[DOUBLE_QUOTE], triple_quotes: false, raw_strings: true, char_literals: true };
-pub const TOML: Syntax = Syntax { line: &["#"], block: None, nested: false, quotes: &[DOUBLE_QUOTE, SINGLE_QUOTE_LITERAL], triple_quotes: true, raw_strings: false, char_literals: false };
-pub const WIT: Syntax = Syntax { line: &["//"], block: Some(("/*", "*/")), nested: true, quotes: &[DOUBLE_QUOTE], triple_quotes: false, raw_strings: false, char_literals: false };
+pub const RUST: Syntax = Syntax {
+    line: &["//"],
+    block: Some(("/*", "*/")),
+    nested: true,
+    quotes: &[DOUBLE_QUOTE],
+    triple_quotes: false,
+    raw_strings: true,
+    char_literals: true,
+};
+pub const TOML: Syntax = Syntax {
+    line: &["#"],
+    block: None,
+    nested: false,
+    quotes: &[DOUBLE_QUOTE, SINGLE_QUOTE_LITERAL],
+    triple_quotes: true,
+    raw_strings: false,
+    char_literals: false,
+};
+pub const WIT: Syntax = Syntax {
+    line: &["//"],
+    block: Some(("/*", "*/")),
+    nested: true,
+    quotes: &[DOUBLE_QUOTE],
+    triple_quotes: false,
+    raw_strings: false,
+    char_literals: false,
+};
 
 /// Length of a tripled quote.
 const TRIPLE: usize = 3;
@@ -75,7 +105,11 @@ enum State {
     Code,
     /// Inside a block comment, at this nesting depth.
     Block(u32),
-    Str { quote: u8, escapes: bool, triple: bool },
+    Str {
+        quote: u8,
+        escapes: bool,
+        triple: bool,
+    },
     /// Inside a Rust raw string closed by `"` and this many `#`.
     Raw(usize),
 }
@@ -128,7 +162,11 @@ fn char_literal_end(b: &[u8], i: usize) -> Option<usize> {
         // `'\n'`, `'\''`, `'\u{1F600}'`: the escape's first char is never
         // the closing quote, so the close is the next `'` after it.
         let from = i + TRIPLE;
-        return b.get(from..)?.iter().position(|&c| c == b'\'').map(|p| from + p + 1);
+        return b
+            .get(from..)?
+            .iter()
+            .position(|&c| c == b'\'')
+            .map(|p| from + p + 1);
     }
     let close = i + 1 + utf8_len(next);
     (next != b'\'' && b.get(close) == Some(&b'\'')).then_some(close + 1)
@@ -153,7 +191,11 @@ pub fn count(text: &str, syntax: &Syntax) -> Lines {
                 State::Block(depth) => {
                     let (open, close) = syntax.block.unwrap_or_default();
                     if rest.starts_with(close.as_bytes()) {
-                        state = if depth > 1 { State::Block(depth - 1) } else { State::Code };
+                        state = if depth > 1 {
+                            State::Block(depth - 1)
+                        } else {
+                            State::Code
+                        };
                         i += close.len();
                     } else if syntax.nested && rest.starts_with(open.as_bytes()) {
                         state = State::Block(depth + 1);
@@ -162,10 +204,17 @@ pub fn count(text: &str, syntax: &Syntax) -> Lines {
                         i += 1;
                     }
                 }
-                State::Str { quote, escapes, triple } => {
+                State::Str {
+                    quote,
+                    escapes,
+                    triple,
+                } => {
                     if escapes && b[i] == b'\\' {
                         i += 2;
-                    } else if b[i] == quote && (!triple || rest.len() >= TRIPLE && rest[..TRIPLE].iter().all(|&c| c == quote)) {
+                    } else if b[i] == quote
+                        && (!triple
+                            || rest.len() >= TRIPLE && rest[..TRIPLE].iter().all(|&c| c == quote))
+                    {
                         state = State::Code;
                         i += if triple { TRIPLE } else { 1 };
                     } else {
@@ -173,7 +222,10 @@ pub fn count(text: &str, syntax: &Syntax) -> Lines {
                     }
                 }
                 State::Raw(hashes) => {
-                    if b[i] == b'"' && rest.len() > hashes && rest[1..=hashes].iter().all(|&c| c == b'#') {
+                    if b[i] == b'"'
+                        && rest.len() > hashes
+                        && rest[1..=hashes].iter().all(|&c| c == b'#')
+                    {
                         state = State::Code;
                         i += 1 + hashes;
                     } else {
@@ -186,20 +238,34 @@ pub fn count(text: &str, syntax: &Syntax) -> Lines {
                     } else if syntax.line.iter().any(|m| rest.starts_with(m.as_bytes())) {
                         comment = true;
                         break;
-                    } else if let Some((open, _)) = syntax.block.filter(|(open, _)| rest.starts_with(open.as_bytes())) {
+                    } else if let Some((open, _)) = syntax
+                        .block
+                        .filter(|(open, _)| rest.starts_with(open.as_bytes()))
+                    {
                         comment = true;
                         state = State::Block(1);
                         i += open.len();
-                    } else if let Some((hashes, next)) = syntax.raw_strings.then(|| raw_open(b, i)).flatten() {
+                    } else if let Some((hashes, next)) =
+                        syntax.raw_strings.then(|| raw_open(b, i)).flatten()
+                    {
                         code = true;
                         state = State::Raw(hashes);
                         i = next;
                     } else if let Some(q) = syntax.quotes.iter().find(|q| q.byte == b[i]) {
                         code = true;
-                        let triple = syntax.triple_quotes && rest.len() >= TRIPLE && rest[..TRIPLE].iter().all(|&c| c == q.byte);
-                        state = State::Str { quote: q.byte, escapes: q.escapes, triple };
+                        let triple = syntax.triple_quotes
+                            && rest.len() >= TRIPLE
+                            && rest[..TRIPLE].iter().all(|&c| c == q.byte);
+                        state = State::Str {
+                            quote: q.byte,
+                            escapes: q.escapes,
+                            triple,
+                        };
                         i += if triple { TRIPLE } else { 1 };
-                    } else if let Some(end) = (syntax.char_literals && b[i] == b'\'').then(|| char_literal_end(b, i)).flatten() {
+                    } else if let Some(end) = (syntax.char_literals && b[i] == b'\'')
+                        .then(|| char_literal_end(b, i))
+                        .flatten()
+                    {
                         code = true;
                         i = end;
                     } else {
@@ -227,7 +293,9 @@ const SKIPPED_DIRS: &[&str] = &["target", "dist", "node_modules"];
 /// output and hidden directories.
 pub fn files_with_ext(dir: &Path, ext: &str) -> Vec<PathBuf> {
     fn walk(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
-        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
         for e in entries.flatten() {
             let name = e.file_name();
             let name = name.to_string_lossy();
@@ -264,12 +332,23 @@ pub fn count_files(name: &str, files: &[PathBuf], syntax: &Syntax) -> Group {
         let bytes = std::fs::read(f).unwrap_or_default();
         lines.add(count(&String::from_utf8_lossy(&bytes), syntax));
     }
-    Group { name: name.to_string(), files: files.len() as u64, lines }
+    Group {
+        name: name.to_string(),
+        files: files.len() as u64,
+        lines,
+    }
 }
 
 /// Subdirectories of `dir` that hold a `Cargo.toml`, sorted.
 pub fn crate_dirs(dir: &Path) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = std::fs::read_dir(dir).map(|it| it.flatten().map(|e| e.path()).filter(|p| p.join("Cargo.toml").is_file()).collect()).unwrap_or_default();
+    let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map(|it| {
+            it.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.join("Cargo.toml").is_file())
+                .collect()
+        })
+        .unwrap_or_default();
     out.sort();
     out
 }
@@ -299,20 +378,33 @@ pub fn report(root: &Path) -> Report {
     let crates: Vec<Group> = crate_paths
         .iter()
         .map(|dir| {
-            let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let name = dir
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
             count_files(&name, &files_with_ext(dir, "rs"), &RUST)
         })
         .collect();
-    let mut rust = Group { name: "workspace".into(), ..Group::default() };
+    let mut rust = Group {
+        name: "workspace".into(),
+        ..Group::default()
+    };
     for c in &crates {
         rust.files += c.files;
         rust.lines.add(c.lines);
     }
-    let locale_files: Vec<PathBuf> = crate_dirs(&root.join("crates")).iter().flat_map(|d| files_with_ext(&d.join("locales"), "toml")).collect();
+    let locale_files: Vec<PathBuf> = crate_dirs(&root.join("crates"))
+        .iter()
+        .flat_map(|d| files_with_ext(&d.join("locales"), "toml"))
+        .collect();
     Report {
         rust,
         vendored: count_files("vendor", &files_with_ext(&root.join("vendor"), "rs"), &RUST),
-        plugins: count_files("plugins", &files_with_ext(&root.join("plugins"), "rs"), &RUST),
+        plugins: count_files(
+            "plugins",
+            &files_with_ext(&root.join("plugins"), "rs"),
+            &RUST,
+        ),
         locales: count_files("locales", &locale_files, &TOML),
         wit: count_files("wit", &files_with_ext(&root.join("crates"), "wit"), &WIT),
         crates,
@@ -324,7 +416,11 @@ mod tests {
     use super::*;
 
     fn lines(code: u64, comments: u64, blank: u64) -> Lines {
-        Lines { code, comments, blank }
+        Lines {
+            code,
+            comments,
+            blank,
+        }
     }
 
     #[test]
@@ -352,7 +448,10 @@ mod tests {
 
     #[test]
     fn escaped_quotes_stay_in_the_string() {
-        assert_eq!(count("let s = \"a \\\" // b\"; // c\n// d\n", &RUST), lines(1, 1, 0));
+        assert_eq!(
+            count("let s = \"a \\\" // b\"; // c\n// d\n", &RUST),
+            lines(1, 1, 0)
+        );
     }
 
     #[test]
@@ -363,10 +462,14 @@ mod tests {
 
     #[test]
     fn raw_strings() {
-        let src = "let s = r#\"has \" and // inside\n// still the string\n\"#; // done\n// comment\n";
+        let src =
+            "let s = r#\"has \" and // inside\n// still the string\n\"#; // done\n// comment\n";
         assert_eq!(count(src, &RUST), lines(3, 1, 0));
         // `br"…"` and a plain identifier ending in `r` before a string.
-        assert_eq!(count("let b = br\"/*\";\nlet r = for_r\"x\";\n// c\n", &RUST), lines(2, 1, 0));
+        assert_eq!(
+            count("let b = br\"/*\";\nlet r = for_r\"x\";\n// c\n", &RUST),
+            lines(2, 1, 0)
+        );
     }
 
     #[test]
@@ -374,7 +477,10 @@ mod tests {
         let src = "let q = '\"'; // c\nfn f<'a>(x: &'a str) {}\nlet e = '\\''; let n = '\\n';\nlet u = 'é'; let w = '\\u{1F600}';\n// end\n";
         assert_eq!(count(src, &RUST), lines(4, 1, 0));
         // A lifetime must not swallow the following quote as a char.
-        assert_eq!(count("fn g<'a>(s: &'a str) -> &'a str { \"/*\" }\n// c\n", &RUST), lines(1, 1, 0));
+        assert_eq!(
+            count("fn g<'a>(s: &'a str) -> &'a str { \"/*\" }\n// c\n", &RUST),
+            lines(1, 1, 0)
+        );
     }
 
     #[test]
@@ -385,7 +491,13 @@ mod tests {
 
     #[test]
     fn wit_comments() {
-        assert_eq!(count("/// docs\ninterface host {\n  // note\n  log: func(msg: string);\n}\n", &WIT), lines(3, 2, 0));
+        assert_eq!(
+            count(
+                "/// docs\ninterface host {\n  // note\n  log: func(msg: string);\n}\n",
+                &WIT
+            ),
+            lines(3, 2, 0)
+        );
     }
 
     #[test]

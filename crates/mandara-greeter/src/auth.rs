@@ -12,22 +12,32 @@ const DEMO_AUTH_DELAY: std::time::Duration = std::time::Duration::from_millis(42
 
 pub enum AuthCommand {
     /// Create a session for `user` and answer the first secret prompt.
-    Begin { user: String, secret: String },
+    Begin {
+        user: String,
+        secret: String,
+    },
     /// Answer a follow-up prompt.
     Respond(Option<String>),
     /// Launch the chosen session.
-    Start { cmd: Vec<String>, env: Vec<String> },
+    Start {
+        cmd: Vec<String>,
+        env: Vec<String>,
+    },
     Cancel,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum AuthEvent {
     Step(Step, Notes),
     Started(Result<(), String>),
+    Cancelled,
 }
 
 impl Transport for Box<dyn Transport> {
-    fn roundtrip(&mut self, req: &crate::greetd::Request) -> std::io::Result<crate::greetd::Response> {
+    fn roundtrip(
+        &mut self,
+        req: &crate::greetd::Request,
+    ) -> std::io::Result<crate::greetd::Response> {
         (**self).roundtrip(req)
     }
 }
@@ -37,6 +47,7 @@ impl Transport for Box<dyn Transport> {
 /// *attempt*, [`AuthWorker::send`] starts a new one on every
 /// [`AuthCommand::Cancel`], and an event whose stamp is no longer current
 /// belongs to the abandoned attempt ([`AuthWorker::is_current`]).
+#[derive(Clone)]
 pub struct AuthWorker {
     tx: Sender<(u64, AuthCommand)>,
     attempt: Arc<AtomicU64>,
@@ -45,7 +56,9 @@ pub struct AuthWorker {
 impl AuthWorker {
     /// Connects (real mode: `$GREETD_SOCK`) and starts the worker; events
     /// arrive on the returned channel.
-    pub fn spawn(demo: bool) -> std::io::Result<(AuthWorker, async_channel::Receiver<(u64, AuthEvent)>)> {
+    pub fn spawn(
+        demo: bool,
+    ) -> std::io::Result<(AuthWorker, async_channel::Receiver<(u64, AuthEvent)>)> {
         let transport: Box<dyn Transport> = if demo {
             Box::new(DemoGreetd::with_delay(DEMO_AUTH_DELAY))
         } else {
@@ -53,8 +66,16 @@ impl AuthWorker {
         };
         let (tx, rx) = channel();
         let (etx, erx) = async_channel::unbounded();
-        std::thread::Builder::new().name("mandara-greeter-auth".into()).spawn(move || worker(Conversation::new(transport), rx, etx))?;
-        Ok((AuthWorker { tx, attempt: Arc::new(AtomicU64::new(0)) }, erx))
+        std::thread::Builder::new()
+            .name("mandara-greeter-auth".into())
+            .spawn(move || worker(Conversation::new(transport), rx, etx))?;
+        Ok((
+            AuthWorker {
+                tx,
+                attempt: Arc::new(AtomicU64::new(0)),
+            },
+            erx,
+        ))
     }
 
     /// Queues `cmd` for the current attempt; a [`AuthCommand::Cancel`]
@@ -73,22 +94,44 @@ impl AuthWorker {
     }
 }
 
-fn worker(mut conv: Conversation<Box<dyn Transport>>, rx: Receiver<(u64, AuthCommand)>, tx: async_channel::Sender<(u64, AuthEvent)>) {
+fn worker(
+    mut conv: Conversation<Box<dyn Transport>>,
+    rx: Receiver<(u64, AuthCommand)>,
+    tx: async_channel::Sender<(u64, AuthEvent)>,
+) {
+    let mut started = false;
     while let Ok((attempt, cmd)) = rx.recv() {
         let event = match cmd {
-            // The conversation takes the password and wipes every copy it makes.
             AuthCommand::Begin { user, secret } => {
+                if started {
+                    continue;
+                }
                 let (step, notes) = conv.begin(&user, Some(secret));
                 AuthEvent::Step(step, notes)
             }
             AuthCommand::Respond(answer) => {
+                if started {
+                    continue;
+                }
                 let (step, notes) = conv.respond(answer);
                 AuthEvent::Step(step, notes)
             }
-            AuthCommand::Start { cmd, env } => AuthEvent::Started(conv.start(cmd, env)),
+            AuthCommand::Start { cmd, env } => {
+                if started {
+                    continue;
+                }
+                let res = conv.start(cmd, env);
+                if res.is_ok() {
+                    started = true;
+                }
+                AuthEvent::Started(res)
+            }
             AuthCommand::Cancel => {
+                if started {
+                    continue;
+                }
                 conv.cancel();
-                continue;
+                AuthEvent::Cancelled
             }
         };
         if tx.send_blocking((attempt, event)).is_err() {

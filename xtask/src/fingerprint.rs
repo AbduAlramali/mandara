@@ -25,7 +25,14 @@ const SEPARATOR: [u8; 1] = [0];
 
 /// Workspace-root files that are build inputs: manifests, toolchain,
 /// `PLUGINS.md` (embedded) and `versions.toml` (embedded versions).
-pub const INPUT_FILES: &[&str] = &["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml", "PLUGINS.md", "versions.toml"];
+pub const INPUT_FILES: &[&str] = &[
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".cargo/config.toml",
+    "PLUGINS.md",
+    "versions.toml",
+];
 /// Workspace-root directories whose every file is a build input. `xtask`
 /// and `plugins` count too: `mandara-version` embeds every component's
 /// content hash, so their sources change the binary's bytes.
@@ -34,9 +41,18 @@ pub const INPUT_DIRS: &[&str] = &["crates", "vendor", "assets", "xtask", "plugin
 /// Directory names never descended into.
 const SKIPPED_DIRS: &[&str] = &["target", "dist", "node_modules", "memory", "memories"];
 /// File names (compared case-insensitively) that are never build inputs.
-const SKIPPED_FILES: &[&str] = &["claude.md", "claude.local.md", "agents.md", "agent.md", "gemini.md", ".ds_store"];
+const SKIPPED_FILES: &[&str] = &[
+    "claude.md",
+    "claude.local.md",
+    "agents.md",
+    "agent.md",
+    "gemini.md",
+    ".ds_store",
+];
 /// File-name suffixes of editor and tool leftovers.
-const SKIPPED_SUFFIXES: &[&str] = &[".rs.bk", ".pdb", ".swp", ".swo", "~", ".jsonl", ".orig", ".rej"];
+const SKIPPED_SUFFIXES: &[&str] = &[
+    ".rs.bk", ".pdb", ".swp", ".swo", "~", ".jsonl", ".orig", ".rej",
+];
 
 /// Whether a directory entry called `name` is skipped.
 fn skipped(name: &str, is_dir: bool) -> bool {
@@ -52,7 +68,9 @@ fn skipped(name: &str, is_dir: bool) -> bool {
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
     for e in entries.flatten() {
         let name = e.file_name();
         let name = name.to_string_lossy();
@@ -72,7 +90,11 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 
 /// Every build-input file under `root`, as absolute paths.
 pub fn input_files(root: &Path) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = INPUT_FILES.iter().map(|f| root.join(f)).filter(|p| p.is_file()).collect();
+    let mut out: Vec<PathBuf> = INPUT_FILES
+        .iter()
+        .map(|f| root.join(f))
+        .filter(|p| p.is_file())
+        .collect();
     for d in INPUT_DIRS {
         walk(&root.join(d), &mut out);
     }
@@ -82,7 +104,10 @@ pub fn input_files(root: &Path) -> Vec<PathBuf> {
 /// `/`-separated path of `path` relative to `root`.
 pub fn relative(root: &Path, path: &Path) -> String {
     let rel = path.strip_prefix(root).unwrap_or(path);
-    rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+    rel.components()
+        .map(|c| c.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 /// Toolchain and configuration the build is made with.
@@ -173,7 +198,11 @@ pub fn compute(root: &Path, config: &BuildConfig) -> Result<Fingerprint, String>
         entries.push((relative(root, f), digest));
     }
     let count = entries.len() as u64;
-    Ok(Fingerprint { full: combine(entries, config), files: count, bytes })
+    Ok(Fingerprint {
+        full: combine(entries, config),
+        files: count,
+        bytes,
+    })
 }
 
 #[cfg(test)]
@@ -196,7 +225,11 @@ mod tests {
     }
 
     fn entries() -> Vec<Entry> {
-        vec![("Cargo.toml".into(), digest(b"[workspace]")), ("crates/a/src/lib.rs".into(), digest(b"pub fn a() {}")), ("crates/b/build.rs".into(), digest(b"fn main() {}"))]
+        vec![
+            ("Cargo.toml".into(), digest(b"[workspace]")),
+            ("crates/a/src/lib.rs".into(), digest(b"pub fn a() {}")),
+            ("crates/b/build.rs".into(), digest(b"fn main() {}")),
+        ]
     }
 
     #[test]
@@ -254,7 +287,8 @@ mod tests {
 
     #[test]
     fn tree_fingerprint_ignores_mtimes_and_skipped_files() {
-        let dir = std::env::temp_dir().join(format!("mandara-fingerprint-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("mandara-fingerprint-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let src = dir.join("crates/demo/src");
         std::fs::create_dir_all(&src).unwrap();
@@ -281,6 +315,9 @@ mod tests {
     #[test]
     fn relative_paths_use_forward_slashes() {
         let root = Path::new("/w");
-        assert_eq!(relative(root, Path::new("/w/crates/a/src/lib.rs")), "crates/a/src/lib.rs");
+        assert_eq!(
+            relative(root, Path::new("/w/crates/a/src/lib.rs")),
+            "crates/a/src/lib.rs"
+        );
     }
 }

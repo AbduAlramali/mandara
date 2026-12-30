@@ -40,9 +40,17 @@ pub fn spawn(cmd: &mut Command, log: &Path, lifetime: Lifetime) -> Result<Child>
     // it neither allocates nor takes locks.
     unsafe {
         cmd.pre_exec(move || {
-            rustix::process::setrlimit(Resource::Fsize, Rlimit { current: Some(MAX_FILE_BYTES), maximum: Some(MAX_FILE_BYTES) })?;
+            rustix::process::setrlimit(
+                Resource::Fsize,
+                Rlimit {
+                    current: Some(MAX_FILE_BYTES),
+                    maximum: Some(MAX_FILE_BYTES),
+                },
+            )?;
             match lifetime {
-                Lifetime::Bound => rustix::process::set_parent_process_death_signal(Some(Signal::TERM))?,
+                Lifetime::Bound => {
+                    rustix::process::set_parent_process_death_signal(Some(Signal::TERM))?
+                }
                 Lifetime::Detached => {
                     rustix::process::setsid()?;
                 }
@@ -50,7 +58,8 @@ pub fn spawn(cmd: &mut Command, log: &Path, lifetime: Lifetime) -> Result<Child>
             Ok(())
         });
     }
-    cmd.spawn().map_err(|e| format!("starting {:?}: {e}", cmd.get_program()))
+    cmd.spawn()
+        .map_err(|e| format!("starting {:?}: {e}", cmd.get_program()))
 }
 
 /// Waits until `ready()` holds, for at most `timeout`.
@@ -99,20 +108,36 @@ pub fn cpu_ticks(pid: i32) -> Option<u64> {
 /// `KEY=VALUE` entries of `/proc/<pid>/environ` (empty when unreadable).
 pub fn environ(pid: i32) -> Vec<String> {
     std::fs::read(format!("/proc/{pid}/environ"))
-        .map(|b| b.split(|&c| c == 0).filter(|s| !s.is_empty()).map(|s| String::from_utf8_lossy(s).into_owned()).collect())
+        .map(|b| {
+            b.split(|&c| c == 0)
+                .filter(|s| !s.is_empty())
+                .map(|s| String::from_utf8_lossy(s).into_owned())
+                .collect()
+        })
         .unwrap_or_default()
 }
 
 /// The argv of `pid` (empty when unreadable).
 pub fn cmdline(pid: i32) -> Vec<String> {
     std::fs::read(format!("/proc/{pid}/cmdline"))
-        .map(|b| b.split(|&c| c == 0).filter(|s| !s.is_empty()).map(|s| String::from_utf8_lossy(s).into_owned()).collect())
+        .map(|b| {
+            b.split(|&c| c == 0)
+                .filter(|s| !s.is_empty())
+                .map(|s| String::from_utf8_lossy(s).into_owned())
+                .collect()
+        })
         .unwrap_or_default()
 }
 
 /// Every process id currently in /proc.
 pub fn all_pids() -> Vec<i32> {
-    std::fs::read_dir("/proc").map(|d| d.flatten().filter_map(|e| e.file_name().to_str()?.parse().ok()).collect()).unwrap_or_default()
+    std::fs::read_dir("/proc")
+        .map(|d| {
+            d.flatten()
+                .filter_map(|e| e.file_name().to_str()?.parse().ok())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// `pid` and its descendants, children first.

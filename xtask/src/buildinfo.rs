@@ -34,7 +34,10 @@ const NO_COMPANIONS: &str = "--no-companions";
 
 /// Every binary a build ships: the shell's, then each companion's.
 fn shipped(companions: bool) -> Vec<&'static str> {
-    let extra = mandara_version::companions::ALL.iter().filter(|_| companions).map(|c| c.binary);
+    let extra = mandara_version::companions::ALL
+        .iter()
+        .filter(|_| companions)
+        .map(|c| c.binary);
     SHIPPED_BINARIES.iter().copied().chain(extra).collect()
 }
 /// Profile built when `--profile` is not given.
@@ -60,7 +63,11 @@ const ENCODED_RUSTFLAGS_SEPARATOR: char = '\u{1f}';
 /// `rustc -vV` with the workspace's toolchain.
 fn rustc_verbose() -> Result<String> {
     let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
-    let out = Command::new(&rustc).arg("-vV").current_dir(root()).output().map_err(|e| format!("{rustc} -vV: {e}"))?;
+    let out = Command::new(&rustc)
+        .arg("-vV")
+        .current_dir(root())
+        .output()
+        .map_err(|e| format!("{rustc} -vV: {e}"))?;
     if !out.status.success() {
         return Err(format!("{rustc} -vV failed ({})", out.status));
     }
@@ -69,23 +76,50 @@ fn rustc_verbose() -> Result<String> {
 
 /// The `key: value` line of `rustc -vV` output.
 fn rustc_field<'a>(verbose: &'a str, key: &str) -> Option<&'a str> {
-    verbose.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(':').map(str::trim))
+    verbose
+        .lines()
+        .find_map(|l| l.strip_prefix(key)?.strip_prefix(':').map(str::trim))
 }
 
 /// Features enabled by default in the app's manifest.
 fn default_features(root: &Path) -> Vec<String> {
-    let text = std::fs::read_to_string(root.join("crates").join(APP_PACKAGE).join("Cargo.toml")).unwrap_or_default();
+    let text = std::fs::read_to_string(root.join("crates").join(APP_PACKAGE).join("Cargo.toml"))
+        .unwrap_or_default();
     let table: toml::Table = toml::from_str(&text).unwrap_or_default();
-    table.get("features").and_then(|f| f.get("default")).and_then(|d| d.as_array()).map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default()
+    table
+        .get("features")
+        .and_then(|f| f.get("default"))
+        .and_then(|d| d.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// `--features a,b` / `--features "a b"`.
 fn requested_features(args: &[String]) -> Vec<String> {
-    opt(args, "--features").map(|f| f.split([',', ' ']).filter(|s| !s.is_empty()).map(String::from).collect()).unwrap_or_default()
+    opt(args, "--features")
+        .map(|f| {
+            f.split([',', ' '])
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn rustflags() -> String {
-    std::env::var("RUSTFLAGS").ok().filter(|f| !f.trim().is_empty()).or_else(|| std::env::var("CARGO_ENCODED_RUSTFLAGS").ok().map(|f| f.replace(ENCODED_RUSTFLAGS_SEPARATOR, " "))).unwrap_or_default()
+    std::env::var("RUSTFLAGS")
+        .ok()
+        .filter(|f| !f.trim().is_empty())
+        .or_else(|| {
+            std::env::var("CARGO_ENCODED_RUSTFLAGS")
+                .ok()
+                .map(|f| f.replace(ENCODED_RUSTFLAGS_SEPARATOR, " "))
+        })
+        .unwrap_or_default()
 }
 
 /// Cargo's output folder for `profile`.
@@ -102,15 +136,32 @@ fn profile_dir(profile: &str) -> &str {
 /// build script decides).
 fn app_version() -> String {
     let s = state();
-    let Some(c) = s.components.iter().find(|c| c.name == APP_PACKAGE) else { return env!("CARGO_PKG_VERSION").to_string() };
-    let changed = s.record.get(&c.name).is_none_or(|r| Some(&r.hash) != s.hashes.get(&c.name));
-    if changed { format!("{}-dev", manifest::bump(&c.version, manifest::Bump::Patch)) } else { c.version.clone() }
+    let Some(c) = s.components.iter().find(|c| c.name == APP_PACKAGE) else {
+        return env!("CARGO_PKG_VERSION").to_string();
+    };
+    let changed = s
+        .record
+        .get(&c.name)
+        .is_none_or(|r| Some(&r.hash) != s.hashes.get(&c.name));
+    if changed {
+        format!("{}-dev", manifest::bump(&c.version, manifest::Bump::Patch))
+    } else {
+        c.version.clone()
+    }
 }
 
 /// Seconds since the epoch: `SOURCE_DATE_EPOCH` for reproducible
 /// releases, otherwise now.
 fn build_time() -> i64 {
-    std::env::var("SOURCE_DATE_EPOCH").ok().and_then(|s| s.parse().ok()).unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0))
+    std::env::var("SOURCE_DATE_EPOCH")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or_else(|| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0)
+        })
 }
 
 /// `2026-10-28T12:34:56Z`.
@@ -120,7 +171,12 @@ fn utc_timestamp(unix: i64) -> String {
     const SECS_PER_MINUTE: i64 = 60;
     let (y, m, d) = mandara_version::civil_from_days(unix.div_euclid(SECS_PER_DAY));
     let secs = unix.rem_euclid(SECS_PER_DAY);
-    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", secs / SECS_PER_HOUR, secs % SECS_PER_HOUR / SECS_PER_MINUTE, secs % SECS_PER_MINUTE)
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+        secs / SECS_PER_HOUR,
+        secs % SECS_PER_HOUR / SECS_PER_MINUTE,
+        secs % SECS_PER_MINUTE
+    )
 }
 
 /// `1234567` → `1,234,567`.
@@ -189,40 +245,101 @@ fn plural(n: u64, one: &str, many: &str) -> String {
 }
 
 fn lines_cell(g: &Group) -> String {
-    format!("{} code · {} comments · {} blank", thousands(g.lines.code), thousands(g.lines.comments), thousands(g.lines.blank))
+    format!(
+        "{} code · {} comments · {} blank",
+        thousands(g.lines.code),
+        thousands(g.lines.comments),
+        thousands(g.lines.blank)
+    )
 }
 
 /// The Markdown between the README markers.
 fn readme_block(m: &BuildManifest) -> String {
     let t = &m.toolchain;
-    let features = if t.features.is_empty() { "none".to_string() } else { t.features.iter().map(|f| format!("`{f}`")).collect::<Vec<_>>().join(", ") };
-    let features = format!("{features}{}", if t.default_features { " (default)" } else { "" });
+    let features = if t.features.is_empty() {
+        "none".to_string()
+    } else {
+        t.features
+            .iter()
+            .map(|f| format!("`{f}`"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let features = format!(
+        "{features}{}",
+        if t.default_features { " (default)" } else { "" }
+    );
     let mut out = String::new();
     out.push_str("<!-- Generated by `cargo xtask build`; edits here are overwritten. -->\n");
     out.push_str("| Build | |\n|---|---|\n");
     out.push_str(&format!("| Version | `{}` |\n", m.version));
     out.push_str(&format!("| Source fingerprint | `{}` |\n", m.source.short));
     out.push_str(&format!("| Toolchain | `{}`, LLVM {} |\n", t.rustc, t.llvm));
-    out.push_str(&format!("| Target · profile | `{}` · `{}` |\n", t.target, t.profile));
+    out.push_str(&format!(
+        "| Target · profile | `{}` · `{}` |\n",
+        t.target, t.profile
+    ));
     out.push_str(&format!("| Features | {features} |\n"));
     for b in &m.binary {
-        out.push_str(&format!("| `{}` SHA-256 | `{}…` |\n", b.name, &b.sha256[..BINARY_HASH_SHOWN.min(b.sha256.len())]));
+        out.push_str(&format!(
+            "| `{}` SHA-256 | `{}…` |\n",
+            b.name,
+            &b.sha256[..BINARY_HASH_SHOWN.min(b.sha256.len())]
+        ));
     }
     let l = &m.lines;
-    out.push_str(&format!("| Rust | {} · {} · {} |\n", lines_cell(&l.rust), plural(l.crates.len() as u64, "crate", "crates"), plural(l.rust.files, "file", "files")));
-    out.push_str(&format!("| Vendored Rust | {} · {} |\n", lines_cell(&l.vendored), plural(l.vendored.files, "file", "files")));
-    out.push_str(&format!("| Plugin examples | {} · {} |\n", lines_cell(&l.plugins), plural(l.plugins.files, "file", "files")));
-    out.push_str(&format!("| Locales · WIT | {} lines in {} · {} lines in {} |\n", thousands(l.locales.lines.code), plural(l.locales.files, "catalog", "catalogs"), thousands(l.wit.lines.code), plural(l.wit.files, "WIT file", "WIT files")));
-    out.push_str(&format!("| Built | {} |\n", m.built_utc.replace('T', " ").replace('Z', " UTC")));
+    out.push_str(&format!(
+        "| Rust | {} · {} · {} |\n",
+        lines_cell(&l.rust),
+        plural(l.crates.len() as u64, "crate", "crates"),
+        plural(l.rust.files, "file", "files")
+    ));
+    out.push_str(&format!(
+        "| Vendored Rust | {} · {} |\n",
+        lines_cell(&l.vendored),
+        plural(l.vendored.files, "file", "files")
+    ));
+    out.push_str(&format!(
+        "| Plugin examples | {} · {} |\n",
+        lines_cell(&l.plugins),
+        plural(l.plugins.files, "file", "files")
+    ));
+    out.push_str(&format!(
+        "| Locales · WIT | {} lines in {} · {} lines in {} |\n",
+        thousands(l.locales.lines.code),
+        plural(l.locales.files, "catalog", "catalogs"),
+        thousands(l.wit.lines.code),
+        plural(l.wit.files, "WIT file", "WIT files")
+    ));
+    out.push_str(&format!(
+        "| Built | {} |\n",
+        m.built_utc.replace('T', " ").replace('Z', " UTC")
+    ));
     out.push_str("\n<details><summary>Full hashes and lines per crate</summary>\n\n```text\n");
-    let width = m.binary.iter().map(|b| b.name.len()).chain([SOURCE_LABEL.len()]).max().unwrap_or(0);
-    out.push_str(&format!("{SOURCE_LABEL:<width$}  {}\n", m.source.fingerprint));
+    let width = m
+        .binary
+        .iter()
+        .map(|b| b.name.len())
+        .chain([SOURCE_LABEL.len()])
+        .max()
+        .unwrap_or(0);
+    out.push_str(&format!(
+        "{SOURCE_LABEL:<width$}  {}\n",
+        m.source.fingerprint
+    ));
     for b in &m.binary {
         out.push_str(&format!("{:<width$}  {}\n", b.name, b.sha256));
     }
     out.push_str("```\n\n| Crate | Files | Code | Comments | Blank |\n|---|---:|---:|---:|---:|\n");
     for c in &l.crates {
-        out.push_str(&format!("| `{}` | {} | {} | {} | {} |\n", c.name, c.files, thousands(c.lines.code), thousands(c.lines.comments), thousands(c.lines.blank)));
+        out.push_str(&format!(
+            "| `{}` | {} | {} | {} | {} |\n",
+            c.name,
+            c.files,
+            thousands(c.lines.code),
+            thousands(c.lines.comments),
+            thousands(c.lines.blank)
+        ));
     }
     out.push_str(&format!(
         "| **Total** | **{}** | **{}** | **{}** | **{}** |\n\n</details>\n",
@@ -251,7 +368,10 @@ pub fn splice_readme(readme: &str, block: &str) -> String {
     let section = format!(
         "{README_SECTION}\n\nThe last `cargo xtask build`: source fingerprint, toolchain, binary hashes and\nlines of code ([`releasing.md`](releasing.md#build-fingerprint)).\n\n{README_START}\n{block}{README_END}\n\n"
     );
-    let anchor = readme.match_indices(README_ANCHOR).find(|(i, _)| *i == 0 || readme.as_bytes()[i - 1] == b'\n').map(|(i, _)| i);
+    let anchor = readme
+        .match_indices(README_ANCHOR)
+        .find(|(i, _)| *i == 0 || readme.as_bytes()[i - 1] == b'\n')
+        .map(|(i, _)| i);
     match anchor {
         Some(i) => format!("{}{section}{}", &readme[..i], &readme[i..]),
         None => format!("{}\n\n{}", readme.trim_end(), section.trim_end()) + "\n",
@@ -261,7 +381,9 @@ pub fn splice_readme(readme: &str, block: &str) -> String {
 pub fn build(args: &[String]) -> Result<()> {
     let root = root();
     let verbose = rustc_verbose()?;
-    let host = rustc_field(&verbose, "host").unwrap_or_default().to_string();
+    let host = rustc_field(&verbose, "host")
+        .unwrap_or_default()
+        .to_string();
     let explicit_target = opt(args, "--target");
     let target = explicit_target.clone().unwrap_or_else(|| host.clone());
     let profile = opt(args, "--profile").unwrap_or_else(|| DEFAULT_PROFILE.into());
@@ -272,16 +394,39 @@ pub fn build(args: &[String]) -> Result<()> {
     }
     features.sort();
     features.dedup();
-    let config = BuildConfig { rustc: verbose.clone(), target: target.clone(), profile: profile.clone(), features: features.clone(), default_features: default_on, rustflags: rustflags() };
+    let config = BuildConfig {
+        rustc: verbose.clone(),
+        target: target.clone(),
+        profile: profile.clone(),
+        features: features.clone(),
+        default_features: default_on,
+        rustflags: rustflags(),
+    };
 
     let fp = fingerprint::compute(&root, &config)?;
-    println!("source fingerprint {} ({} files, {} bytes)", fp.full, thousands(fp.files), thousands(fp.bytes));
+    println!(
+        "source fingerprint {} ({} files, {} bytes)",
+        fp.full,
+        thousands(fp.files),
+        thousands(fp.bytes)
+    );
 
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let mut cmd = Command::new(cargo);
     let companions = !flag(args, NO_COMPANIONS);
-    cmd.args(["build", "--locked", "--profile", &profile, "-p", APP_PACKAGE]).env(manifest::FINGERPRINT_ENV, &fp.full);
-    for c in mandara_version::companions::ALL.iter().filter(|_| companions) {
+    cmd.args([
+        "build",
+        "--locked",
+        "--profile",
+        &profile,
+        "-p",
+        APP_PACKAGE,
+    ])
+    .env(manifest::FINGERPRINT_ENV, &fp.full);
+    for c in mandara_version::companions::ALL
+        .iter()
+        .filter(|_| companions)
+    {
         cmd.args(["-p", c.package]);
     }
     if let Some(t) = &explicit_target {
@@ -296,7 +441,9 @@ pub fn build(args: &[String]) -> Result<()> {
     }
     run(&mut cmd)?;
 
-    let target_dir = std::env::var("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|_| root.join("target"));
+    let target_dir = std::env::var("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| root.join("target"));
     let out_dir = match &explicit_target {
         Some(t) => target_dir.join(t).join(profile_dir(&profile)),
         None => target_dir.join(profile_dir(&profile)),
@@ -304,8 +451,15 @@ pub fn build(args: &[String]) -> Result<()> {
     let mut binaries = Vec::new();
     for name in shipped(companions) {
         let path = out_dir.join(name);
-        let bytes = std::fs::metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?.len();
-        binaries.push(Binary { name: name.to_string(), path: fingerprint::relative(&root, &path), sha256: sha256_file(&path)?, bytes });
+        let bytes = std::fs::metadata(&path)
+            .map_err(|e| format!("{}: {e}", path.display()))?
+            .len();
+        binaries.push(Binary {
+            name: name.to_string(),
+            path: fingerprint::relative(&root, &path),
+            sha256: sha256_file(&path)?,
+            bytes,
+        });
     }
 
     // The binary must report the fingerprint it was built from.
@@ -327,7 +481,10 @@ pub fn build(args: &[String]) -> Result<()> {
         }
         // Cross builds can't run here; the fingerprint is still embedded.
         Err(e) => {
-            eprintln!("warning: could not run {} --version: {e}", main_bin.display());
+            eprintln!(
+                "warning: could not run {} --version: {e}",
+                main_bin.display()
+            );
             String::new()
         }
     };
@@ -343,11 +500,17 @@ pub fn build(args: &[String]) -> Result<()> {
             fingerprint: fp.full.clone(),
             files: fp.files,
             bytes: fp.bytes,
-            inputs: fingerprint::INPUT_FILES.iter().chain(fingerprint::INPUT_DIRS).map(|s| s.to_string()).collect(),
+            inputs: fingerprint::INPUT_FILES
+                .iter()
+                .chain(fingerprint::INPUT_DIRS)
+                .map(|s| s.to_string())
+                .collect(),
         },
         toolchain: Toolchain {
             rustc: verbose.lines().next().unwrap_or_default().to_string(),
-            llvm: rustc_field(&verbose, "LLVM version").unwrap_or_default().to_string(),
+            llvm: rustc_field(&verbose, "LLVM version")
+                .unwrap_or_default()
+                .to_string(),
             host,
             target: target.clone(),
             profile,
@@ -362,22 +525,37 @@ pub fn build(args: &[String]) -> Result<()> {
 
     let out = root.join(opt(args, "--out").unwrap_or_else(|| "dist".into()));
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
-    let suffix = opt(args, "--variant").map(|v| format!("-{v}")).unwrap_or_default();
-    let manifest_path = out.join(format!("mandara-{version}-{}{suffix}{MANIFEST_SUFFIX}", short_target(&target)));
+    let suffix = opt(args, "--variant")
+        .map(|v| format!("-{v}"))
+        .unwrap_or_default();
+    let manifest_path = out.join(format!(
+        "mandara-{version}-{}{suffix}{MANIFEST_SUFFIX}",
+        short_target(&target)
+    ));
     let text = toml::to_string_pretty(&m).map_err(|e| e.to_string())?;
     let header = "# Build manifest written by `cargo xtask build` (docs/releasing.md).\n";
-    std::fs::write(&manifest_path, format!("{header}{text}")).map_err(|e| format!("{}: {e}", manifest_path.display()))?;
+    std::fs::write(&manifest_path, format!("{header}{text}"))
+        .map_err(|e| format!("{}: {e}", manifest_path.display()))?;
 
     for b in &m.binary {
         println!("{}  {}", b.sha256, b.path);
     }
     let l = &m.lines;
-    println!("lines: rust {} total, {} ({} crates, {} files), vendored {}, plugins {}", thousands(l.rust.lines.total()), lines_cell(&l.rust), l.crates.len(), l.rust.files, lines_cell(&l.vendored), lines_cell(&l.plugins));
+    println!(
+        "lines: rust {} total, {} ({} crates, {} files), vendored {}, plugins {}",
+        thousands(l.rust.lines.total()),
+        lines_cell(&l.rust),
+        l.crates.len(),
+        l.rust.files,
+        lines_cell(&l.vendored),
+        lines_cell(&l.plugins)
+    );
     println!("{}", manifest_path.display());
 
     if !flag(args, "--no-readme") {
         let readme = root.join(FINGERPRINT_DOC);
-        let text = std::fs::read_to_string(&readme).map_err(|e| format!("{}: {e}", readme.display()))?;
+        let text =
+            std::fs::read_to_string(&readme).map_err(|e| format!("{}: {e}", readme.display()))?;
         let updated = splice_readme(&text, &readme_block(&m));
         if updated != text {
             std::fs::write(&readme, updated).map_err(|e| format!("{}: {e}", readme.display()))?;
@@ -419,7 +597,9 @@ mod tests {
         let readme = "# Mandara\n\nIntro.\n\n## License\n\nGPL.\n";
         let once = splice_readme(readme, "| a |\n");
         assert!(once.starts_with("# Mandara\n\nIntro.\n\n## Build fingerprint\n"));
-        assert!(once.contains(&format!("{README_START}\n| a |\n{README_END}\n\n## License\n\nGPL.\n")));
+        assert!(once.contains(&format!(
+            "{README_START}\n| a |\n{README_END}\n\n## License\n\nGPL.\n"
+        )));
         // Re-running replaces only the block.
         let twice = splice_readme(&once, "| b |\n");
         assert_eq!(twice, once.replace("| a |", "| b |"));

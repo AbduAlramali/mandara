@@ -392,6 +392,7 @@ fn capture_with(cursor: bool, target: Option<(&str, (i32, i32, i32, i32))>, mut 
         return Ok(());
     };
 
+    #[allow(clippy::needless_range_loop)]
     for i in 0..state.outputs.len() {
         if target.is_some_and(|(name, _)| state.outputs[i].1.name != name) { continue; }
         if powered_off[i] { continue; }

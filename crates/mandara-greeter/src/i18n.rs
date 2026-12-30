@@ -10,7 +10,10 @@ use mandara_i18n::{Lang, fill, language, lookup};
 pub fn tl(key: &str) -> String {
     match language() {
         Lang::En => key.to_string(),
-        lang => mandara_i18n::bundle::greeter(lang, key).or_else(|| lookup(lang, key)).unwrap_or(key).to_string(),
+        lang => mandara_i18n::bundle::greeter(lang, key)
+            .or_else(|| lookup(lang, key))
+            .unwrap_or(key)
+            .to_string(),
     }
 }
 
@@ -22,26 +25,35 @@ pub fn tlf(key: &str, args: &[(&str, &dyn Display)]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mandara_i18n::Catalog;
     use std::collections::BTreeSet;
     use std::sync::OnceLock;
-    use mandara_i18n::Catalog;
 
     fn source(lang: Lang) -> String {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("locales").join(format!("{}.toml", lang.code()));
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("locales")
+            .join(format!("{}.toml", lang.code()));
         std::fs::read_to_string(path).unwrap()
     }
 
     fn catalog(lang: Lang) -> &'static Catalog {
-        static CATALOGS: [OnceLock<Catalog>; Lang::ALL.len()] = [const { OnceLock::new() }; Lang::ALL.len()];
+        static CATALOGS: [OnceLock<Catalog>; Lang::ALL.len()] =
+            [const { OnceLock::new() }; Lang::ALL.len()];
         CATALOGS[lang as usize].get_or_init(|| Catalog::parse(&source(lang)).unwrap())
     }
 
     #[test]
     fn login_translations_are_not_embedded_in_the_binary() {
-        let source = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/i18n.rs")).unwrap();
+        let source = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/i18n.rs"),
+        )
+        .unwrap();
         let production = source.split("#[cfg(test)]").next().unwrap();
         assert!(!production.contains("include_str!"));
-        assert!(!production.contains("install_hooks"), "the login process must use installed packs offline");
+        assert!(
+            !production.contains("install_hooks"),
+            "the login process must use installed packs offline"
+        );
     }
 
     /// Keys used through `tl` / `tlf` string literals in this crate.
@@ -90,10 +102,16 @@ mod tests {
     #[test]
     fn catalogs_parse_and_keep_placeholders() {
         for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {
-            let c = Catalog::parse(&source(lang)).unwrap_or_else(|e| panic!("{}: {e}", lang.code()));
+            let c =
+                Catalog::parse(&source(lang)).unwrap_or_else(|e| panic!("{}: {e}", lang.code()));
             for k in c.keys() {
                 let v = c.get(k).unwrap();
-                assert_eq!(mandara_i18n::placeholders(k), mandara_i18n::placeholders(v), "{}: {k:?} → {v:?}", lang.code());
+                assert_eq!(
+                    mandara_i18n::placeholders(k),
+                    mandara_i18n::placeholders(v),
+                    "{}: {k:?} → {v:?}",
+                    lang.code()
+                );
             }
         }
     }
@@ -101,17 +119,35 @@ mod tests {
     #[test]
     fn installer_directions_use_the_labels_studio_actually_displays() {
         for lang in Lang::ALL.into_iter().filter(|lang| *lang != Lang::En) {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../mandara-i18n/locales").join(format!("{}.toml", lang.code()));
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../mandara-i18n/locales")
+                .join(format!("{}.toml", lang.code()));
             let shared = Catalog::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
             let directions: &[(&str, &[&str])] = &[
-                ("Updates: Studio → About → Update now", &["Studio", "About", "Update now"]),
-                ("Login screen kept; switch any time in Studio → Login & Lock Screens → Login → Login manager.", &["Studio", "Login & Lock Screens", "Login", "Login manager"]),
+                (
+                    "Updates: Studio → About → Update now",
+                    &["Studio", "About", "Update now"],
+                ),
+                (
+                    "Login screen kept; switch any time in Studio → Login & Lock Screens → Login → Login manager.",
+                    &["Studio", "Login & Lock Screens", "Login", "Login manager"],
+                ),
             ];
             for &(instruction, labels) in directions {
                 let message = shared.get(instruction).unwrap();
                 for &label in labels {
-                    let displayed = if label == "Login manager" { catalog(lang).get(label) } else { None }.or_else(|| shared.get(label)).unwrap();
-                    assert!(message.contains(displayed), "{}: {instruction:?} should name {displayed:?}", lang.code());
+                    let displayed = if label == "Login manager" {
+                        catalog(lang).get(label)
+                    } else {
+                        None
+                    }
+                    .or_else(|| shared.get(label))
+                    .unwrap();
+                    assert!(
+                        message.contains(displayed),
+                        "{}: {instruction:?} should name {displayed:?}",
+                        lang.code()
+                    );
                 }
             }
         }
@@ -129,6 +165,10 @@ mod tests {
                 }
             }
         }
-        assert!(missing.is_empty(), "untranslated greeter strings:\n{}", missing.join("\n"));
+        assert!(
+            missing.is_empty(),
+            "untranslated greeter strings:\n{}",
+            missing.join("\n")
+        );
     }
 }

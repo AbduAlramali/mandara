@@ -70,10 +70,17 @@ struct Candidate {
 
 pub fn prune(args: &[String]) -> Result<()> {
     let max_gib = match opt(args, "--max-gib") {
-        Some(v) => v.parse::<f64>().map_err(|_| format!("--max-gib: not a number: {v}"))?,
+        Some(v) => v
+            .parse::<f64>()
+            .map_err(|_| format!("--max-gib: not a number: {v}"))?,
         None => DEFAULT_MAX_GIB,
     };
-    let watch = opt(args, "--watch").map(|v| v.parse::<u64>().map_err(|_| format!("--watch: not a number of minutes: {v}"))).transpose()?;
+    let watch = opt(args, "--watch")
+        .map(|v| {
+            v.parse::<u64>()
+                .map_err(|_| format!("--watch: not a number of minutes: {v}"))
+        })
+        .transpose()?;
     let dry_run = flag(args, "--dry-run");
     let cargo_cache = flag(args, "--cargo-cache");
     let roots = target_roots(args);
@@ -94,7 +101,11 @@ fn target_roots(args: &[String]) -> Vec<PathBuf> {
         }
     }
     roots.extend(std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from));
-    roots.extend(args.windows(2).filter(|w| w[0] == "--dir").map(|w| PathBuf::from(&w[1])));
+    roots.extend(
+        args.windows(2)
+            .filter(|w| w[0] == "--dir")
+            .map(|w| PathBuf::from(&w[1])),
+    );
     roots.retain(|r| r.is_dir());
     roots.sort();
     roots.dedup();
@@ -104,14 +115,22 @@ fn target_roots(args: &[String]) -> Vec<PathBuf> {
 fn prune_once(roots: &[PathBuf], max_gib: f64, cargo_cache: bool, dry_run: bool) -> Result<()> {
     let limit = (max_gib * GIB) as u64;
     let mut total: u64 = roots.iter().map(|r| disk_usage(r)).sum();
-    println!("build artefacts: {} in {} dirs (limit {})", gib(total), roots.len(), gib(limit));
+    println!(
+        "build artefacts: {} in {} dirs (limit {})",
+        gib(total),
+        roots.len(),
+        gib(limit)
+    );
     if total <= limit {
         return Ok(());
     }
     let low_water = (limit as f64 * LOW_WATER) as u64;
     let mut candidates = plan(roots);
     if cargo_cache {
-        candidates.extend(cargo_registry_src().into_iter().map(|path| Candidate { path, lock_dir: None }));
+        candidates.extend(cargo_registry_src().into_iter().map(|path| Candidate {
+            path,
+            lock_dir: None,
+        }));
     }
     // What a dry run has "deleted" so far, so a profile isn't counted again
     // after its incremental cache.
@@ -130,18 +149,25 @@ fn prune_once(roots: &[PathBuf], max_gib: f64, cargo_cache: bool, dry_run: bool)
         // Held for the whole deletion: cargo blocks on it instead of
         // building into a half-deleted directory.
         let _guard = match &c.lock_dir {
-            Some(dir) => match idle_profile_lock(dir,|profile|profile_in_use(profile,Path::new("/proc"))) {
-                Some(guard) => Some(guard),
-                None => {
-                    println!("skip {} (a build is using it)", c.path.display());
-                    continue;
+            Some(dir) => {
+                match idle_profile_lock(dir, |profile| profile_in_use(profile, Path::new("/proc")))
+                {
+                    Some(guard) => Some(guard),
+                    None => {
+                        println!("skip {} (a build is using it)", c.path.display());
+                        continue;
+                    }
                 }
-            },
+            }
             None => None,
         };
         let size = disk_usage(&c.path);
         if dry_run {
-            let counted: u64 = dry_deleted.iter().filter(|(p, _)| p.starts_with(&c.path)).map(|(_, s)| s).sum();
+            let counted: u64 = dry_deleted
+                .iter()
+                .filter(|(p, _)| p.starts_with(&c.path))
+                .map(|(_, s)| s)
+                .sum();
             let size = size.saturating_sub(counted);
             println!("would delete {} ({})", c.path.display(), gib(size));
             total = total.saturating_sub(size);
@@ -168,13 +194,24 @@ fn plan(roots: &[PathBuf]) -> Vec<Candidate> {
     }
     profiles.sort();
     let is_debug = |p: &Path| !OPTIMIZED_PROFILES.contains(&name(p).as_str());
-    let incremental = |p: &PathBuf| Candidate { path: p.join(INCREMENTAL), lock_dir: Some(p.clone()) };
-    let whole = |p: &PathBuf| Candidate { path: p.clone(), lock_dir: Some(p.clone()) };
+    let incremental = |p: &PathBuf| Candidate {
+        path: p.join(INCREMENTAL),
+        lock_dir: Some(p.clone()),
+    };
+    let whole = |p: &PathBuf| Candidate {
+        path: p.clone(),
+        lock_dir: Some(p.clone()),
+    };
     let mut out: Vec<Candidate> = Vec::new();
     out.extend(profiles.iter().filter(|p| is_debug(p)).map(incremental));
     out.extend(profiles.iter().filter(|p| is_debug(p)).map(whole));
     out.extend(profiles.iter().filter(|p| !is_debug(p)).map(incremental));
-    out.extend(profiles.iter().filter(|p| !is_debug(p) && name(p) != RELEASE).map(whole));
+    out.extend(
+        profiles
+            .iter()
+            .filter(|p| !is_debug(p) && name(p) != RELEASE)
+            .map(whole),
+    );
     out.extend(profiles.iter().filter(|p| name(p) == RELEASE).map(whole));
     out
 }
@@ -182,7 +219,9 @@ fn plan(roots: &[PathBuf]) -> Vec<Candidate> {
 /// Collects the profile directories (those holding a `.cargo-lock`) under
 /// `dir`, skipping protected ones.
 fn find_profiles(target_root: &Path, dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
     for e in entries.flatten() {
         let Ok(kind) = e.file_type() else { continue };
         if !kind.is_dir() {
@@ -212,61 +251,116 @@ impl Drop for ProfileLock {
 
 /// Takes the profile's build lock if no cargo holds it.
 fn try_lock(profile: &Path) -> Option<ProfileLock> {
-    let lock = File::options().read(true).write(true).open(profile.join(CARGO_LOCK)).ok()?;
+    let lock = File::options()
+        .read(true)
+        .write(true)
+        .open(profile.join(CARGO_LOCK))
+        .ok()?;
     lock.try_lock().ok().map(|()| ProfileLock(lock))
 }
 
-fn idle_profile_lock(profile: &Path,in_use: impl FnOnce(&Path) -> bool) -> Option<ProfileLock> {
+fn idle_profile_lock(profile: &Path, in_use: impl FnOnce(&Path) -> bool) -> Option<ProfileLock> {
     let lock = try_lock(profile)?;
-    if in_use(profile) { return None; }
+    if in_use(profile) {
+        return None;
+    }
     Some(lock)
 }
 
 /// Cargo releases a profile lock before some doctest runs. Those processes
 /// still need the profile's libraries even though another process can lock it.
-fn profile_in_use(profile: &Path,processes: &Path) -> bool {
-    let profile = std::fs::canonicalize(profile).unwrap_or_else(|_|profile.to_path_buf());
-    let Ok(entries) = std::fs::read_dir(processes) else { return true };
+fn profile_in_use(profile: &Path, processes: &Path) -> bool {
+    let profile = std::fs::canonicalize(profile).unwrap_or_else(|_| profile.to_path_buf());
+    let Ok(entries) = std::fs::read_dir(processes) else {
+        return true;
+    };
     entries.flatten().any(|entry| {
-        if entry.file_name().to_str().and_then(|pid| pid.parse::<u32>().ok()) == Some(std::process::id()) { return false; }
+        if entry
+            .file_name()
+            .to_str()
+            .and_then(|pid| pid.parse::<u32>().ok())
+            == Some(std::process::id())
+        {
+            return false;
+        }
         let process = entry.path();
-        if std::fs::read_link(process.join("exe")).is_ok_and(|path|path.starts_with(&profile)) { return true; }
-        if !std::fs::read_to_string(process.join("comm")).is_ok_and(|name|BUILD_PROCESSES.contains(&name.trim())) { return false; }
-        std::fs::read(process.join("cmdline")).is_ok_and(|arguments| arguments.split(|byte|*byte == 0).any(|argument| {
-            use std::os::unix::ffi::OsStrExt as _;
-            Path::new(std::ffi::OsStr::from_bytes(argument)).starts_with(&profile)
-                || argument.iter().enumerate().filter(|(_,byte)|**byte == b'=').any(|(index,_)|Path::new(std::ffi::OsStr::from_bytes(&argument[index+1..])).starts_with(&profile))
-        }))
+        if std::fs::read_link(process.join("exe")).is_ok_and(|path| path.starts_with(&profile)) {
+            return true;
+        }
+        if !std::fs::read_to_string(process.join("comm"))
+            .is_ok_and(|name| BUILD_PROCESSES.contains(&name.trim()))
+        {
+            return false;
+        }
+        std::fs::read(process.join("cmdline")).is_ok_and(|arguments| {
+            arguments.split(|byte| *byte == 0).any(|argument| {
+                use std::os::unix::ffi::OsStrExt as _;
+                Path::new(std::ffi::OsStr::from_bytes(argument)).starts_with(&profile)
+                    || argument
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, byte)| **byte == b'=')
+                        .any(|(index, _)| {
+                            Path::new(std::ffi::OsStr::from_bytes(&argument[index + 1..]))
+                                .starts_with(&profile)
+                        })
+            })
+        })
     })
 }
 
 /// The unpacked registry sources (`$CARGO_HOME/registry/src/<index>`).
 fn cargo_registry_src() -> Vec<PathBuf> {
-    let home = std::env::var_os("CARGO_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cargo")));
-    let Some(src) = home.map(|h| h.join("registry/src")) else { return Vec::new() };
-    std::fs::read_dir(src).map(|es| es.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default()
+    let home = std::env::var_os("CARGO_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cargo")));
+    let Some(src) = home.map(|h| h.join("registry/src")) else {
+        return Vec::new();
+    };
+    std::fs::read_dir(src)
+        .map(|es| {
+            es.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Whether any cargo or rustc process is running for this user.
 fn builds_running() -> bool {
-    let Ok(procs) = std::fs::read_dir("/proc") else { return true };
-    procs.flatten().any(|p| std::fs::read_to_string(p.path().join("comm")).is_ok_and(|c| BUILD_PROCESSES.contains(&c.trim())))
+    let Ok(procs) = std::fs::read_dir("/proc") else {
+        return true;
+    };
+    procs.flatten().any(|p| {
+        std::fs::read_to_string(p.path().join("comm"))
+            .is_ok_and(|c| BUILD_PROCESSES.contains(&c.trim()))
+    })
 }
 
 /// Space a file tree takes on disk (symlinks not followed).
 fn disk_usage(path: &Path) -> u64 {
     use std::os::unix::fs::MetadataExt as _;
-    let Ok(meta) = std::fs::symlink_metadata(path) else { return 0 };
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return 0;
+    };
     let own = meta.blocks() * BLOCK_BYTES;
     if !meta.is_dir() {
         return own;
     }
-    let Ok(entries) = std::fs::read_dir(path) else { return own };
-    own + entries.flatten().map(|e| disk_usage(&e.path())).sum::<u64>()
+    let Ok(entries) = std::fs::read_dir(path) else {
+        return own;
+    };
+    own + entries
+        .flatten()
+        .map(|e| disk_usage(&e.path()))
+        .sum::<u64>()
 }
 
 fn name(p: &Path) -> String {
-    p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+    p.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 fn gib(bytes: u64) -> String {
@@ -298,12 +392,16 @@ mod tests {
 
     #[test]
     fn the_pruner_does_not_protect_itself_but_other_profile_processes_still_do() {
-        let root = tempfile::tempdir().unwrap(); let profile = root.path().join("debug");
-        std::fs::create_dir(&profile).unwrap(); let processes = root.path().join("proc");
-        let own = processes.join(std::process::id().to_string()); std::fs::create_dir_all(&own).unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let profile = root.path().join("debug");
+        std::fs::create_dir(&profile).unwrap();
+        let processes = root.path().join("proc");
+        let own = processes.join(std::process::id().to_string());
+        std::fs::create_dir_all(&own).unwrap();
         std::os::unix::fs::symlink(profile.join("xtask"), own.join("exe")).unwrap();
         assert!(!profile_in_use(&profile, &processes));
-        let other = processes.join(std::process::id().wrapping_add(1).to_string()); std::fs::create_dir_all(&other).unwrap();
+        let other = processes.join(std::process::id().wrapping_add(1).to_string());
+        std::fs::create_dir_all(&other).unwrap();
         std::os::unix::fs::symlink(profile.join("doctest"), other.join("exe")).unwrap();
         assert!(profile_in_use(&profile, &processes));
     }
@@ -315,15 +413,22 @@ mod tests {
         let proc = dir.path().join("proc/123");
         std::fs::create_dir_all(&profile).unwrap();
         std::fs::create_dir_all(&proc).unwrap();
-        std::fs::write(proc.join("comm"),"rustdoc\n").unwrap();
-        std::fs::write(proc.join("cmdline"),format!("rustdoc\0--extern\0library={}/deps/library.rlib\0",profile.display())).unwrap();
-        assert!(profile_in_use(&profile,&dir.path().join("proc")));
+        std::fs::write(proc.join("comm"), "rustdoc\n").unwrap();
+        std::fs::write(
+            proc.join("cmdline"),
+            format!(
+                "rustdoc\0--extern\0library={}/deps/library.rlib\0",
+                profile.display()
+            ),
+        )
+        .unwrap();
+        assert!(profile_in_use(&profile, &dir.path().join("proc")));
         let unrelated = profile.with_file_name("debug-other");
-        assert!(!profile_in_use(&unrelated,&dir.path().join("proc")));
-        std::fs::write(proc.join("comm"),"tests\n").unwrap();
-        std::fs::write(proc.join("cmdline"),b"tests\0").unwrap();
-        std::os::unix::fs::symlink(profile.join("deps/tests"),proc.join("exe")).unwrap();
-        assert!(profile_in_use(&profile,&dir.path().join("proc")));
+        assert!(!profile_in_use(&unrelated, &dir.path().join("proc")));
+        std::fs::write(proc.join("comm"), "tests\n").unwrap();
+        std::fs::write(proc.join("cmdline"), b"tests\0").unwrap();
+        std::os::unix::fs::symlink(profile.join("deps/tests"), proc.join("exe")).unwrap();
+        assert!(profile_in_use(&profile, &dir.path().join("proc")));
     }
 
     #[test]
@@ -337,16 +442,30 @@ mod tests {
         std::fs::write(t.join("agent").join(CACHEDIR_TAG), b"").unwrap();
         let agent = profile(&t.join("agent/debug"), 1);
         profile(&t.join("sandbox/debug"), 1);
-        let order: Vec<PathBuf> = plan(std::slice::from_ref(&t)).into_iter().map(|c| c.path).collect();
-        let pos = |p: &Path| order.iter().position(|o| o == p).unwrap_or_else(|| panic!("{} not planned", p.display()));
+        let order: Vec<PathBuf> = plan(std::slice::from_ref(&t))
+            .into_iter()
+            .map(|c| c.path)
+            .collect();
+        let pos = |p: &Path| {
+            order
+                .iter()
+                .position(|o| o == p)
+                .unwrap_or_else(|| panic!("{} not planned", p.display()))
+        };
         for d in [&debug, &cross, &agent] {
             assert!(pos(&d.join(INCREMENTAL)) < pos(d), "incremental first");
-            assert!(pos(d) < pos(&release.join(INCREMENTAL)), "debug before optimized");
+            assert!(
+                pos(d) < pos(&release.join(INCREMENTAL)),
+                "debug before optimized"
+            );
         }
         assert!(pos(&release.join(INCREMENTAL)) < pos(&native));
         assert!(pos(&native) < pos(&release), "release last");
         assert_eq!(order.last(), Some(&release));
-        assert!(!order.iter().any(|p| p.starts_with(t.join("sandbox"))), "sandbox is protected");
+        assert!(
+            !order.iter().any(|p| p.starts_with(t.join("sandbox"))),
+            "sandbox is protected"
+        );
     }
 
     #[test]
@@ -360,8 +479,14 @@ mod tests {
         // must reach the low-water budget while keeping release objects.
         let max_gib = (total - 1) as f64 / GIB;
         prune_once(std::slice::from_ref(&t), max_gib, false, false).unwrap();
-        assert!(!debug.join(INCREMENTAL).exists(), "debug's incremental cache deleted first");
-        assert!(disk_usage(&t) <= (max_gib * GIB * LOW_WATER) as u64, "the low-water budget is met");
+        assert!(
+            !debug.join(INCREMENTAL).exists(),
+            "debug's incremental cache deleted first"
+        );
+        assert!(
+            disk_usage(&t) <= (max_gib * GIB * LOW_WATER) as u64,
+            "the low-water budget is met"
+        );
         assert!(release.join("deps/lib.rlib").exists(), "release kept");
     }
 
@@ -376,15 +501,22 @@ mod tests {
     #[test]
     fn process_inspection_holds_the_profile_lock_until_deletion() {
         let target = scratch("inspection-lock").join("target");
-        let directory = profile(&target.join("debug"),1000);
-        let held = idle_profile_lock(&directory,|path| {
-            assert!(try_lock(path).is_none(),"Cargo cannot pass its lock while processes are inspected");
+        let directory = profile(&target.join("debug"), 1000);
+        let held = idle_profile_lock(&directory, |path| {
+            assert!(
+                try_lock(path).is_none(),
+                "Cargo cannot pass its lock while processes are inspected"
+            );
             false
-        }).unwrap();
+        })
+        .unwrap();
         assert!(try_lock(&directory).is_none());
         drop(held);
-        assert!(idle_profile_lock(&directory,|_|true).is_none());
-        assert!(try_lock(&directory).is_some(),"an active process releases the pruning attempt's lock");
+        assert!(idle_profile_lock(&directory, |_| true).is_none());
+        assert!(
+            try_lock(&directory).is_some(),
+            "an active process releases the pruning attempt's lock"
+        );
     }
 
     #[test]
@@ -393,7 +525,10 @@ mod tests {
         let debug = profile(&t.join("debug"), 400_000);
         let held = try_lock(&debug).expect("lock");
         prune_once(std::slice::from_ref(&t), 0.0, false, false).unwrap();
-        assert!(debug.join(INCREMENTAL).exists(), "a running build's profile survives");
+        assert!(
+            debug.join(INCREMENTAL).exists(),
+            "a running build's profile survives"
+        );
         drop(held);
         prune_once(std::slice::from_ref(&t), 0.0, false, false).unwrap();
         assert!(!debug.exists());
@@ -427,13 +562,24 @@ mod tests {
         let t = scratch("du");
         // Btrfs reports blocks only once they are written, and stores zeros
         // and repeats compressed.
-        let noise: Vec<u8> = std::iter::successors(Some(1u64), |n| Some(n.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1))).map(|n| (n >> 56) as u8).take(100_000).collect();
+        let noise: Vec<u8> = std::iter::successors(Some(1u64), |n| {
+            Some(n.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1))
+        })
+        .map(|n| (n >> 56) as u8)
+        .take(100_000)
+        .collect();
         std::fs::write(t.join("a"), noise).unwrap();
-        std::fs::File::open(t.join("a")).unwrap().sync_all().unwrap();
+        std::fs::File::open(t.join("a"))
+            .unwrap()
+            .sync_all()
+            .unwrap();
         let before = disk_usage(&t);
         std::os::unix::fs::symlink("/usr", t.join("link")).unwrap();
         // The link itself may take a block or two, `/usr` far more.
-        assert!(disk_usage(&t) < before + 100_000, "symlink target not counted");
+        assert!(
+            disk_usage(&t) < before + 100_000,
+            "symlink target not counted"
+        );
         assert!(before >= 100_000);
     }
 }

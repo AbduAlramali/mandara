@@ -39,11 +39,7 @@ pub fn banners(args: &[String]) -> Result<(), String> {
     let work = temp_work_dir("export")?;
     for theme in ["light", "dark"] {
         let png = work.join(format!("mandara-banner-{theme}.png"));
-        render_png(
-            &browser,
-            &format!("{base_url}?theme={theme}"),
-            &png,
-        )?;
+        render_png(&browser, &format!("{base_url}?theme={theme}"), &png)?;
         let img = image::open(&png).map_err(|e| e.to_string())?.to_rgba8();
         let (w, h) = img.dimensions();
         let expect = (BANNER_CSS_W * BANNER_SCALE, BANNER_CSS_H * BANNER_SCALE);

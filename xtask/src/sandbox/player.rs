@@ -11,12 +11,12 @@ use std::time::{Duration, Instant};
 use zbus::object_server::SignalEmitter;
 use zbus::zvariant::{ObjectPath, OwnedValue, Value};
 
+use super::Sandbox;
 use super::demo::{self, rgb};
 use super::paint::Color;
-use super::Sandbox;
+use crate::Result;
 use crate::headless;
 use crate::proc::{self, Lifetime};
-use crate::Result;
 
 /// One fictional track.
 pub struct Track {
@@ -29,9 +29,27 @@ pub struct Track {
 }
 
 pub const TRACKS: [Track; 3] = [
-    Track { title: "Low Tide at Dusk", artist: "Harbor Lights", album: "Sea Glass", seconds: 214, colors: [rgb(58, 40, 120), rgb(238, 120, 110), rgb(255, 196, 120)] },
-    Track { title: "Lanterns on the Corniche", artist: "Harbor Lights", album: "Sea Glass", seconds: 187, colors: [rgb(20, 50, 110), rgb(60, 150, 170), rgb(190, 230, 210)] },
-    Track { title: "Montaza Garden Walk", artist: "The Quiet Pier", album: "Evening Tides", seconds: 241, colors: [rgb(40, 20, 70), rgb(150, 60, 140), rgb(250, 170, 150)] },
+    Track {
+        title: "Low Tide at Dusk",
+        artist: "Harbor Lights",
+        album: "Sea Glass",
+        seconds: 214,
+        colors: [rgb(58, 40, 120), rgb(238, 120, 110), rgb(255, 196, 120)],
+    },
+    Track {
+        title: "Lanterns on the Corniche",
+        artist: "Harbor Lights",
+        album: "Sea Glass",
+        seconds: 187,
+        colors: [rgb(20, 50, 110), rgb(60, 150, 170), rgb(190, 230, 210)],
+    },
+    Track {
+        title: "Montaza Garden Walk",
+        artist: "The Quiet Pier",
+        album: "Evening Tides",
+        seconds: 241,
+        colors: [rgb(40, 20, 70), rgb(150, 60, 140), rgb(250, 170, 150)],
+    },
 ];
 
 const BUS_NAME: &str = "org.mpris.MediaPlayer2.cornicheradio";
@@ -80,12 +98,23 @@ const START_VOLUME: f64 = 0.8;
 
 impl Playback {
     fn new() -> Self {
-        Self { index: 0, status: Status::Playing, started: Instant::now(), offset: 0.0, volume: START_VOLUME }
+        Self {
+            index: 0,
+            status: Status::Playing,
+            started: Instant::now(),
+            offset: 0.0,
+            volume: START_VOLUME,
+        }
     }
 
     /// Seconds into the current track.
     fn position(&self) -> f64 {
-        self.offset + if self.status == Status::Playing { self.started.elapsed().as_secs_f64() } else { 0.0 }
+        self.offset
+            + if self.status == Status::Playing {
+                self.started.elapsed().as_secs_f64()
+            } else {
+                0.0
+            }
     }
 
     fn seek_to(&mut self, seconds: f64) {
@@ -156,7 +185,11 @@ struct Player {
 impl Player {
     fn set_status(&self, status: Option<Status>) {
         let mut p = lock(&self.shared);
-        let next = status.unwrap_or(if p.status == Status::Playing { Status::Paused } else { Status::Playing });
+        let next = status.unwrap_or(if p.status == Status::Playing {
+            Status::Paused
+        } else {
+            Status::Playing
+        });
         p.set(next);
     }
 }
@@ -169,7 +202,10 @@ fn insert(map: &mut HashMap<String, OwnedValue>, key: &str, value: Value<'_>) {
 
 #[zbus::interface(name = "org.mpris.MediaPlayer2.Player")]
 impl Player {
-    async fn play_pause(&self, #[zbus(signal_emitter)] e: SignalEmitter<'_>) -> zbus::fdo::Result<()> {
+    async fn play_pause(
+        &self,
+        #[zbus(signal_emitter)] e: SignalEmitter<'_>,
+    ) -> zbus::fdo::Result<()> {
         self.set_status(None);
         Ok(self.playback_status_changed(&e).await?)
     }
@@ -189,15 +225,27 @@ impl Player {
         lock(&self.shared).change(1);
         Ok(self.metadata_changed(&e).await?)
     }
-    async fn previous(&self, #[zbus(signal_emitter)] e: SignalEmitter<'_>) -> zbus::fdo::Result<()> {
+    async fn previous(
+        &self,
+        #[zbus(signal_emitter)] e: SignalEmitter<'_>,
+    ) -> zbus::fdo::Result<()> {
         lock(&self.shared).change(-1);
         Ok(self.metadata_changed(&e).await?)
     }
-    async fn set_position(&self, _track_id: ObjectPath<'_>, position: i64, #[zbus(signal_emitter)] e: SignalEmitter<'_>) -> zbus::fdo::Result<()> {
+    async fn set_position(
+        &self,
+        _track_id: ObjectPath<'_>,
+        position: i64,
+        #[zbus(signal_emitter)] e: SignalEmitter<'_>,
+    ) -> zbus::fdo::Result<()> {
         lock(&self.shared).seek_to(position as f64 / MICROS);
         Ok(Self::seeked(&e, position).await?)
     }
-    async fn seek(&self, offset: i64, #[zbus(signal_emitter)] e: SignalEmitter<'_>) -> zbus::fdo::Result<()> {
+    async fn seek(
+        &self,
+        offset: i64,
+        #[zbus(signal_emitter)] e: SignalEmitter<'_>,
+    ) -> zbus::fdo::Result<()> {
         let at = {
             let mut p = lock(&self.shared);
             let to = p.position() + offset as f64 / MICROS;
@@ -224,8 +272,16 @@ impl Player {
         insert(&mut m, "xesam:title", Value::from(t.title));
         insert(&mut m, "xesam:artist", Value::from(vec![t.artist]));
         insert(&mut m, "xesam:album", Value::from(t.album));
-        insert(&mut m, "mpris:length", Value::from((t.seconds as f64 * MICROS) as i64));
-        insert(&mut m, "mpris:artUrl", Value::from(self.art[index].as_str()));
+        insert(
+            &mut m,
+            "mpris:length",
+            Value::from((t.seconds as f64 * MICROS) as i64),
+        );
+        insert(
+            &mut m,
+            "mpris:artUrl",
+            Value::from(self.art[index].as_str()),
+        );
         m
     }
     #[zbus(property(emits_changed_signal = "false"))]
@@ -258,7 +314,11 @@ impl Player {
     }
     #[zbus(property)]
     fn set_volume(&self, volume: f64) {
-        lock(&self.shared).volume = if volume.is_finite() { volume.max(0.0) } else { 0.0 };
+        lock(&self.shared).volume = if volume.is_finite() {
+            volume.max(0.0)
+        } else {
+            0.0
+        };
     }
     #[zbus(property)]
     fn can_go_next(&self) -> bool {
@@ -293,11 +353,23 @@ pub fn run(sb: &Sandbox) -> Result<()> {
         return Err("refusing: the demo player runs only in the sandbox environment (cargo xtask sandbox audio play)".into());
     }
     let shared: Shared = Arc::new(Mutex::new(Playback::new()));
-    let art = (0..TRACKS.len()).map(|i| format!("file://{}", demo::cover_path(sb, i).display())).collect();
-    let player = Player { shared: shared.clone(), art };
+    let art = (0..TRACKS.len())
+        .map(|i| format!("file://{}", demo::cover_path(sb, i).display()))
+        .collect();
+    let player = Player {
+        shared: shared.clone(),
+        art,
+    };
     let address = headless::bus_address(&sb.runtime);
-    let conn = zbus::block_on(async { zbus::connection::Builder::address(address.as_str())?.name(BUS_NAME)?.serve_at(PATH, Root)?.serve_at(PATH, player)?.build().await })
-        .map_err(|e| format!("demo player: {e}"))?;
+    let conn = zbus::block_on(async {
+        zbus::connection::Builder::address(address.as_str())?
+            .name(BUS_NAME)?
+            .serve_at(PATH, Root)?
+            .serve_at(PATH, player)?
+            .build()
+            .await
+    })
+    .map_err(|e| format!("demo player: {e}"))?;
 
     let (audio, sandbox) = (shared.clone(), sb.clone());
     std::thread::spawn(move || audio_loop(&audio, &sandbox));
@@ -315,7 +387,11 @@ pub fn run(sb: &Sandbox) -> Result<()> {
         if ended {
             let emitted: zbus::Result<()> = zbus::block_on(async {
                 let iface = conn.object_server().interface::<_, Player>(PATH).await?;
-                iface.get().await.metadata_changed(iface.signal_emitter()).await
+                iface
+                    .get()
+                    .await
+                    .metadata_changed(iface.signal_emitter())
+                    .await
             });
             if let Err(e) = emitted {
                 eprintln!("demo player: {e}");
@@ -376,8 +452,22 @@ struct Note {
 }
 
 const NOTES: [Note; 3] = [
-    Note { app: "Calendar", icon: "office-calendar", summary: "Design review in 15 minutes", body: "Studio · Corniche room — bring the new palette boards", actions: &[], desktop_entry: "org.mandara.demo.calendar" },
-    Note { app: IDENTITY, icon: ICON, summary: "Now playing", body: "Low Tide at Dusk — Harbor Lights", actions: &[], desktop_entry: DESKTOP_ENTRY },
+    Note {
+        app: "Calendar",
+        icon: "office-calendar",
+        summary: "Design review in 15 minutes",
+        body: "Studio · Corniche room — bring the new palette boards",
+        actions: &[],
+        desktop_entry: "org.mandara.demo.calendar",
+    },
+    Note {
+        app: IDENTITY,
+        icon: ICON,
+        summary: "Now playing",
+        body: "Low Tide at Dusk — Harbor Lights",
+        actions: &[],
+        desktop_entry: DESKTOP_ENTRY,
+    },
     Note {
         app: "Mail",
         icon: "internet-mail",
@@ -396,18 +486,30 @@ const DEFAULT_TIMEOUT: i32 = -1;
 pub fn notify(sb: &Sandbox) -> Result<()> {
     let address = headless::bus_address(&sb.runtime);
     zbus::block_on(async {
-        let conn = zbus::connection::Builder::address(address.as_str())?.build().await?;
+        let conn = zbus::connection::Builder::address(address.as_str())?
+            .build()
+            .await?;
         for (i, n) in NOTES.iter().enumerate() {
             if i > 0 {
                 std::thread::sleep(NOTE_PAUSE);
             }
-            let hints: HashMap<&str, Value<'_>> = HashMap::from([("desktop-entry", Value::from(n.desktop_entry))]);
+            let hints: HashMap<&str, Value<'_>> =
+                HashMap::from([("desktop-entry", Value::from(n.desktop_entry))]);
             conn.call_method(
                 Some("org.freedesktop.Notifications"),
                 "/org/freedesktop/Notifications",
                 Some("org.freedesktop.Notifications"),
                 "Notify",
-                &(n.app, 0u32, n.icon, n.summary, n.body, n.actions.to_vec(), hints, DEFAULT_TIMEOUT),
+                &(
+                    n.app,
+                    0u32,
+                    n.icon,
+                    n.summary,
+                    n.body,
+                    n.actions.to_vec(),
+                    hints,
+                    DEFAULT_TIMEOUT,
+                ),
             )
             .await?;
         }
