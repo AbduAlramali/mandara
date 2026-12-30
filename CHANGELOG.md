@@ -6,6 +6,26 @@ About → What's new shows it too.
 
 ## Unreleased
 
+## 0.67.0 — 2026-12-30
+
+The changes in this release, taken from its commit history.
+
+### Changes
+
+- Focus primary display and align niri monitor.
+- Treat cancelled output apply as in-doubt.
+- Treat cancelled output apply as in-doubt.
+- Split greeter/display apply and support NixOS apply.
+- Use consistent NixOS greeter message key.
+- Use fully qualified i18n call for NixOS message.
+- Use niri kiosk greeter and resolve clippy warnings.
+- Add copyable NixOS apply command and ignore zbus advisory.
+- Show NixOS-managed message for greeter settings.
+- Use radius token for greeter display checkbox.
+- Add translations for greeter display selection.
+- Resolve clippy warnings in greeter multi-monitor code.
+- Add dynamic multi-monitor support with shared auth.
+
 ## 0.66.0 — 2026-12-26
 
 The changes in this release, taken from its commit history.
