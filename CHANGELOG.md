@@ -6,6 +6,8 @@ About → What's new shows it too.
 
 ## Unreleased
 
+## 0.67.1 — 2026-12-30
+
 ## 0.67.0 — 2026-12-30
 
 The changes in this release, taken from its commit history.
